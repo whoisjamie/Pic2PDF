@@ -16,5 +16,6 @@ data class PdfBuilderState(
     val images: List<ImageItem> = emptyList(),
     val pageSize: PageSize = PageSize.A4,
     val scaleMode: ScaleMode = ScaleMode.FIT,
-    val isGenerating: Boolean = false
+    val isGenerating: Boolean = false,
+    val showPageNumbers: Boolean = true
 )

@@ -12,10 +12,12 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
+import androidx.compose.material.icons.filled.Info
 import androidx.compose.material3.Button
 import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
@@ -28,6 +30,7 @@ import androidx.compose.material3.Scaffold
 import androidx.compose.material3.SnackbarDuration
 import androidx.compose.material3.SnackbarHost
 import androidx.compose.material3.SnackbarHostState
+import androidx.compose.material3.Switch
 import androidx.compose.material3.Text
 import androidx.compose.material3.TopAppBarDefaults
 import androidx.compose.runtime.Composable
@@ -144,12 +147,56 @@ fun PdfBuilderScreen(
             }
 
             item {
+                PdfOptions(
+                    showPageNumbers = state.showPageNumbers,
+                    onShowPageNumbersChange = { show ->
+                        viewModel.onEvent(PdfBuilderEvent.OnShowPageNumbersChanged(show))
+                    }
+                )
+            }
+
+            item {
                 Spacer(modifier = Modifier.height(16.dp)) // Padding at the bottom
             }
         }
     }
 }
 
+/**
+ * A new composable to group together all PDF configuration options.
+ */
+@Composable
+private fun PdfOptions(
+    showPageNumbers: Boolean,
+    onShowPageNumbersChange: (Boolean) -> Unit
+) {
+    Column(modifier = Modifier.padding(top = 16.dp)) {
+        Text(
+            text = "PDF Options",
+            style = MaterialTheme.typography.titleMedium,
+            modifier = Modifier.padding(bottom = 8.dp)
+        )
+        Card {
+            Row(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .padding(horizontal = 16.dp, vertical = 8.dp),
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.SpaceBetween
+            ) {
+                Row(verticalAlignment = Alignment.CenterVertically) {
+                    Icon(Icons.Default.Info, contentDescription = null)
+                    Spacer(modifier = Modifier.width(8.dp))
+                    Text("Show Page Numbers")
+                }
+                Switch(
+                    checked = showPageNumbers,
+                    onCheckedChange = onShowPageNumbersChange
+                )
+            }
+        }
+    }
+}
 @Composable
 private fun ImageItemRow(item: ImageItem, onClick: () -> Unit) {
     Card(

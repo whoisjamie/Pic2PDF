@@ -5,14 +5,18 @@ import android.content.Context
 import android.graphics.Bitmap
 import android.graphics.BitmapFactory
 import android.graphics.Canvas
+import android.graphics.Color
 import android.graphics.Matrix
+import android.graphics.Paint
 import android.graphics.Rect
+import android.graphics.Typeface
 import android.graphics.pdf.PdfDocument
 import androidx.exifinterface.media.ExifInterface
 import android.net.Uri
 import android.os.Build
 import android.os.Environment
 import android.provider.MediaStore
+import android.text.TextPaint
 import com.neopulsar.pic2pdf.features.pdfbuilder.PageSize
 import com.neopulsar.pic2pdf.features.pdfbuilder.ScaleMode
 import kotlinx.coroutines.Dispatchers
@@ -27,12 +31,14 @@ class AndroidPdfCreator @Inject constructor() : PdfCreator {
         imageUris: List<Uri>,
         pageSize: PageSize,
         scaleMode: ScaleMode,
-        outputFileName: String
+        outputFileName: String,
+        showPageNumbers: Boolean
     ): Result<Uri> = withContext(Dispatchers.IO) {
         try {
             val pageHeight = if (pageSize == PageSize.A4) 1123 else 1008
             val pageWidth = if (pageSize == PageSize.A4) 794 else 792
             val pdfDocument = PdfDocument()
+            val totalPages = imageUris.size
 
             for ((index, uri) in imageUris.withIndex()) {
                 // Step 1: Decode the bitmap with memory-safe sampling.
@@ -48,6 +54,9 @@ class AndroidPdfCreator @Inject constructor() : PdfCreator {
 
                 // Step 3: Draw the *rotated* bitmap onto the canvas.
                 drawBitmapOnCanvas(canvas, rotatedBitmap, scaleMode)
+                if (showPageNumbers) {
+                    drawPageNumber(canvas, index + 1, totalPages)
+                }
 
                 pdfDocument.finishPage(page)
 
@@ -67,6 +76,25 @@ class AndroidPdfCreator @Inject constructor() : PdfCreator {
             e.printStackTrace()
             Result.failure(e)
         }
+    }
+
+    /**
+     * Draws the page number text (e.g., "Page 1 of 5") at the bottom center of the canvas.
+     */
+    private fun drawPageNumber(canvas: Canvas, currentPage: Int, totalPages: Int) {
+        val text = "Page $currentPage of $totalPages"
+        val textPaint = TextPaint().apply {
+            color = Color.BLACK
+            textSize = 24f // Size in points
+            typeface = Typeface.create(Typeface.DEFAULT, Typeface.NORMAL)
+            textAlign = Paint.Align.CENTER
+        }
+
+        // Position the text at the bottom center with a margin
+        val x = (canvas.width / 2).toFloat()
+        val y = (canvas.height - 30).toFloat() // 30 points from the bottom
+
+        canvas.drawText(text, x, y, textPaint)
     }
 
     /**

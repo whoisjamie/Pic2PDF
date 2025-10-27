@@ -16,6 +16,7 @@ interface PdfCreator {
         imageUris: List<Uri>,
         pageSize: PageSize,
         scaleMode: ScaleMode,
-        outputFileName: String
+        outputFileName: String,
+        showPageNumbers: Boolean
     ): Result<Uri>
 }

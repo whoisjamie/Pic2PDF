@@ -51,6 +51,9 @@ class PdfBuilderViewModel @Inject constructor(
             is PdfBuilderEvent.OnScaleModeChanged -> {
                 _state.update { it.copy(scaleMode = event.scaleMode) }
             }
+            is PdfBuilderEvent.OnShowPageNumbersChanged -> {
+                _state.update { it.copy(showPageNumbers = event.show) }
+            }
             // The main action is now to enqueue the background work
             PdfBuilderEvent.OnGeneratePdfClicked -> enqueuePdfGeneration()
             is PdfBuilderEvent.OnImagesSelected -> {
@@ -81,6 +84,7 @@ class PdfBuilderViewModel @Inject constructor(
                 .putStringArray(PdfGenerationWorker.KEY_IMAGE_URIS, imageUriStrings)
                 .putString(PdfGenerationWorker.KEY_PAGE_SIZE, currentState.pageSize.name)
                 .putString(PdfGenerationWorker.KEY_SCALE_MODE, currentState.scaleMode.name)
+                .putBoolean(PdfGenerationWorker.KEY_SHOW_PAGE_NUMBERS, currentState.showPageNumbers)
                 .putString(PdfGenerationWorker.KEY_OUTPUT_FILENAME, "Pic2PDF_${System.currentTimeMillis()}")
                 .build()
 
