@@ -9,6 +9,7 @@ import androidx.navigation.navArgument
 import com.neopulsar.pic2pdf.features.home.HomeScreen
 import com.neopulsar.pic2pdf.features.image_editor.ImageEditorScreen
 import com.neopulsar.pic2pdf.features.pdfbuilder.PdfBuilderScreen
+import com.neopulsar.pic2pdf.features.settings.SettingsScreen
 
 @Composable
 fun AppNavigation() {
@@ -36,6 +37,10 @@ fun AppNavigation() {
                     imageUriString = imageUri
                 )
             }
+        }
+
+        composable(route = Screen.Settings.route) {
+            SettingsScreen(navController = navController)
         }
     }
 }

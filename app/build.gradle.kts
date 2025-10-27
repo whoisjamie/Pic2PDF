@@ -69,10 +69,12 @@ dependencies {
 
     // Hilt (DI)
     implementation(libs.hilt.android)
+    implementation(libs.androidx.exifinterface)
     ksp(libs.hilt.compiler)
     implementation(libs.androidx.hilt.work)
     ksp(libs.androidx.hilt.compiler)
 
+    implementation(libs.androidx.datastore.preferences)
 
     // Navigation
     implementation(libs.androidx.navigation.compose)

@@ -21,6 +21,7 @@ import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Add
+import androidx.compose.material.icons.filled.Settings
 import androidx.compose.material.icons.outlined.Delete
 import androidx.compose.material.icons.outlined.PictureAsPdf
 import androidx.compose.material3.*
@@ -65,6 +66,7 @@ fun HomeScreen(
                 PickVisualMediaRequest(ActivityResultContracts.PickVisualMedia.ImageOnly)
             )
         },
+        onSettingsClicked = { navController.navigate(Screen.Settings.route) },
         onPdfClicked = { pdfItem ->
             val openIntent = Intent(Intent.ACTION_VIEW).apply {
                 setDataAndType(pdfItem.uriString.toUri(), "application/pdf")
@@ -82,12 +84,18 @@ private fun HomeScreenContent(
     state: HomeState,
     onEvent: (HomeEvent) -> Unit,
     onCreatePdfClicked: () -> Unit,
-    onPdfClicked: (RecentPdfItem) -> Unit
+    onPdfClicked: (RecentPdfItem) -> Unit,
+    onSettingsClicked: () -> Unit
 ) {
     Scaffold(
         topBar = {
             TopAppBar(
                 title = { Text(stringResource(id = R.string.app_name)) },
+                actions = {
+                    IconButton(onClick = onSettingsClicked) {
+                        Icon(Icons.Default.Settings, contentDescription = "Settings")
+                    }
+                },
                 colors = TopAppBarDefaults.topAppBarColors(
                     containerColor = MaterialTheme.colorScheme.primaryContainer,
                     titleContentColor = MaterialTheme.colorScheme.onPrimaryContainer

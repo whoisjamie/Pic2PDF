@@ -5,8 +5,10 @@ import android.content.Context
 import android.graphics.Bitmap
 import android.graphics.BitmapFactory
 import android.graphics.Canvas
+import android.graphics.Matrix
 import android.graphics.Rect
 import android.graphics.pdf.PdfDocument
+import androidx.exifinterface.media.ExifInterface
 import android.net.Uri
 import android.os.Build
 import android.os.Environment
@@ -17,19 +19,9 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 import javax.inject.Inject
 
+// Note: No changes to the class signature or constructor are needed.
 class AndroidPdfCreator @Inject constructor() : PdfCreator {
 
-    /**
-     * The main public function to orchestrate PDF creation.
-     * It decodes images safely, draws them onto PDF pages, and saves the final document.
-     *
-     * @param context The application context.
-     * @param imageUris A list of URIs for the images to include.
-     * @param pageSize The selected page size (e.g., A4).
-     * @param scaleMode The image scaling mode (Fit or Fill).
-     * @param outputFileName The desired name for the output file, without extension.
-     * @return A Result wrapping the content URI for the created PDF on success.
-     */
     override suspend fun createPdf(
         context: Context,
         imageUris: List<Uri>,
@@ -38,28 +30,36 @@ class AndroidPdfCreator @Inject constructor() : PdfCreator {
         outputFileName: String
     ): Result<Uri> = withContext(Dispatchers.IO) {
         try {
-            // Define page dimensions based on selection (A4 in PostScript points)
-            val pageHeight = if (pageSize == PageSize.A4) 1123 else 1008 // Letter
-            val pageWidth = if (pageSize == PageSize.A4) 794 else 792 // Letter
-
+            val pageHeight = if (pageSize == PageSize.A4) 1123 else 1008
+            val pageWidth = if (pageSize == PageSize.A4) 794 else 792
             val pdfDocument = PdfDocument()
 
             for ((index, uri) in imageUris.withIndex()) {
-                // This is the CRITICAL part for memory management.
-                val bitmap = decodeSampledBitmapFromUri(context, uri, pageWidth, pageHeight)
-                    ?: continue // Skip if bitmap decoding fails
+                // Step 1: Decode the bitmap with memory-safe sampling.
+                val originalBitmap = decodeSampledBitmapFromUri(context, uri, pageWidth, pageHeight)
+                    ?: continue
+
+                // Step 2: NEW! Rotate the bitmap according to its EXIF metadata.
+                val rotatedBitmap = rotateBitmapIfRequired(context, uri, originalBitmap)
 
                 val pageInfo = PdfDocument.PageInfo.Builder(pageWidth, pageHeight, index + 1).create()
                 val page = pdfDocument.startPage(pageInfo)
                 val canvas = page.canvas
 
-                drawBitmapOnCanvas(canvas, bitmap, scaleMode)
+                // Step 3: Draw the *rotated* bitmap onto the canvas.
+                drawBitmapOnCanvas(canvas, rotatedBitmap, scaleMode)
 
                 pdfDocument.finishPage(page)
-                bitmap.recycle() // Aggressively release memory
+
+                // Step 4: CRITICAL! Recycle both bitmaps to free up memory.
+                // If the bitmap was rotated, `rotatedBitmap` is a new object. The original
+                // must be recycled to prevent memory leaks.
+                if (originalBitmap != rotatedBitmap) {
+                    originalBitmap.recycle()
+                }
+                rotatedBitmap.recycle()
             }
 
-            // Save the file and get its URI
             val fileUri = savePdfToFile(context, pdfDocument, outputFileName)
             pdfDocument.close()
             Result.success(fileUri)
@@ -67,6 +67,33 @@ class AndroidPdfCreator @Inject constructor() : PdfCreator {
             e.printStackTrace()
             Result.failure(e)
         }
+    }
+
+    /**
+     * Reads the EXIF orientation tag from an image URI and rotates the given bitmap accordingly.
+     * If no rotation is necessary, it returns the original bitmap.
+     *
+     * @param context The application context, needed to open an InputStream.
+     * @param uri The URI of the image to check for EXIF data.
+     * @param bitmap The bitmap to potentially rotate.
+     * @return A new, rotated bitmap if rotation was needed, or the original bitmap otherwise.
+     */
+    private fun rotateBitmapIfRequired(context: Context, uri: Uri, bitmap: Bitmap): Bitmap {
+        val inputStream = context.contentResolver.openInputStream(uri) ?: return bitmap
+        val exifInterface = ExifInterface(inputStream)
+        val orientation = exifInterface.getAttributeInt(ExifInterface.TAG_ORIENTATION, ExifInterface.ORIENTATION_NORMAL)
+
+        val matrix = Matrix()
+        when (orientation) {
+            ExifInterface.ORIENTATION_ROTATE_90 -> matrix.postRotate(90f)
+            ExifInterface.ORIENTATION_ROTATE_180 -> matrix.postRotate(180f)
+            ExifInterface.ORIENTATION_ROTATE_270 -> matrix.postRotate(270f)
+            else -> return bitmap // No rotation needed, return the original bitmap.
+        }
+
+        // If we reach here, rotation is needed.
+        // Create a new bitmap by applying the rotation matrix to the original.
+        return Bitmap.createBitmap(bitmap, 0, 0, bitmap.width, bitmap.height, matrix, true)
     }
 
     private fun drawBitmapOnCanvas(canvas: Canvas, bitmap: Bitmap, scaleMode: ScaleMode) {

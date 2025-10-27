@@ -11,4 +11,6 @@ sealed class Screen(val route: String) {
             return "image_editor_screen/$imageUri"
         }
     }
+
+    data object Settings : Screen("settings_screen")
 }
