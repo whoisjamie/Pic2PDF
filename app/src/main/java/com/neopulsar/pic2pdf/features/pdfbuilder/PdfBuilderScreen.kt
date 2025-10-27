@@ -1,6 +1,8 @@
 package com.neopulsar.pic2pdf.features.pdfbuilder
 
+import android.net.Uri
 import androidx.compose.foundation.Image
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
@@ -44,6 +46,7 @@ import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
 import androidx.navigation.NavController
 import coil.compose.rememberAsyncImagePainter
 import com.neopulsar.pic2pdf.R
+import com.neopulsar.pic2pdf.ui.navigation.Screen
 import kotlinx.coroutines.flow.collectLatest
 
 @OptIn(ExperimentalMaterial3Api::class)
@@ -131,7 +134,13 @@ fun PdfBuilderScreen(
             }
 
             items(state.images, key = { it.id }) { imageItem ->
-                ImageItemRow(item = imageItem)
+                ImageItemRow(
+                    item = imageItem,
+                    onClick = {
+                        val encodedUri = Uri.encode(imageItem.uri.toString())
+                        navController.navigate(Screen.ImageEditor.withArgs(encodedUri))
+                    }
+                )
             }
 
             item {
@@ -142,9 +151,10 @@ fun PdfBuilderScreen(
 }
 
 @Composable
-private fun ImageItemRow(item: ImageItem) {
+private fun ImageItemRow(item: ImageItem, onClick: () -> Unit) {
     Card(
-        modifier = Modifier.fillMaxWidth(),
+        modifier = Modifier.fillMaxWidth()
+            .clickable(onClick = onClick),
         elevation = CardDefaults.cardElevation(defaultElevation = 2.dp)
     ) {
         Row(

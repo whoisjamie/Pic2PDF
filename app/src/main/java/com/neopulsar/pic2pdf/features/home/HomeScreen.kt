@@ -1,27 +1,43 @@
 package com.neopulsar.pic2pdf.features.home
 
+import android.content.Intent
 import android.net.Uri
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.PickVisualMediaRequest
 import androidx.activity.result.contract.ActivityResultContracts
+import androidx.compose.foundation.clickable
+import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.PaddingValues
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.items
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Add
+import androidx.compose.material.icons.outlined.Delete
+import androidx.compose.material.icons.outlined.PictureAsPdf
 import androidx.compose.material3.*
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
-import androidx.compose.ui.tooling.preview.Preview
+import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.unit.dp
+import androidx.core.net.toUri
 import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
 import androidx.navigation.NavController
 import com.neopulsar.pic2pdf.R
 import com.neopulsar.pic2pdf.ui.navigation.Screen
-import com.neopulsar.pic2pdf.ui.theme.Pic2PDFTheme
 
 @Composable
 fun HomeScreen(
@@ -29,12 +45,13 @@ fun HomeScreen(
     viewModel: HomeViewModel = hiltViewModel()
 ) {
     val state by viewModel.state.collectAsState()
+    val context = LocalContext.current
 
     val photoPickerLauncher = rememberLauncherForActivityResult(
         contract = ActivityResultContracts.PickMultipleVisualMedia(),
         onResult = { uris: List<Uri> ->
             if (uris.isNotEmpty()) {
-                viewModel.onImagesSelected(uris) // Call the ViewModel
+                viewModel.onImagesSelected(uris)
                 navController.navigate(Screen.PdfBuilder.route)
             }
         }
@@ -42,10 +59,19 @@ fun HomeScreen(
 
     HomeScreenContent(
         state = state,
+        onEvent = viewModel::onEvent,
         onCreatePdfClicked = {
             photoPickerLauncher.launch(
                 PickVisualMediaRequest(ActivityResultContracts.PickVisualMedia.ImageOnly)
             )
+        },
+        onPdfClicked = { pdfItem ->
+            val openIntent = Intent(Intent.ACTION_VIEW).apply {
+                setDataAndType(pdfItem.uriString.toUri(), "application/pdf")
+                addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION)
+            }
+            val chooser = Intent.createChooser(openIntent, "Open PDF with...")
+            context.startActivity(chooser)
         }
     )
 }
@@ -54,7 +80,9 @@ fun HomeScreen(
 @Composable
 private fun HomeScreenContent(
     state: HomeState,
-    onCreatePdfClicked: () -> Unit
+    onEvent: (HomeEvent) -> Unit,
+    onCreatePdfClicked: () -> Unit,
+    onPdfClicked: (RecentPdfItem) -> Unit
 ) {
     Scaffold(
         topBar = {
@@ -88,19 +116,69 @@ private fun HomeScreenContent(
                     color = MaterialTheme.colorScheme.onSurfaceVariant
                 )
             } else {
-                // TODO: Implement the LazyColumn for recent PDFs here in Phase 2
+                LazyColumn(
+                    modifier = Modifier.fillMaxSize(),
+                    contentPadding = PaddingValues(16.dp),
+                    verticalArrangement = Arrangement.spacedBy(12.dp)
+                ) {
+                    items(state.recentPdfs, key = { it.id }) { item ->
+                        PdfListItem(
+                            item = item,
+                            onClick = { onPdfClicked(item) },
+                            onDelete = { onEvent(HomeEvent.DeletePdfClicked(item)) }
+                        )
+                    }
+                }
             }
         }
     }
 }
 
-@Preview
 @Composable
-private fun HomeScreenEmptyPreview() {
-    Pic2PDFTheme {
-        HomeScreenContent(
-            state = HomeState(recentPdfs = emptyList()),
-            onCreatePdfClicked = {}
-        )
+private fun PdfListItem(
+    item: RecentPdfItem,
+    onClick: () -> Unit,
+    onDelete: () -> Unit
+) {
+    Card(
+        modifier = Modifier
+            .fillMaxWidth()
+            .clickable(onClick = onClick),
+        elevation = CardDefaults.cardElevation(defaultElevation = 2.dp)
+    ) {
+        Row(
+            modifier = Modifier
+                .fillMaxWidth()
+                .padding(horizontal = 16.dp, vertical = 12.dp),
+            verticalAlignment = Alignment.CenterVertically
+        ) {
+            Icon(
+                imageVector = Icons.Outlined.PictureAsPdf,
+                contentDescription = null,
+                modifier = Modifier.size(40.dp),
+                tint = MaterialTheme.colorScheme.primary
+            )
+            Spacer(modifier = Modifier.width(16.dp))
+            Column(modifier = Modifier.weight(1f)) {
+                Text(
+                    text = item.name,
+                    style = MaterialTheme.typography.titleMedium,
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis
+                )
+                Text(
+                    text = "${item.creationDate} • ${item.fileSize}",
+                    style = MaterialTheme.typography.bodySmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant
+                )
+            }
+            IconButton(onClick = onDelete) {
+                Icon(
+                    imageVector = Icons.Outlined.Delete,
+                    contentDescription = stringResource(R.string.cd_delete_pdf),
+                    tint = MaterialTheme.colorScheme.error
+                )
+            }
+        }
     }
 }

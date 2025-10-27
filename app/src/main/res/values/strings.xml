@@ -6,4 +6,8 @@
     <string name="cd_navigate_back">Navigate back</string>
     <string name="cd_selected_image">Selected image</string>
     <string name="generate_pdf">Generate PDF</string>
+    <string name="cd_delete_pdf">Delete PDF</string>
+    <string name="screen_title_edit_image">Edit Image</string>
+    <string name="cd_save_changes">Save changes</string>
+    <string name="cd_crop_image">Crop image</string>
 </resources>

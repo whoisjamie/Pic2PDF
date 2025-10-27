@@ -87,6 +87,9 @@ dependencies {
 
     // Coil (Image Loading)
     implementation(libs.coil.compose)
+    implementation("com.vanniktech:android-image-cropper:4.6.0")
+
+
     implementation("androidx.compose.material:material-icons-extended:1.7.8")
     implementation("androidx.hilt:hilt-navigation-compose:1.3.0")
 

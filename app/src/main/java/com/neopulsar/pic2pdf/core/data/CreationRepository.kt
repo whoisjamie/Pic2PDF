@@ -6,5 +6,6 @@ import kotlinx.coroutines.flow.StateFlow
 interface CreationRepository {
     val selectedImageUris: StateFlow<List<Uri>>
     fun setSelectedUris(uris: List<Uri>)
+    fun updateImageUri(oldUri: Uri, newUri: Uri)
     fun clear()
 }

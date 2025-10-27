@@ -1,11 +1,14 @@
 package com.neopulsar.pic2pdf.core.worker
 
 import android.content.Context
+import android.net.Uri
 import androidx.core.net.toUri
 import androidx.hilt.work.HiltWorker
 import androidx.work.CoroutineWorker
 import androidx.work.WorkerParameters
 import androidx.work.workDataOf
+import com.neopulsar.pic2pdf.core.data.database.dao.GeneratedPdfDao
+import com.neopulsar.pic2pdf.core.data.database.entity.GeneratedPdfEntity
 import com.neopulsar.pic2pdf.core.pdf.PdfCreator
 import com.neopulsar.pic2pdf.features.pdfbuilder.PageSize
 import com.neopulsar.pic2pdf.features.pdfbuilder.ScaleMode
@@ -16,7 +19,8 @@ import dagger.assisted.AssistedInject
 class PdfGenerationWorker @AssistedInject constructor(
     @Assisted appContext: Context,
     @Assisted workerParams: WorkerParameters,
-    private val pdfCreator: PdfCreator
+    private val pdfCreator: PdfCreator,
+    private val pdfDao: GeneratedPdfDao
 ) : CoroutineWorker(appContext, workerParams) {
 
     companion object {
@@ -53,18 +57,40 @@ class PdfGenerationWorker @AssistedInject constructor(
             outputFileName = outputFileName
         )
 
-        // Handle the result from the PdfCreator.
         return result.fold(
             onSuccess = { createdUri ->
-                // If successful, pass the URI of the created file as output data.
-                // This allows other parts of the app (like a notification service) to use it.
+                // <-- THIS IS THE NEW LOGIC -->
+                savePdfRecordToDatabase(outputFileName, createdUri)
+
                 val outputData = workDataOf(KEY_RESULT_URI to createdUri.toString())
                 Result.success(outputData)
             },
             onFailure = {
-                // If it fails, propagate the failure back to WorkManager.
                 Result.failure()
             }
         )
+    }
+
+    /**
+     * Creates a GeneratedPdfEntity and inserts it into the Room database.
+     */
+    private suspend fun savePdfRecordToDatabase(fileName: String, uri: Uri) {
+        try {
+            // Get file size from the content resolver
+            val fileSize = applicationContext.contentResolver.openFileDescriptor(uri, "r")?.use {
+                it.statSize
+            } ?: 0L
+
+            val entity = GeneratedPdfEntity(
+                fileName = "$fileName.pdf",
+                fileUri = uri.toString(),
+                creationTimestamp = System.currentTimeMillis(),
+                fileSizeInBytes = fileSize
+            )
+            pdfDao.insertPdf(entity)
+        } catch (e: Exception) {
+            // Log the error, but don't fail the worker. The PDF was still created.
+            e.printStackTrace()
+        }
     }
 }
