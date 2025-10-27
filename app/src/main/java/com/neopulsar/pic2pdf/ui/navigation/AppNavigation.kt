@@ -29,14 +29,8 @@ fun AppNavigation() {
         composable(
             route = Screen.ImageEditor.route,
             arguments = listOf(navArgument("imageUri") { type = NavType.StringType })
-        ) { backStackEntry ->
-            val imageUri = backStackEntry.arguments?.getString("imageUri")
-            if (imageUri != null) {
-                ImageEditorScreen(
-                    navController = navController,
-                    imageUriString = imageUri
-                )
-            }
+        ) {
+            ImageEditorScreen(navController = navController)
         }
 
         composable(route = Screen.Settings.route) {

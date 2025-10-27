@@ -1,46 +1,83 @@
 package com.neopulsar.pic2pdf.features.image_editor
 
+import android.content.Context
 import android.net.Uri
+import androidx.lifecycle.SavedStateHandle
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
+import androidx.core.net.toUri
 import com.neopulsar.pic2pdf.core.data.CreationRepository
+import com.neopulsar.pic2pdf.core.image.ImageProcessor
+import com.neopulsar.pic2pdf.core.model.FilterType
 import dagger.hilt.android.lifecycle.HiltViewModel
-import kotlinx.coroutines.channels.Channel
-import kotlinx.coroutines.flow.receiveAsFlow
+import dagger.hilt.android.qualifiers.ApplicationContext
+import kotlinx.coroutines.flow.*
 import kotlinx.coroutines.launch
 import javax.inject.Inject
 
-/**
- * Defines the events (user actions) and one-time UI events for the ImageEditorScreen.
- */
+// Add new events for filters and saving
 sealed class ImageEditorEvent {
-    // User action: triggered when the cropping library returns a successful result.
-    data class OnImageCropped(val oldUri: Uri, val newUri: Uri) : ImageEditorEvent()
-    // One-time event: sent to the UI to signal that it should navigate back.
-    data object SaveComplete : ImageEditorEvent()
+    data class OnCropResult(val uri: Uri) : ImageEditorEvent()
+    data class OnFilterSelected(val filter: FilterType) : ImageEditorEvent()
+    data object OnSaveChangesClicked : ImageEditorEvent()
+    data object OnCropClicked : ImageEditorEvent()
+    data object OnSaveComplete : ImageEditorEvent()
 }
 
 @HiltViewModel
 class ImageEditorViewModel @Inject constructor(
-    private val creationRepository: CreationRepository
+    savedStateHandle: SavedStateHandle,
+    @ApplicationContext private val context: Context,
+    private val creationRepository: CreationRepository,
+    private val imageProcessor: ImageProcessor
 ) : ViewModel() {
 
-    // A Channel is used for one-time events that should be consumed only once (like navigation).
-    private val _events = Channel<ImageEditorEvent>()
-    val events = _events.receiveAsFlow()
+    private val originalUri: Uri = Uri.decode(savedStateHandle["imageUri"]!!).toUri()
+
+    private val _state = MutableStateFlow(
+        ImageEditorState(
+            originalUri = originalUri,
+            displayUri = originalUri
+        )
+    )
+    val state = _state.asStateFlow()
+
+    private val _events = MutableSharedFlow<ImageEditorEvent>()
+    val events = _events.asSharedFlow()
 
     fun onEvent(event: ImageEditorEvent) {
         when (event) {
-            is ImageEditorEvent.OnImageCropped -> {
-                viewModelScope.launch {
-                    // Tell the shared repository to replace the old URI with the new one.
-                    creationRepository.updateImageUri(event.oldUri, event.newUri)
-                    // Signal the UI that the operation is complete and it can navigate back.
-                    _events.send(ImageEditorEvent.SaveComplete)
-                }
+            is ImageEditorEvent.OnCropResult -> {
+                _state.update { it.copy(displayUri = event.uri, appliedFilter = FilterType.NONE) }
             }
-            // Other events like Rotate can be handled here in the future
+            ImageEditorEvent.OnCropClicked -> {
+                _state.update { it.copy(triggerCrop = true) }
+            }
+            is ImageEditorEvent.OnFilterSelected -> applyFilter(event.filter)
+            ImageEditorEvent.OnSaveChangesClicked -> saveChangesAndExit()
             else -> {}
+        }
+    }
+
+    private fun applyFilter(filter: FilterType) {
+        viewModelScope.launch {
+            _state.update { it.copy(isProcessing = true) }
+            val currentUri = _state.value.displayUri
+
+            imageProcessor.applyFilter(context, currentUri, filter)
+                .onSuccess { newUri ->
+                    _state.update { it.copy(displayUri = newUri, appliedFilter = filter) }
+                }
+                .onFailure { /* TODO: Show error */ }
+
+            _state.update { it.copy(isProcessing = false) }
+        }
+    }
+
+    private fun saveChangesAndExit() {
+        viewModelScope.launch {
+            creationRepository.updateImageUri(_state.value.originalUri, _state.value.displayUri)
+            _events.emit(ImageEditorEvent.OnSaveComplete)
         }
     }
 }
