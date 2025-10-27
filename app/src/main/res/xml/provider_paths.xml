@@ -1,0 +1,7 @@
+<?xml version="1.0" encoding="utf-8"?>
+<paths>
+    <!-- This entry grants access to the public Downloads directory. -->
+    <external-path
+        name="downloads"
+        path="Download/" />
+</paths>

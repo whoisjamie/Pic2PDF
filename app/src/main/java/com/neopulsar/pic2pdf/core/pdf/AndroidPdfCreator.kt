@@ -1,0 +1,172 @@
+package com.neopulsar.pic2pdf.core.pdf
+
+import android.content.ContentValues
+import android.content.Context
+import android.graphics.Bitmap
+import android.graphics.BitmapFactory
+import android.graphics.Canvas
+import android.graphics.Rect
+import android.graphics.pdf.PdfDocument
+import android.net.Uri
+import android.os.Build
+import android.os.Environment
+import android.provider.MediaStore
+import com.neopulsar.pic2pdf.features.pdfbuilder.PageSize
+import com.neopulsar.pic2pdf.features.pdfbuilder.ScaleMode
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.withContext
+import javax.inject.Inject
+
+class AndroidPdfCreator @Inject constructor() : PdfCreator {
+
+    /**
+     * The main public function to orchestrate PDF creation.
+     * It decodes images safely, draws them onto PDF pages, and saves the final document.
+     *
+     * @param context The application context.
+     * @param imageUris A list of URIs for the images to include.
+     * @param pageSize The selected page size (e.g., A4).
+     * @param scaleMode The image scaling mode (Fit or Fill).
+     * @param outputFileName The desired name for the output file, without extension.
+     * @return A Result wrapping the content URI for the created PDF on success.
+     */
+    override suspend fun createPdf(
+        context: Context,
+        imageUris: List<Uri>,
+        pageSize: PageSize,
+        scaleMode: ScaleMode,
+        outputFileName: String
+    ): Result<Uri> = withContext(Dispatchers.IO) {
+        try {
+            // Define page dimensions based on selection (A4 in PostScript points)
+            val pageHeight = if (pageSize == PageSize.A4) 1123 else 1008 // Letter
+            val pageWidth = if (pageSize == PageSize.A4) 794 else 792 // Letter
+
+            val pdfDocument = PdfDocument()
+
+            for ((index, uri) in imageUris.withIndex()) {
+                // This is the CRITICAL part for memory management.
+                val bitmap = decodeSampledBitmapFromUri(context, uri, pageWidth, pageHeight)
+                    ?: continue // Skip if bitmap decoding fails
+
+                val pageInfo = PdfDocument.PageInfo.Builder(pageWidth, pageHeight, index + 1).create()
+                val page = pdfDocument.startPage(pageInfo)
+                val canvas = page.canvas
+
+                drawBitmapOnCanvas(canvas, bitmap, scaleMode)
+
+                pdfDocument.finishPage(page)
+                bitmap.recycle() // Aggressively release memory
+            }
+
+            // Save the file and get its URI
+            val fileUri = savePdfToFile(context, pdfDocument, outputFileName)
+            pdfDocument.close()
+            Result.success(fileUri)
+        } catch (e: Exception) {
+            e.printStackTrace()
+            Result.failure(e)
+        }
+    }
+
+    private fun drawBitmapOnCanvas(canvas: Canvas, bitmap: Bitmap, scaleMode: ScaleMode) {
+        val canvasWidth = canvas.width
+        val canvasHeight = canvas.height
+        val bitmapWidth = bitmap.width
+        val bitmapHeight = bitmap.height
+
+        val destRect = if (scaleMode == ScaleMode.FIT) {
+            // FIT mode: Scale the image to fit within the page, maintaining aspect ratio
+            val aspectRatio = bitmapWidth.toFloat() / bitmapHeight.toFloat()
+            val scaledWidth: Int
+            val scaledHeight: Int
+            if (canvasWidth / aspectRatio <= canvasHeight) {
+                scaledWidth = canvasWidth
+                scaledHeight = (scaledWidth / aspectRatio).toInt()
+            } else {
+                scaledHeight = canvasHeight
+                scaledWidth = (scaledHeight * aspectRatio).toInt()
+            }
+            val left = (canvasWidth - scaledWidth) / 2
+            val top = (canvasHeight - scaledHeight) / 2
+            Rect(left, top, left + scaledWidth, top + scaledHeight)
+        } else {
+            // FILL mode: Fill the entire page, cropping the image if necessary
+            Rect(0, 0, canvasWidth, canvasHeight)
+        }
+        canvas.drawBitmap(bitmap, null, destRect, null)
+    }
+
+    /**
+     * Saves the generated PdfDocument to the public Downloads directory using MediaStore.
+     * This is the modern, recommended way to save public files on Android 10+.
+     *
+     * @param context The application context.
+     * @param document The PdfDocument instance to save.
+     * @param fileName The name of the file to save.
+     * @return The content URI of the newly created file, which can be used for opening or sharing.
+     */
+    private fun savePdfToFile(context: Context, document: PdfDocument, fileName: String): Uri {
+        val resolver = context.contentResolver
+        val contentValues = ContentValues().apply {
+            put(MediaStore.MediaColumns.DISPLAY_NAME, "$fileName.pdf")
+            put(MediaStore.MediaColumns.MIME_TYPE, "application/pdf")
+            put(MediaStore.MediaColumns.RELATIVE_PATH, Environment.DIRECTORY_DOWNLOADS)
+        }
+
+        val uri = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q) {
+            resolver.insert(MediaStore.Downloads.EXTERNAL_CONTENT_URI, contentValues)
+                ?: throw IllegalStateException("Failed to create new MediaStore entry.")
+        } else {
+            TODO("VERSION.SDK_INT < Q")
+        }
+
+        resolver.openOutputStream(uri).use { outputStream ->
+            if (outputStream != null) {
+                document.writeTo(outputStream)
+            } else {
+                throw IllegalStateException("Failed to get output stream.")
+            }
+        }
+        return uri
+    }
+
+    /**
+     * Decodes a bitmap from a URI to a size that fits within the requested width and height,
+     * without loading the full-sized image into memory. This is key to preventing OOM errors.
+     */
+    private fun decodeSampledBitmapFromUri(context: Context, uri: Uri, reqWidth: Int, reqHeight: Int): Bitmap? {
+        return context.contentResolver.openInputStream(uri)?.use { inputStream ->
+            // First, decode with inJustDecodeBounds=true to check dimensions
+            val options = BitmapFactory.Options().apply {
+                inJustDecodeBounds = true
+            }
+            BitmapFactory.decodeStream(inputStream, null, options)
+
+            // Calculate inSampleSize
+            options.inSampleSize = calculateInSampleSize(options, reqWidth, reqHeight)
+
+            // Decode bitmap with inSampleSize set
+            options.inJustDecodeBounds = false
+
+            // We need a new input stream because the first one was consumed.
+            context.contentResolver.openInputStream(uri)?.use { finalInputStream ->
+                BitmapFactory.decodeStream(finalInputStream, null, options)
+            }
+        }
+    }
+
+    private fun calculateInSampleSize(options: BitmapFactory.Options, reqWidth: Int, reqHeight: Int): Int {
+        val (height: Int, width: Int) = options.run { outHeight to outWidth }
+        var inSampleSize = 1
+
+        if (height > reqHeight || width > reqWidth) {
+            val halfHeight: Int = height / 2
+            val halfWidth: Int = width / 2
+            while (halfHeight / inSampleSize >= reqHeight && halfWidth / inSampleSize >= reqWidth) {
+                inSampleSize *= 2
+            }
+        }
+        return inSampleSize
+    }
+}

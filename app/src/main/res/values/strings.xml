@@ -1,3 +1,9 @@
 <resources>
     <string name="app_name">Pic2PDF</string>
+    <string name="create_new_pdf">Create new PDF</string>
+    <string name="no_recent_pdfs">No recent PDFs. Tap + to create one.</string>
+    <string name="screen_title_pdf_builder">Build your PDF</string>
+    <string name="cd_navigate_back">Navigate back</string>
+    <string name="cd_selected_image">Selected image</string>
+    <string name="generate_pdf">Generate PDF</string>
 </resources>
