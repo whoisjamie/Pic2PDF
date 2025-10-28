@@ -50,12 +50,13 @@ import coil.compose.rememberAsyncImagePainter
 import com.neopulsar.pic2pdf.R
 import com.neopulsar.pic2pdf.ui.navigation.Screen
 import kotlinx.coroutines.flow.collectLatest
+import org.koin.androidx.compose.koinViewModel
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun PdfBuilderScreen(
     navController: NavController,
-    viewModel: PdfBuilderViewModel
+    viewModel: PdfBuilderViewModel = koinViewModel()
 ) {
     val state by viewModel.state.collectAsState()
     val snackbarHostState = remember { SnackbarHostState() }

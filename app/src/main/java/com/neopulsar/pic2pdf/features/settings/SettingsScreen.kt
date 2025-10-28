@@ -27,12 +27,13 @@ import androidx.compose.ui.unit.dp
 import androidx.navigation.NavController
 import com.neopulsar.pic2pdf.R
 import com.neopulsar.pic2pdf.core.model.Theme
+import org.koin.androidx.compose.koinViewModel
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun SettingsScreen(
     navController: NavController,
-    viewModel: SettingsViewModel
+    viewModel: SettingsViewModel = koinViewModel()
 ) {
     val currentTheme by viewModel.currentTheme.collectAsState()
 

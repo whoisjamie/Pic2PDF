@@ -19,12 +19,13 @@ import com.canhub.cropper.CropImageView
 import com.neopulsar.pic2pdf.R
 import com.neopulsar.pic2pdf.core.model.FilterType
 import kotlinx.coroutines.flow.collectLatest
+import org.koin.androidx.compose.koinViewModel
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun ImageEditorScreen(
     navController: NavController,
-    viewModel: ImageEditorViewModel,
+    viewModel: ImageEditorViewModel = koinViewModel(),
 ) {
     val state by viewModel.state.collectAsState()
 
