@@ -2,6 +2,7 @@ package com.neopulsar.pic2pdf.features.home
 
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
+import com.neopulsar.pic2pdf.core.billing.BillingClientWrapper
 import com.neopulsar.pic2pdf.core.data.CreationRepository
 import com.neopulsar.pic2pdf.core.data.database.entity.GeneratedPdfEntity
 import com.neopulsar.pic2pdf.core.data.repository.PdfRepository
@@ -16,8 +17,11 @@ import java.util.Locale
 
 class HomeViewModel(
     private val creationRepository: CreationRepository,
-    private val pdfRepository: PdfRepository
+    private val pdfRepository: PdfRepository,
+    billingClientWrapper: BillingClientWrapper
 ) : ViewModel() {
+
+    val isProUser = billingClientWrapper.isProUser
 
     // This is a more advanced and efficient way to convert a Flow to a StateFlow.
     // It maps the database entities to our UI state model and only stays active

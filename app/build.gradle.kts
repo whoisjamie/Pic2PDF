@@ -81,6 +81,7 @@ dependencies {
     implementation(libs.koin.workmanager)
 
     implementation(libs.play.billing.ktx)
+    implementation(libs.play.services.ads)
 
     // Room (Database)
     implementation(libs.androidx.room.runtime)

@@ -37,6 +37,7 @@ import androidx.compose.ui.unit.dp
 import androidx.core.net.toUri
 import androidx.navigation.NavController
 import com.neopulsar.pic2pdf.R
+import com.neopulsar.pic2pdf.core.ads.BannerAd
 import com.neopulsar.pic2pdf.ui.navigation.Screen
 import org.koin.androidx.compose.koinViewModel
 
@@ -46,6 +47,7 @@ fun HomeScreen(
     viewModel: HomeViewModel = koinViewModel()
 ) {
     val state by viewModel.state.collectAsState()
+    val isPro by viewModel.isProUser.collectAsState()
     val context = LocalContext.current
 
     val photoPickerLauncher = rememberLauncherForActivityResult(
@@ -60,6 +62,7 @@ fun HomeScreen(
 
     HomeScreenContent(
         state = state,
+        isPro = isPro,
         onEvent = viewModel::onEvent,
         onCreatePdfClicked = {
             photoPickerLauncher.launch(
@@ -82,6 +85,7 @@ fun HomeScreen(
 @Composable
 private fun HomeScreenContent(
     state: HomeState,
+    isPro: Boolean,
     onEvent: (HomeEvent) -> Unit,
     onCreatePdfClicked: () -> Unit,
     onPdfClicked: (RecentPdfItem) -> Unit,
@@ -111,13 +115,15 @@ private fun HomeScreenContent(
             }
         }
     ) { innerPadding ->
-        Box(
-            modifier = Modifier
-                .fillMaxSize()
-                .padding(innerPadding),
-            contentAlignment = Alignment.Center
-        ) {
-            if (state.recentPdfs.isEmpty()) {
+        Column(modifier = Modifier.fillMaxSize()) {
+            Box(
+                modifier = Modifier
+                    .weight(1f)
+                    .fillMaxWidth()
+                    .padding(innerPadding),
+                contentAlignment = Alignment.Center
+            ) {
+                if (state.recentPdfs.isEmpty()) {
                 Text(
                     text = stringResource(R.string.no_recent_pdfs),
                     style = MaterialTheme.typography.bodyLarge,
@@ -137,6 +143,8 @@ private fun HomeScreenContent(
                         )
                     }
                 }
+                    }
+                BannerAd(showAd = !isPro)
             }
         }
     }

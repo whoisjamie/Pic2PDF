@@ -13,4 +13,5 @@ sealed class Screen(val route: String) {
     }
 
     data object Settings : Screen("settings_screen")
+    data object GoPro : Screen("go_pro_screen")
 }
