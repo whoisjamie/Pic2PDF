@@ -3,6 +3,7 @@ package com.neopulsar.pic2pdf.di
 import androidx.room.ExperimentalRoomApi
 import androidx.room.Room
 import com.neopulsar.pic2pdf.MainViewModel
+import com.neopulsar.pic2pdf.core.billing.BillingClientWrapper
 import com.neopulsar.pic2pdf.core.data.CreationRepository
 import com.neopulsar.pic2pdf.core.data.InMemoryCreationRepository
 import com.neopulsar.pic2pdf.core.data.database.AppDatabase
@@ -45,5 +46,6 @@ val appModule = module {
     viewModel { SettingsViewModel(get()) }
     viewModel { params -> ImageEditorViewModel(params.get(), androidContext(), get(), get()) }
 
+    single { BillingClientWrapper(androidContext()) }
     worker { params -> PdfGenerationWorker(get(), get(), get(), get()) }
 }

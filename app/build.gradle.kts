@@ -75,11 +75,12 @@ dependencies {
 
     // WorkManager
     implementation(libs.androidx.work.runtime.ktx)
-    implementation(platform(libs.koin.bom)) // Apply the BOM first
+    implementation(platform(libs.koin.bom))
     implementation(libs.koin.android)
     implementation(libs.koin.compose)
     implementation(libs.koin.workmanager)
 
+    implementation(libs.play.billing.ktx)
 
     // Room (Database)
     implementation(libs.androidx.room.runtime)

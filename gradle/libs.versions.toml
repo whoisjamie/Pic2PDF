@@ -12,8 +12,7 @@ composeBom = "2025.10.01"
 ksp = "2.2.10-2.0.2" # KSP for annotation processing
 
 koinBom = "4.1.1"
-
-
+playBilling = "8.0.0"
 
 # Navigation
 navigationCompose = "2.9.5"
@@ -67,6 +66,7 @@ androidx-room-compiler = { module = "androidx.room:room-compiler", version.ref =
 coil-compose = { module = "io.coil-kt:coil-compose", version.ref = "coil" }
 
 androidx-datastore-preferences = { group = "androidx.datastore", name = "datastore-preferences", version.ref = "datastore" }
+play-billing-ktx = { group = "com.android.billingclient", name = "billing-ktx", version.ref = "playBilling" }
 
 
 # Testing
