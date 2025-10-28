@@ -4,7 +4,6 @@ plugins {
     alias(libs.plugins.android.application)
     alias(libs.plugins.kotlin.android)
     alias(libs.plugins.kotlin.compose)
-    alias(libs.plugins.hilt.gradle)
     alias(libs.plugins.ksp)
 }
 
@@ -67,12 +66,7 @@ dependencies {
     implementation(libs.androidx.compose.ui.tooling.preview)
     implementation(libs.androidx.compose.material3)
 
-    // Hilt (DI)
-    implementation(libs.hilt.android)
     implementation(libs.androidx.exifinterface)
-    ksp(libs.hilt.compiler)
-    implementation(libs.androidx.hilt.work)
-    ksp(libs.androidx.hilt.compiler)
 
     implementation(libs.androidx.datastore.preferences)
 
@@ -81,6 +75,11 @@ dependencies {
 
     // WorkManager
     implementation(libs.androidx.work.runtime.ktx)
+    implementation(platform(libs.koin.bom)) // Apply the BOM first
+    implementation(libs.koin.android)
+    implementation(libs.koin.compose)
+    implementation(libs.koin.workmanager)
+
 
     // Room (Database)
     implementation(libs.androidx.room.runtime)
@@ -93,7 +92,6 @@ dependencies {
 
 
     implementation("androidx.compose.material:material-icons-extended:1.7.8")
-    implementation("androidx.hilt:hilt-navigation-compose:1.3.0")
 
 
     testImplementation(libs.junit)

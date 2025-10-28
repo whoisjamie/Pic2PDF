@@ -21,10 +21,8 @@ import com.neopulsar.pic2pdf.features.pdfbuilder.PageSize
 import com.neopulsar.pic2pdf.features.pdfbuilder.ScaleMode
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
-import javax.inject.Inject
 
-// Note: No changes to the class signature or constructor are needed.
-class AndroidPdfCreator @Inject constructor() : PdfCreator {
+class AndroidPdfCreator : PdfCreator {
 
     override suspend fun createPdf(
         context: Context,

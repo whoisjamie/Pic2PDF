@@ -5,7 +5,6 @@ import androidx.lifecycle.viewModelScope
 import com.neopulsar.pic2pdf.core.data.CreationRepository
 import com.neopulsar.pic2pdf.core.data.database.entity.GeneratedPdfEntity
 import com.neopulsar.pic2pdf.core.data.repository.PdfRepository
-import dagger.hilt.android.lifecycle.HiltViewModel
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.map
@@ -14,12 +13,10 @@ import kotlinx.coroutines.launch
 import java.text.SimpleDateFormat
 import java.util.Date
 import java.util.Locale
-import javax.inject.Inject
 
-@HiltViewModel
-class HomeViewModel @Inject constructor(
+class HomeViewModel(
     private val creationRepository: CreationRepository,
-    private val pdfRepository: PdfRepository // Inject the new repository
+    private val pdfRepository: PdfRepository
 ) : ViewModel() {
 
     // This is a more advanced and efficient way to convert a Flow to a StateFlow.

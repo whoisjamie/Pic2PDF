@@ -7,18 +7,14 @@ import androidx.datastore.preferences.core.edit
 import androidx.datastore.preferences.core.stringPreferencesKey
 import androidx.datastore.preferences.preferencesDataStore
 import com.neopulsar.pic2pdf.core.model.Theme
-import dagger.hilt.android.qualifiers.ApplicationContext
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.map
-import javax.inject.Inject
-import javax.inject.Singleton
 
 // Create a DataStore instance, tied to the application's lifecycle
 private val Context.dataStore: DataStore<Preferences> by preferencesDataStore(name = "user_preferences")
 
-@Singleton
-class UserPreferencesRepository @Inject constructor(
-    @ApplicationContext private val context: Context
+class UserPreferencesRepository(
+    private val context: Context
 ) {
     // Define a key for storing the theme preference as a String
     private object PreferencesKeys {

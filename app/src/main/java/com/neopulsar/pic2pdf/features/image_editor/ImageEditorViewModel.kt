@@ -9,12 +9,9 @@ import androidx.core.net.toUri
 import com.neopulsar.pic2pdf.core.data.CreationRepository
 import com.neopulsar.pic2pdf.core.image.ImageProcessor
 import com.neopulsar.pic2pdf.core.model.FilterType
-import dagger.hilt.android.lifecycle.HiltViewModel
-import dagger.hilt.android.qualifiers.ApplicationContext
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.*
 import kotlinx.coroutines.launch
-import javax.inject.Inject
 
 sealed class ImageEditorEvent {
     data class OnCropResult(val uri: Uri) : ImageEditorEvent()
@@ -24,10 +21,9 @@ sealed class ImageEditorEvent {
     data object OnSaveComplete : ImageEditorEvent()
 }
 
-@HiltViewModel
-class ImageEditorViewModel @Inject constructor(
+class ImageEditorViewModel(
     savedStateHandle: SavedStateHandle,
-    @ApplicationContext private val context: Context,
+    private val context: Context,
     private val creationRepository: CreationRepository,
     private val imageProcessor: ImageProcessor
 ) : ViewModel() {

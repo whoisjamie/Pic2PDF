@@ -13,7 +13,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.viewinterop.AndroidView
-import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
+
 import androidx.navigation.NavController
 import com.canhub.cropper.CropImageView
 import com.neopulsar.pic2pdf.R
@@ -24,7 +24,7 @@ import kotlinx.coroutines.flow.collectLatest
 @Composable
 fun ImageEditorScreen(
     navController: NavController,
-    viewModel: ImageEditorViewModel = hiltViewModel(),
+    viewModel: ImageEditorViewModel,
 ) {
     val state by viewModel.state.collectAsState()
 

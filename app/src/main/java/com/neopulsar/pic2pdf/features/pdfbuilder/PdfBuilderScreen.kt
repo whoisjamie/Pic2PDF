@@ -45,7 +45,6 @@ import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
-import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
 import androidx.navigation.NavController
 import coil.compose.rememberAsyncImagePainter
 import com.neopulsar.pic2pdf.R
@@ -56,7 +55,7 @@ import kotlinx.coroutines.flow.collectLatest
 @Composable
 fun PdfBuilderScreen(
     navController: NavController,
-    viewModel: PdfBuilderViewModel = hiltViewModel()
+    viewModel: PdfBuilderViewModel
 ) {
     val state by viewModel.state.collectAsState()
     val snackbarHostState = remember { SnackbarHostState() }

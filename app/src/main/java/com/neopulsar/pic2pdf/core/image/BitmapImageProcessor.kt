@@ -9,12 +9,9 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 import java.io.File
 import java.io.FileOutputStream
-import javax.inject.Inject
-import javax.inject.Singleton
 import androidx.core.graphics.createBitmap
 
-@Singleton
-class BitmapImageProcessor @Inject constructor() : ImageProcessor {
+class BitmapImageProcessor : ImageProcessor {
 
     override suspend fun applyFilter(context: Context, inputUri: Uri, filter: FilterType): Result<Uri> = withContext(Dispatchers.IO) {
         try {
