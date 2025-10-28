@@ -19,7 +19,7 @@ import com.neopulsar.pic2pdf.features.image_editor.ImageEditorViewModel
 import com.neopulsar.pic2pdf.features.pdfbuilder.PdfBuilderViewModel
 import com.neopulsar.pic2pdf.features.settings.SettingsViewModel
 import org.koin.android.ext.koin.androidContext
-import org.koin.androidx.workmanager.dsl.workerOf
+import org.koin.androidx.workmanager.dsl.worker
 import org.koin.core.module.dsl.viewModel
 import org.koin.dsl.module
 
@@ -32,7 +32,6 @@ val appModule = module {
             .build()
     }
     single { get<AppDatabase>().generatedPdfDao() }
-
     single<PdfRepository> { RoomPdfRepository(get()) }
     single { UserPreferencesRepository(androidContext()) }
     single<CreationRepository> { InMemoryCreationRepository() }
@@ -46,5 +45,5 @@ val appModule = module {
     viewModel { SettingsViewModel(get()) }
     viewModel { params -> ImageEditorViewModel(params.get(), androidContext(), get(), get()) }
 
-    workerOf(::PdfGenerationWorker)
+    worker { params -> PdfGenerationWorker(get(), get(), get(), get()) }
 }

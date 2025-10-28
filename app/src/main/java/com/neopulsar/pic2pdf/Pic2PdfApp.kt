@@ -1,21 +1,30 @@
 package com.neopulsar.pic2pdf
 
 import android.app.Application
+import android.util.Log
+import androidx.work.Configuration
 import com.neopulsar.pic2pdf.di.appModule
 import org.koin.android.ext.koin.androidContext
 import org.koin.android.ext.koin.androidLogger
 import org.koin.androidx.workmanager.koin.workManagerFactory
 import org.koin.core.context.startKoin
+import org.koin.core.logger.Level
 
-class Pic2PdfApp : Application() {
+class Pic2PdfApp : Application(), Configuration.Provider {
+
     override fun onCreate() {
         super.onCreate()
 
         startKoin {
-            androidLogger() // Optional: for Koin logging
+            androidLogger(Level.INFO)
             androidContext(this@Pic2PdfApp)
-            workManagerFactory() // IMPORTANT: Initializes WorkManager for Koin
-            modules(appModule) // Load our dependency definitions
+            workManagerFactory()
+            modules(appModule)
         }
     }
+
+    override val workManagerConfiguration: Configuration
+        get() = Configuration.Builder()
+            .setMinimumLoggingLevel(Log.INFO)
+            .build()
 }
