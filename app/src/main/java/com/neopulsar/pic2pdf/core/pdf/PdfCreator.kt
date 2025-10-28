@@ -17,6 +17,7 @@ interface PdfCreator {
         pageSize: PageSize,
         scaleMode: ScaleMode,
         outputFileName: String,
-        showPageNumbers: Boolean
+        showPageNumbers: Boolean,
+        applyWatermark: Boolean
     ): Result<Uri>
 }

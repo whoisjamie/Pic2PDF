@@ -6,17 +6,20 @@ import androidx.core.net.toUri
 import androidx.work.CoroutineWorker
 import androidx.work.WorkerParameters
 import androidx.work.workDataOf
+import com.neopulsar.pic2pdf.core.billing.BillingClientWrapper
 import com.neopulsar.pic2pdf.core.data.database.dao.GeneratedPdfDao
 import com.neopulsar.pic2pdf.core.data.database.entity.GeneratedPdfEntity
 import com.neopulsar.pic2pdf.core.pdf.PdfCreator
 import com.neopulsar.pic2pdf.features.pdfbuilder.PageSize
 import com.neopulsar.pic2pdf.features.pdfbuilder.ScaleMode
+import kotlinx.coroutines.flow.first
 
 class PdfGenerationWorker(
     appContext: Context,
     workerParams: WorkerParameters,
     private val pdfCreator: PdfCreator,
-    private val pdfDao: GeneratedPdfDao
+    private val pdfDao: GeneratedPdfDao,
+    private val billingClientWrapper: BillingClientWrapper
 ) : CoroutineWorker(appContext, workerParams) {
 
     companion object {
@@ -38,6 +41,8 @@ class PdfGenerationWorker(
         val outputFileName = inputData.getString(KEY_OUTPUT_FILENAME)
             ?: return Result.failure()
         val showPageNumbers = inputData.getBoolean(KEY_SHOW_PAGE_NUMBERS, true)
+        val isPro = billingClientWrapper.isProUser.first()
+        val applyWatermark = !isPro
 
         val result = pdfCreator.createPdf(
             context = applicationContext,
@@ -45,7 +50,8 @@ class PdfGenerationWorker(
             pageSize = pageSize,
             scaleMode = scaleMode,
             outputFileName = outputFileName,
-            showPageNumbers = showPageNumbers
+            showPageNumbers = showPageNumbers,
+            applyWatermark = applyWatermark
         )
 
         result.fold(

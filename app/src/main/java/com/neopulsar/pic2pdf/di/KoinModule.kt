@@ -49,5 +49,5 @@ val appModule = module {
     viewModel { GoProViewModel(get()) }
 
     single { BillingClientWrapper(androidContext()) }
-    worker { params -> PdfGenerationWorker(get(), get(), get(), get()) }
+    worker { params -> PdfGenerationWorker(get(), get(), get(), get(), get()) }
 }

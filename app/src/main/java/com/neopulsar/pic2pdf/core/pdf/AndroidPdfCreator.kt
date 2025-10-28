@@ -30,7 +30,8 @@ class AndroidPdfCreator : PdfCreator {
         pageSize: PageSize,
         scaleMode: ScaleMode,
         outputFileName: String,
-        showPageNumbers: Boolean
+        showPageNumbers: Boolean,
+        applyWatermark: Boolean
     ): Result<Uri> = withContext(Dispatchers.IO) {
         try {
             val pageHeight = if (pageSize == PageSize.A4) 1123 else 1008
@@ -56,6 +57,9 @@ class AndroidPdfCreator : PdfCreator {
                     drawPageNumber(canvas, index + 1, totalPages)
                 }
 
+                if (applyWatermark) {
+                    drawWatermark(canvas)
+                }
                 pdfDocument.finishPage(page)
 
                 // Step 4: CRITICAL! Recycle both bitmaps to free up memory.
@@ -74,6 +78,26 @@ class AndroidPdfCreator : PdfCreator {
             e.printStackTrace()
             Result.failure(e)
         }
+    }
+
+    /**
+     * Draws a semi-transparent watermark text at the bottom-right of the canvas.
+     */
+    private fun drawWatermark(canvas: Canvas) {
+        val text = "Made with Pic2PDF"
+        val textPaint = TextPaint().apply {
+            color = Color.BLACK
+            alpha = 60 // Semi-transparent (0-255)
+            textSize = 20f // Size in points
+            typeface = Typeface.create(Typeface.SANS_SERIF, Typeface.ITALIC)
+            textAlign = Paint.Align.RIGHT
+        }
+
+        // Position the text at the bottom right with a margin
+        val x = (canvas.width - 20).toFloat()
+        val y = (canvas.height - 20).toFloat()
+
+        canvas.drawText(text, x, y, textPaint)
     }
 
     /**
