@@ -14,6 +14,7 @@ import kotlinx.coroutines.launch
 import java.text.SimpleDateFormat
 import java.util.Date
 import java.util.Locale
+import java.util.concurrent.TimeUnit
 
 class HomeViewModel(
     private val creationRepository: CreationRepository,
@@ -21,11 +22,9 @@ class HomeViewModel(
     billingClientWrapper: BillingClientWrapper
 ) : ViewModel() {
 
-    val isProUser = billingClientWrapper.isProUser
+    // Expose the pro status directly to the UI
+    val isProUser: StateFlow<Boolean> = billingClientWrapper.isProUser
 
-    // This is a more advanced and efficient way to convert a Flow to a StateFlow.
-    // It maps the database entities to our UI state model and only stays active
-    // when the UI is visible.
     val state: StateFlow<HomeState> = pdfRepository.getRecentPdfsStream()
         .map { entities ->
             HomeState(recentPdfs = entities.map { it.toRecentPdfItem() })
@@ -43,7 +42,6 @@ class HomeViewModel(
             }
             is HomeEvent.DeletePdfClicked -> {
                 viewModelScope.launch {
-                    // We need a way to convert our UI model back to an entity to delete it.
                     val entityToDelete = GeneratedPdfEntity(
                         id = event.item.id,
                         fileName = event.item.name,
@@ -62,13 +60,20 @@ class HomeViewModel(
     }
 }
 
+
 /**
- * An extension function to map our database entity to the UI state model.
- * This keeps the mapping logic clean and reusable.
+ * Updated mapping function to provide more human-readable relative dates.
  */
 private fun GeneratedPdfEntity.toRecentPdfItem(): RecentPdfItem {
-    val date = Date(this.creationTimestamp)
-    val dateFormat = SimpleDateFormat("dd MMM yyyy, HH:mm", Locale.getDefault())
+    val creationDate = Date(this.creationTimestamp)
+    val now = Date()
+    val diff = now.time - creationDate.time
+
+    val relativeDate = when {
+        TimeUnit.MILLISECONDS.toDays(diff) == 0L -> "Today"
+        TimeUnit.MILLISECONDS.toDays(diff) == 1L -> "Yesterday"
+        else -> SimpleDateFormat("MMM dd, yyyy", Locale.getDefault()).format(creationDate)
+    }
 
     val sizeKb = this.fileSizeInBytes / 1024
     val sizeStr = if (sizeKb > 1024) {
@@ -80,10 +85,9 @@ private fun GeneratedPdfEntity.toRecentPdfItem(): RecentPdfItem {
     return RecentPdfItem(
         id = this.id,
         name = this.fileName,
-        creationDate = dateFormat.format(date),
+        creationDate = relativeDate,
         fileSize = sizeStr,
         uriString = this.fileUri,
-        // Store these for the delete operation
         creationTimestamp = this.creationTimestamp,
         fileSizeInBytes = this.fileSizeInBytes
     )

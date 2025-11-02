@@ -17,7 +17,8 @@ import com.neopulsar.pic2pdf.core.pdf.PdfCreator
 import com.neopulsar.pic2pdf.core.worker.PdfGenerationWorker
 import com.neopulsar.pic2pdf.features.home.HomeViewModel
 import com.neopulsar.pic2pdf.features.image_editor.ImageEditorViewModel
-import com.neopulsar.pic2pdf.features.pdfbuilder.PdfBuilderViewModel
+import com.neopulsar.pic2pdf.features.image_import.ImageImportViewModel
+import com.neopulsar.pic2pdf.features.image_preview.ImagePreviewViewModel
 import com.neopulsar.pic2pdf.features.pro.GoProViewModel
 import com.neopulsar.pic2pdf.features.settings.SettingsViewModel
 import org.koin.android.ext.koin.androidContext
@@ -41,10 +42,11 @@ val appModule = module {
     single<PdfCreator> { AndroidPdfCreator() }
     single<ImageProcessor> { BitmapImageProcessor() }
 
+    viewModel { ImageImportViewModel(get()) }
     viewModel { MainViewModel(get()) }
     viewModel { HomeViewModel(get(), get(), get()) }
-    viewModel { PdfBuilderViewModel(get(), get()) }
     viewModel { SettingsViewModel(get()) }
+    viewModel { ImagePreviewViewModel(get()) }
     viewModel { params -> ImageEditorViewModel(params.get(), androidContext(), get(), get()) }
     viewModel { GoProViewModel(get()) }
 

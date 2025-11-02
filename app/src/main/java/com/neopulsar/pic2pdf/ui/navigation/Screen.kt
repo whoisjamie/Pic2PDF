@@ -1,17 +1,32 @@
 package com.neopulsar.pic2pdf.ui.navigation
 
 sealed class Screen(val route: String) {
-    data object Home : Screen("home_screen")
-    data object PdfBuilder : Screen("pdf_builder_screen")
+    // Main navigation graph destinations
+    data object HomeNav : Screen("home_nav_graph")
+    data object MyPdfsNav : Screen("my_pdfs_nav_graph")
+    data object CreditsNav : Screen("credits_nav_graph")
+    data object SettingsNav : Screen("settings_nav_graph")
 
-    // Define the route with a placeholder for the image URI argument
-    data object ImageEditor : Screen("image_editor_screen/{imageUri}") {
-        // Helper function to build the route with the actual URI
-        fun withArgs(imageUri: String): String {
-            return "image_editor_screen/$imageUri"
-        }
+    // Screens within the graphs (some are old, some are new)
+    data object Home : Screen("home_screen")
+    data object MyPdfs : Screen("my_pdfs_screen")
+    data object Credits : Screen("credits_screen")
+    data object Settings : Screen("settings_screen")
+
+    // Creation and editing flow screens
+    data object ImageImport : Screen("image_import_screen")
+    data object PdfBuilder : Screen("pdf_builder_screen")
+    data object PdfConfig : Screen("pdf_config_screen")
+    data object PdfProgress : Screen("pdf_progress_screen")
+    data object PdfResult : Screen("pdf_result_screen/{pdfId}") {
+        fun withArgs(pdfId: Long): String = "pdf_result_screen/$pdfId"
     }
 
-    data object Settings : Screen("settings_screen")
+    data object ImageEditor : Screen("image_editor_screen/{imageUri}") {
+        fun withArgs(imageUri: String): String = "image_editor_screen/$imageUri"
+    }
+
+    // Other screens
     data object GoPro : Screen("go_pro_screen")
+    data object Help : Screen("help_screen")
 }

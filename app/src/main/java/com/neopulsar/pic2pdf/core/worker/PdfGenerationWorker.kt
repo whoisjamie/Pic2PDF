@@ -9,9 +9,9 @@ import androidx.work.workDataOf
 import com.neopulsar.pic2pdf.core.billing.BillingClientWrapper
 import com.neopulsar.pic2pdf.core.data.database.dao.GeneratedPdfDao
 import com.neopulsar.pic2pdf.core.data.database.entity.GeneratedPdfEntity
+import com.neopulsar.pic2pdf.core.model.PageSize
+import com.neopulsar.pic2pdf.core.model.ScaleMode
 import com.neopulsar.pic2pdf.core.pdf.PdfCreator
-import com.neopulsar.pic2pdf.features.pdfbuilder.PageSize
-import com.neopulsar.pic2pdf.features.pdfbuilder.ScaleMode
 import kotlinx.coroutines.flow.first
 
 class PdfGenerationWorker(
@@ -29,6 +29,7 @@ class PdfGenerationWorker(
         const val KEY_OUTPUT_FILENAME = "output_filename"
         const val KEY_RESULT_URI = "result_uri"
         const val KEY_SHOW_PAGE_NUMBERS = "show_page_numbers"
+        const val KEY_APPLY_WATERMARK = "apply_watermark"
     }
 
     override suspend fun doWork(): Result = runCatching {
@@ -42,7 +43,8 @@ class PdfGenerationWorker(
             ?: return Result.failure()
         val showPageNumbers = inputData.getBoolean(KEY_SHOW_PAGE_NUMBERS, true)
         val isPro = billingClientWrapper.isProUser.first()
-        val applyWatermark = !isPro
+        val applyWatermark = inputData.getBoolean(KEY_APPLY_WATERMARK, true)
+
 
         val result = pdfCreator.createPdf(
             context = applicationContext,

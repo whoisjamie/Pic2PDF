@@ -83,6 +83,8 @@ dependencies {
     implementation(libs.play.billing.ktx)
     implementation(libs.play.services.ads)
 
+    implementation("org.burnoutcrew.composereorderable:reorderable:0.9.6")
+
     // Room (Database)
     implementation(libs.androidx.room.runtime)
     implementation(libs.androidx.room.ktx)

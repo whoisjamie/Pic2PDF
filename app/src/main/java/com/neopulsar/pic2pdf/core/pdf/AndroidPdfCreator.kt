@@ -17,8 +17,8 @@ import android.os.Build
 import android.os.Environment
 import android.provider.MediaStore
 import android.text.TextPaint
-import com.neopulsar.pic2pdf.features.pdfbuilder.PageSize
-import com.neopulsar.pic2pdf.features.pdfbuilder.ScaleMode
+import com.neopulsar.pic2pdf.core.model.PageSize
+import com.neopulsar.pic2pdf.core.model.ScaleMode
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 
