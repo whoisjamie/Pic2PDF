@@ -16,7 +16,7 @@ interface GeneratedPdfDao {
      * already exists, it will be replaced.
      */
     @Insert(onConflict = OnConflictStrategy.REPLACE)
-    suspend fun insertPdf(pdf: GeneratedPdfEntity)
+    suspend fun insertPdf(pdf: GeneratedPdfEntity): Long
 
     /**
      * Deletes a specific PDF record from the database.
@@ -31,4 +31,17 @@ interface GeneratedPdfDao {
      */
     @Query("SELECT * FROM generated_pdfs ORDER BY creationTimestamp DESC")
     fun getAllPdfsStream(): Flow<List<GeneratedPdfEntity>>
+
+    /**
+     * Retrieves a single PDF record from the database by its unique ID.
+     * Returns a Flow, so if the record is ever updated, the UI will react.
+     */
+    @Query("SELECT * FROM generated_pdfs WHERE id = :id")
+    fun getPdfStreamById(id: Long): Flow<GeneratedPdfEntity?>
+
+    /**
+     * Deletes all records from the generated_pdfs table.
+     */
+    @Query("DELETE FROM generated_pdfs")
+    suspend fun clearHistory()
 }

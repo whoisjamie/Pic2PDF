@@ -1,5 +1,6 @@
 package com.neopulsar.pic2pdf.features.image_import
 
+import android.net.Uri
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.PickVisualMediaRequest
 import androidx.activity.result.contract.ActivityResultContracts
@@ -26,7 +27,9 @@ import androidx.compose.material.icons.automirrored.filled.ArrowForward
 import androidx.compose.material.icons.filled.Close
 import androidx.compose.material.icons.filled.DeleteSweep
 import androidx.compose.material.icons.filled.ExpandMore
+import androidx.compose.material.icons.filled.Folder
 import androidx.compose.material.icons.filled.ImageSearch
+import androidx.compose.material.icons.filled.PhotoCamera
 import androidx.compose.material.icons.filled.PhotoLibrary
 import androidx.compose.material3.Button
 import androidx.compose.material3.DropdownMenu
@@ -34,6 +37,7 @@ import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.ExtendedFloatingActionButton
 import androidx.compose.material3.FabPosition
+import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
@@ -50,11 +54,13 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.layout.ContentScale
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 import androidx.navigation.NavController
 import coil.compose.rememberAsyncImagePainter
 import com.neopulsar.pic2pdf.R
+import com.neopulsar.pic2pdf.core.utils.createTempImageUri
 import com.neopulsar.pic2pdf.ui.navigation.Screen
 import org.koin.androidx.compose.koinViewModel
 
@@ -66,6 +72,32 @@ fun ImageImportScreen(
 ) {
     val images = viewModel.images
     var showAddMenu by remember { mutableStateOf(false) }
+
+    val context = LocalContext.current
+    var tempImageUri by remember { mutableStateOf<Uri?>(null) }
+
+    // 1. Gallery (PickVisualMedia) - Stays the same
+    val galleryLauncher = rememberLauncherForActivityResult(
+        contract = ActivityResultContracts.PickMultipleVisualMedia(),
+        onResult = { uris -> viewModel.onImagesAdded(uris) }
+    )
+
+    // 2. Camera (TakePicture) - NEW
+    val cameraLauncher = rememberLauncherForActivityResult(
+        contract = ActivityResultContracts.TakePicture(),
+        onResult = { success ->
+            if (success) {
+                tempImageUri?.let { viewModel.onImagesAdded(listOf(it)) }
+            }
+        }
+    )
+
+    // 3. Files (OpenMultipleDocuments) - NEW
+    val filesLauncher = rememberLauncherForActivityResult(
+        contract = ActivityResultContracts.OpenMultipleDocuments(),
+        onResult = { uris -> viewModel.onImagesAdded(uris) }
+    )
+
 
     val photoPickerLauncher = rememberLauncherForActivityResult(
         contract = ActivityResultContracts.PickMultipleVisualMedia(),
@@ -131,7 +163,26 @@ fun ImageImportScreen(
                         },
                         leadingIcon = { Icon(Icons.Default.PhotoLibrary, contentDescription = null) }
                     )
-                    // TODO: Implement Camera and Files options
+                    HorizontalDivider()
+                    DropdownMenuItem(
+                        text = { Text("Take a Photo") },
+                        onClick = {
+                            showAddMenu = false
+                            // Create a temp file URI and launch the camera
+                            tempImageUri = createTempImageUri(context)
+                            cameraLauncher.launch(tempImageUri!!)
+                        },
+                        leadingIcon = { Icon(Icons.Default.PhotoCamera, contentDescription = null) }
+                    )
+                    DropdownMenuItem(
+                        text = { Text("From Files") },
+                        onClick = {
+                            showAddMenu = false
+                            // Launch the file picker for images
+                            filesLauncher.launch(arrayOf("image/*"))
+                        },
+                        leadingIcon = { Icon(Icons.Default.Folder, contentDescription = null) }
+                    )
                 }
             }
             Spacer(modifier = Modifier.height(16.dp))

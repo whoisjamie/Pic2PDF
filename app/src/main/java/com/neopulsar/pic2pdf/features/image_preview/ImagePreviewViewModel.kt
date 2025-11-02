@@ -3,6 +3,7 @@ package com.neopulsar.pic2pdf.features.image_preview
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.neopulsar.pic2pdf.core.data.CreationRepository
+import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.*
 import kotlinx.coroutines.launch
 
@@ -14,10 +15,12 @@ class ImagePreviewViewModel(
 
     init {
         creationRepository.selectedImageUris
-            .onEach { uris ->
-                _state.update {
-                    it.copy(images = uris.map { uri -> ImageItem(uri) })
-                }
+            .map { uris -> // <-- Use map to transform data
+                uris.map { uri -> ImageItem(uri) }
+            }
+            .flowOn(Dispatchers.Default) //  Run the map operation on a background thread
+            .onEach { imageItems ->
+                _state.update { it.copy(images = imageItems) } // Update the state on the main thread
             }
             .launchIn(viewModelScope)
     }

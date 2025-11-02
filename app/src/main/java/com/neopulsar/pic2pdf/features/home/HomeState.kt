@@ -1,6 +1,5 @@
 package com.neopulsar.pic2pdf.features.home
 
-// In HomeState.kt
 data class RecentPdfItem(
     val id: Long,
     val name: String,
@@ -9,8 +8,7 @@ data class RecentPdfItem(
     val creationDate: String,
     val fileSize: String,
     val uriString: String,
-
-    // Keep the raw values for operations like delete
+    val thumbnailPath: String?,
     val creationTimestamp: Long,
     val fileSizeInBytes: Long
 )

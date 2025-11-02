@@ -2,6 +2,7 @@ package com.neopulsar.pic2pdf.features.pdf_config
 
 import com.neopulsar.pic2pdf.core.model.PageOrientation
 import com.neopulsar.pic2pdf.core.model.PageSize
+import com.neopulsar.pic2pdf.core.model.ScaleMode
 
 /**
  * Represents the state of all user-configurable options on the PDF Configuration screen.
@@ -15,7 +16,8 @@ import com.neopulsar.pic2pdf.core.model.PageSize
 data class PdfConfigState(
     val pageSize: PageSize = PageSize.A4,
     val orientation: PageOrientation = PageOrientation.PORTRAIT,
-    val imageQuality: Float = 0.8f, // Represents 80%
+    val scaleMode: ScaleMode = ScaleMode.FIT, // <-- ADD THIS LINE
+    val imageQuality: Float = 0.8f,
     val showPageNumbers: Boolean = true,
     val removeWatermark: Boolean = false
 )

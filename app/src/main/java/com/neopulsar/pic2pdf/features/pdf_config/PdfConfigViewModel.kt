@@ -9,13 +9,9 @@ import androidx.work.WorkManager
 import com.neopulsar.pic2pdf.core.billing.BillingClientWrapper
 import com.neopulsar.pic2pdf.core.data.CreationRepository
 import com.neopulsar.pic2pdf.core.worker.PdfGenerationWorker
-import kotlinx.coroutines.flow.MutableSharedFlow
-import kotlinx.coroutines.flow.MutableStateFlow
-import kotlinx.coroutines.flow.asSharedFlow
-import kotlinx.coroutines.flow.asStateFlow
-import kotlinx.coroutines.flow.first
-import kotlinx.coroutines.flow.update
+import kotlinx.coroutines.flow.*
 import kotlinx.coroutines.launch
+import kotlin.math.roundToInt
 
 class PdfConfigViewModel(
     private val creationRepository: CreationRepository,
@@ -39,6 +35,7 @@ class PdfConfigViewModel(
             is PdfConfigEvent.OnShowPageNumbersChanged -> _state.update { it.copy(showPageNumbers = event.show) }
             is PdfConfigEvent.OnRemoveWatermarkChanged -> _state.update { it.copy(removeWatermark = event.remove) }
             PdfConfigEvent.OnGeneratePdfClicked -> enqueuePdfGeneration()
+            else -> {} // Ignore other event types
         }
     }
 
@@ -46,29 +43,36 @@ class PdfConfigViewModel(
         viewModelScope.launch {
             val imageUris = creationRepository.selectedImageUris.first()
             if (imageUris.isEmpty()) {
+                // TODO: Emit a "ShowError" event
                 return@launch
             }
 
-            // --- THIS IS THE FIX for the array type ---
             val imageUriStrings: Array<String?> = imageUris.map { it.toString() }.toTypedArray()
-
             val currentState = _state.value
             val applyWatermark = !isProUser.value && !currentState.removeWatermark
+            val imageQualityInt = (currentState.imageQuality * 100).roundToInt()
 
             val inputData = Data.Builder()
-                // The putStringArray method accepts Array<String>, which now matches.
                 .putStringArray(PdfGenerationWorker.KEY_IMAGE_URIS, imageUriStrings)
                 .putString(PdfGenerationWorker.KEY_PAGE_SIZE, currentState.pageSize.name)
+                .putString(PdfGenerationWorker.KEY_ORIENTATION, currentState.orientation.name)
+                .putInt(PdfGenerationWorker.KEY_IMAGE_QUALITY, imageQualityInt)
+
+                // --- THIS IS THE MISSING LINE ---
+                .putString(PdfGenerationWorker.KEY_SCALE_MODE, currentState.scaleMode.name)
+
                 .putBoolean(PdfGenerationWorker.KEY_SHOW_PAGE_NUMBERS, currentState.showPageNumbers)
-                .putBoolean(PdfGenerationWorker.KEY_APPLY_WATERMARK, applyWatermark) // <-- This now resolves correctly
+                .putBoolean(PdfGenerationWorker.KEY_APPLY_WATERMARK, applyWatermark)
                 .putString(PdfGenerationWorker.KEY_OUTPUT_FILENAME, "Pic2PDF_${System.currentTimeMillis()}")
-                // TODO: Pass other new options
                 .build()
 
-            val pdfWorkRequest = OneTimeWorkRequestBuilder<PdfGenerationWorker>().setInputData(inputData).build()
+            val pdfWorkRequest = OneTimeWorkRequestBuilder<PdfGenerationWorker>()
+                .setInputData(inputData)
+                .build()
+
             WorkManager.getInstance(application).enqueue(pdfWorkRequest)
 
-            _events.emit(PdfConfigEvent.OnGeneratePdfClicked)
+            _events.emit(PdfConfigEvent.PdfGenerationStarted(pdfWorkRequest.id.toString()))
             creationRepository.clear()
         }
     }

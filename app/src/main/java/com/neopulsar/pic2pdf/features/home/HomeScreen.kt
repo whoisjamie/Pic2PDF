@@ -4,7 +4,18 @@ import android.content.Intent
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
-import androidx.compose.foundation.layout.*
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.PaddingValues
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.aspectRatio
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyRow
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.shape.CircleShape
@@ -12,15 +23,21 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.AddPhotoAlternate
 import androidx.compose.material.icons.filled.PictureAsPdf
-import androidx.compose.material3.*
+import androidx.compose.material3.Button
+import androidx.compose.material3.ButtonDefaults
+import androidx.compose.material3.Card
+import androidx.compose.material3.CardDefaults
+import androidx.compose.material3.Icon
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.Scaffold
+import androidx.compose.material3.Text
+import androidx.compose.material3.VerticalDivider
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
-import androidx.compose.ui.graphics.Brush
-import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.font.FontWeight
@@ -30,6 +47,7 @@ import androidx.compose.ui.unit.sp
 import androidx.core.net.toUri
 import androidx.navigation.NavController
 import coil.compose.rememberAsyncImagePainter
+import com.neopulsar.pic2pdf.R
 import com.neopulsar.pic2pdf.core.ads.BannerAd
 import com.neopulsar.pic2pdf.ui.navigation.Screen
 import org.koin.androidx.compose.koinViewModel
@@ -49,8 +67,7 @@ fun HomeScreen(
                 isPro = isPro,
                 onProClicked = { navController.navigate(Screen.GoPro.route) }
             )
-        },
-        // We will replace the bottom nav bar with our main navigation later
+        }
     ) { paddingValues ->
         Column(
             modifier = Modifier
@@ -65,7 +82,7 @@ fun HomeScreen(
                 Spacer(modifier = Modifier.height(16.dp))
                 CreditsBar(onGetMoreClicked = { navController.navigate(Screen.CreditsNav.route) })
                 Spacer(modifier = Modifier.height(32.dp))
-                CreateNewPdfButton(onClick = { navController.navigate(Screen.ImageImport.route)  })
+                CreateNewPdfButton(onClick = { navController.navigate(Screen.ImageImport.route) })
                 Spacer(modifier = Modifier.height(32.dp))
                 RecentFilesSection(
                     recentPdfs = state.recentPdfs,
@@ -104,7 +121,7 @@ private fun HomeTopBar(isPro: Boolean, onProClicked: () -> Unit) {
             fontWeight = FontWeight.Bold
         )
         if (isPro) {
-            Text("✨", modifier = Modifier.size(32.dp)) // Simple indicator for now
+            Text("✨", modifier = Modifier.size(32.dp))
         } else {
             Button(
                 onClick = onProClicked,
@@ -133,7 +150,7 @@ private fun CreditsBar(onGetMoreClicked: () -> Unit) {
         verticalAlignment = Alignment.CenterVertically
     ) {
         Text(
-            text = "Credits: 8/10", // Static for now
+            text = "Credits: 8/10",
             modifier = Modifier.padding(horizontal = 16.dp),
             style = MaterialTheme.typography.bodyMedium,
             fontWeight = FontWeight.SemiBold
@@ -197,7 +214,7 @@ private fun RecentFilesSection(
             modifier = Modifier.padding(bottom = 16.dp)
         )
         if (recentPdfs.isEmpty()) {
-            // Can add an empty state here if needed
+            // Optional: Empty state
         } else {
             LazyRow(
                 horizontalArrangement = Arrangement.spacedBy(16.dp),
@@ -220,28 +237,18 @@ private fun RecentPdfCard(item: RecentPdfItem, onClick: () -> Unit) {
         elevation = CardDefaults.cardElevation(defaultElevation = 4.dp)
     ) {
         Column {
-            Box(
+            // --- NEW IMAGE THUMBNAIL IMPLEMENTATION ---
+            Image(
+                painter = rememberAsyncImagePainter(
+                    model = item.thumbnailPath ?: R.drawable.ic_launcher_background
+                ),
+                contentDescription = "Thumbnail for ${item.name}",
                 modifier = Modifier
                     .fillMaxWidth()
-                    .aspectRatio(3f / 4f)
-                    .background(
-                        Brush.verticalGradient(
-                            colors = listOf(
-                                MaterialTheme.colorScheme.surfaceVariant,
-                                MaterialTheme.colorScheme.surface
-                            )
-                        )
-                    ),
-                contentAlignment = Alignment.Center
-            ) {
-                // We use a placeholder icon instead of a real thumbnail for now
-                Icon(
-                    imageVector = Icons.Default.PictureAsPdf,
-                    contentDescription = null,
-                    modifier = Modifier.size(48.dp),
-                    tint = MaterialTheme.colorScheme.onSurfaceVariant
-                )
-            }
+                    .aspectRatio(3f / 4f),
+                contentScale = ContentScale.Crop
+            )
+            // --- END OF UPDATE ---
             Column(modifier = Modifier.padding(12.dp)) {
                 Text(
                     text = item.name,

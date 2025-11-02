@@ -17,4 +17,9 @@ interface PdfRepository {
      * Deletes a given PDF record from the data source.
      */
     suspend fun deletePdf(pdf: GeneratedPdfEntity)
+    suspend fun renamePdf(pdf: GeneratedPdfEntity, newName: String): Result<Unit>
+
+    suspend fun clearHistory()
+    fun getPdfStream(id: Long): Flow<GeneratedPdfEntity?>
+
 }

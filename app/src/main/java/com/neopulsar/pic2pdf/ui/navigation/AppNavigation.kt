@@ -17,12 +17,16 @@ import androidx.navigation.NavType
 import androidx.navigation.compose.*
 import androidx.navigation.navArgument
 import com.neopulsar.pic2pdf.features.credits.CreditsScreen
+import com.neopulsar.pic2pdf.features.help.FeedbackSuccessScreen
+import com.neopulsar.pic2pdf.features.help.HelpScreen
 import com.neopulsar.pic2pdf.features.home.HomeScreen
 import com.neopulsar.pic2pdf.features.image_editor.ImageEditorScreen
 import com.neopulsar.pic2pdf.features.image_import.ImageImportScreen
 import com.neopulsar.pic2pdf.features.image_preview.ImagePreviewScreen
 import com.neopulsar.pic2pdf.features.my_pdfs.MyPdfsScreen
 import com.neopulsar.pic2pdf.features.pdf_config.PdfConfigurationScreen
+import com.neopulsar.pic2pdf.features.pdf_progress.PdfProgressScreen
+import com.neopulsar.pic2pdf.features.pdf_result.PdfResultScreen
 import com.neopulsar.pic2pdf.features.settings.SettingsScreen
 
 // Data class to represent a bottom navigation item
@@ -79,8 +83,20 @@ fun AppNavigation() {
             navigation(startDestination = Screen.Home.route, route = Screen.HomeNav.route) {
                 composable(Screen.Home.route) { HomeScreen(navController) }
                 composable(Screen.ImageImport.route) { ImageImportScreen(navController) }
-                composable(Screen.PdfBuilder.route) { ImagePreviewScreen(navController) } // Renamed target
+                composable(Screen.PdfBuilder.route) { ImagePreviewScreen(navController) }
                 composable(Screen.PdfConfig.route) { PdfConfigurationScreen(navController) }
+                composable(
+                    route = Screen.PdfProgress.route,
+                    arguments = listOf(navArgument("workId") { type = NavType.StringType })
+                ) {
+                    PdfProgressScreen(navController = navController)
+                }
+                composable(
+                    route = Screen.PdfResult.route,
+                    arguments = listOf(navArgument("pdfId") { type = NavType.LongType })
+                ) {
+                    PdfResultScreen(navController = navController)
+                }
                 composable(
                     route = Screen.ImageEditor.route,
                     arguments = listOf(navArgument("imageUri") { type = NavType.StringType })
@@ -105,7 +121,10 @@ fun AppNavigation() {
             // Settings Tab's Navigation Graph
             navigation(startDestination = Screen.Settings.route, route = Screen.SettingsNav.route) {
                 composable(Screen.Settings.route) { SettingsScreen(navController) }
-                // TODO: Add Help screen here
+
+                // ADD THESE NEW DESTINATIONS
+                composable(Screen.Help.route) { HelpScreen(navController) }
+                composable(Screen.FeedbackSuccess.route) { FeedbackSuccessScreen(navController) }
             }
 
             // TODO: Add other top-level screens (like the full-screen editor) here, outside the tab graphs

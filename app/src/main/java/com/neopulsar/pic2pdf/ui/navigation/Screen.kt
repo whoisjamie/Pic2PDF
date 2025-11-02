@@ -17,7 +17,6 @@ sealed class Screen(val route: String) {
     data object ImageImport : Screen("image_import_screen")
     data object PdfBuilder : Screen("pdf_builder_screen")
     data object PdfConfig : Screen("pdf_config_screen")
-    data object PdfProgress : Screen("pdf_progress_screen")
     data object PdfResult : Screen("pdf_result_screen/{pdfId}") {
         fun withArgs(pdfId: Long): String = "pdf_result_screen/$pdfId"
     }
@@ -25,8 +24,12 @@ sealed class Screen(val route: String) {
     data object ImageEditor : Screen("image_editor_screen/{imageUri}") {
         fun withArgs(imageUri: String): String = "image_editor_screen/$imageUri"
     }
+    data object PdfProgress : Screen("pdf_progress_screen/{workId}") {
+        fun withArgs(workId: String): String = "pdf_progress_screen/$workId"
+    }
 
     // Other screens
     data object GoPro : Screen("go_pro_screen")
     data object Help : Screen("help_screen")
+    data object FeedbackSuccess : Screen("feedback_success_screen")
 }

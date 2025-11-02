@@ -56,6 +56,7 @@ android {
     }
 }
 
+
 dependencies {
     implementation(libs.androidx.core.ktx)
     implementation(libs.androidx.lifecycle.runtime.ktx)
@@ -83,14 +84,17 @@ dependencies {
     implementation(libs.play.billing.ktx)
     implementation(libs.play.services.ads)
 
-    implementation("org.burnoutcrew.composereorderable:reorderable:0.9.6")
+    implementation(libs.guava)
+    implementation(libs.reorderable)
+
+
 
     // Room (Database)
     implementation(libs.androidx.room.runtime)
     implementation(libs.androidx.room.ktx)
     ksp(libs.androidx.room.compiler)
 
-    // Coil (Image Loading)
+    // Coil (Image Loading)a
     implementation(libs.coil.compose)
     implementation("com.vanniktech:android-image-cropper:4.6.0")
 
