@@ -1,19 +1,37 @@
+@file:Suppress("ComposableExpectedInUiComposable", "COMPOSE_APPLIER_CALL_MISMATCH")
+
 package com.neopulsar.pic2pdf.features.image_editor
 
 import android.graphics.Bitmap
-import androidx.compose.foundation.layout.*
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.padding
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
 import androidx.compose.material.icons.filled.AspectRatio
 import androidx.compose.material.icons.filled.Check
-import androidx.compose.material3.*
-import androidx.compose.runtime.*
+import androidx.compose.material3.CircularProgressIndicator
+import androidx.compose.material3.ExperimentalMaterial3Api
+import androidx.compose.material3.Icon
+import androidx.compose.material3.IconButton
+import androidx.compose.material3.InputChip
+import androidx.compose.material3.Scaffold
+import androidx.compose.material3.Surface
+import androidx.compose.material3.Text
+import androidx.compose.material3.TopAppBar
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.collectAsState
+import androidx.compose.runtime.getValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.viewinterop.AndroidView
-
 import androidx.navigation.NavController
 import com.canhub.cropper.CropImageView
 import com.neopulsar.pic2pdf.R
@@ -28,6 +46,7 @@ fun ImageEditorScreen(
     viewModel: ImageEditorViewModel = koinViewModel(),
 ) {
     val state by viewModel.state.collectAsState()
+    val context = LocalContext.current
 
     LaunchedEffect(key1 = true) {
         viewModel.events.collectLatest { event ->
@@ -47,11 +66,10 @@ fun ImageEditorScreen(
                     }
                 },
                 actions = {
-                    // This button now just sends an event to the ViewModel.
-                    IconButton(onClick = { viewModel.onEvent(ImageEditorEvent.OnCropClicked) }) {
+                    IconButton(onClick = { viewModel.onEvent(ImageEditorEvent.OnCropClicked, context) }) {
                         Icon(Icons.Default.AspectRatio, contentDescription = stringResource(R.string.cd_perspective_crop))
                     }
-                    IconButton(onClick = { viewModel.onEvent(ImageEditorEvent.OnSaveChangesClicked) }) {
+                    IconButton(onClick = { viewModel.onEvent(ImageEditorEvent.OnSaveChangesClicked, context) }) {
                         Icon(Icons.Default.Check, contentDescription = stringResource(R.string.cd_save_changes))
                     }
                 }
@@ -61,7 +79,7 @@ fun ImageEditorScreen(
             FilterSelectionBar(
                 selectedFilter = state.appliedFilter,
                 onFilterSelected = { filter ->
-                    viewModel.onEvent(ImageEditorEvent.OnFilterSelected(filter))
+                    viewModel.onEvent(ImageEditorEvent.OnFilterSelected(filter), context)
                 }
             )
         }
@@ -74,28 +92,27 @@ fun ImageEditorScreen(
         ) {
             AndroidView(
                 modifier = Modifier.fillMaxSize(),
-                factory = { context ->
-                    // Factory creates the view instance.
-                    CropImageView(context).apply {
+                factory = { ctx ->
+                    // Factory is called ONCE. Create the view and set listeners.
+                    CropImageView(ctx).apply {
                         guidelines = CropImageView.Guidelines.ON_TOUCH
                         setFixedAspectRatio(false)
                         setOnCropImageCompleteListener { _, result ->
                             if (result.isSuccessful && result.uriContent != null) {
-                                viewModel.onEvent(ImageEditorEvent.OnCropResult(result.uriContent!!))
+                                viewModel.onEvent(ImageEditorEvent.OnCropResult(result.uriContent!!), ctx)
                             }
                         }
                     }
                 },
                 update = { view ->
-                    // Update is called on recomposition. This is where we react to state changes.
-
-                    // If the URI has changed (e.g., after a filter), load the new image.
-                    // We check if the view's current URI is different to avoid reloading unnecessarily.
+                    // Update is called on RECOMPOSITION.
+                    // The library's `setImageUriAsync` is non-blocking. The key is to
+                    // only call it when the URI in our state *actually changes*.
                     if (view.imageUri != state.displayUri) {
                         view.setImageUriAsync(state.displayUri)
                     }
 
-                    // If the crop trigger is activated, call the crop method and consume the trigger.
+                    // If the crop trigger in our state is true, we tell the view to crop.
                     if (state.triggerCrop) {
                         view.croppedImageAsync(
                             saveCompressFormat = Bitmap.CompressFormat.JPEG,
@@ -104,6 +121,7 @@ fun ImageEditorScreen(
                     }
                 }
             )
+            // Show a scrim and progress bar when a filter is being applied.
             if (state.isProcessing) {
                 CircularProgressIndicator()
             }
@@ -139,7 +157,10 @@ private fun FilterChip(
     onFilterSelected: (FilterType) -> Unit
 ) {
     val isSelected = filter == selectedFilter
-    val label = filter.name.replace('_', ' ').lowercase().replaceFirstChar { it.uppercase() }
+    val label = filter.name
+        .replace('_', ' ')
+        .lowercase()
+        .replaceFirstChar { it.uppercase() }
 
     InputChip(
         selected = isSelected,

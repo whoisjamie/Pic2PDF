@@ -1,6 +1,7 @@
 package com.neopulsar.pic2pdf.features.pdf_progress
 
 import android.app.Application
+import android.util.Log
 import androidx.lifecycle.SavedStateHandle
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
@@ -19,7 +20,6 @@ class PdfProgressViewModel(
     application: Application
 ) : ViewModel() {
 
-    // Get the WorkManager job ID passed as a navigation argument
     private val workId: String = savedStateHandle["workId"]!!
     private val workManager = WorkManager.getInstance(application)
 
@@ -27,6 +27,7 @@ class PdfProgressViewModel(
     val state = _state.asStateFlow()
 
     init {
+        Log.d("PdfProgressViewModel", "init with workId: $workId")
         observeWorkProgress()
     }
 
@@ -34,16 +35,18 @@ class PdfProgressViewModel(
         if (workId.isNotEmpty()) {
             workManager.getWorkInfoByIdFlow(UUID.fromString(workId))
                 .onEach { workInfo ->
+                    Log.d("PdfProgressViewModel", "WorkInfo updated: $workInfo")
                     when (workInfo?.state) {
                         WorkInfo.State.RUNNING -> {
                             val progress = workInfo.progress
                             val current = progress.getInt(PdfGenerationWorker.KEY_PROGRESS_CURRENT, 0)
                             val total = progress.getInt(PdfGenerationWorker.KEY_PROGRESS_TOTAL, 1)
+                            Log.d("PdfProgressViewModel", "Progress: $current / $total")
                             _state.update { it.copy(currentProgress = current, total = total, isComplete = false) }
                         }
                         WorkInfo.State.SUCCEEDED -> {
-                            // Get the ID from the worker's output data
                             val resultId = workInfo.outputData.getLong(PdfGenerationWorker.KEY_RESULT_PDF_ID, -1L)
+                            Log.d("PdfProgressViewModel", "Work succeeded, result PDF ID: $resultId")
                             _state.update {
                                 it.copy(
                                     currentProgress = it.total,
@@ -53,10 +56,10 @@ class PdfProgressViewModel(
                             }
                         }
                         WorkInfo.State.FAILED, WorkInfo.State.CANCELLED -> {
-                            // TODO: Handle failure/cancellation state in the UI
+                            Log.e("PdfProgressViewModel", "Work failed or was cancelled")
                         }
                         else -> {
-                            // ENQUEUED, BLOCKED, etc.
+                            Log.d("PdfProgressViewModel", "Work in state: ${workInfo?.state}")
                         }
                     }
                 }
@@ -65,6 +68,7 @@ class PdfProgressViewModel(
     }
 
     fun onCancelClicked() {
+        Log.d("PdfProgressViewModel", "Cancel clicked for workId: $workId")
         workManager.cancelWorkById(UUID.fromString(workId))
     }
 }

@@ -12,5 +12,10 @@
     <string name="cd_crop_image">Crop image</string>
     <string name="cd_perspective_crop">Perspective crop</string>
     <string name="cd_image_preview">Image preview</string>
+    <string name="screen_title_reorder_edit">Reorder &amp; Edit</string>
+    <string name="action_next">Next</string>
+    <string name="cd_reorder_image">Drag to reorder</string>
+    <string name="label_image">Image</string>
+
 
 </resources>

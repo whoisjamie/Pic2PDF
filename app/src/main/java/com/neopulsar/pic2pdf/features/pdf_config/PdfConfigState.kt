@@ -16,7 +16,7 @@ import com.neopulsar.pic2pdf.core.model.ScaleMode
 data class PdfConfigState(
     val pageSize: PageSize = PageSize.A4,
     val orientation: PageOrientation = PageOrientation.PORTRAIT,
-    val scaleMode: ScaleMode = ScaleMode.FIT, // <-- ADD THIS LINE
+    val scaleMode: ScaleMode = ScaleMode.FIT,
     val imageQuality: Float = 0.8f,
     val showPageNumbers: Boolean = true,
     val removeWatermark: Boolean = false

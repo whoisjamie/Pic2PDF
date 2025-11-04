@@ -64,8 +64,8 @@ val appModule = module {
     viewModel { HomeViewModel(get(), get()) }
     viewModel { SettingsViewModel(get(), get(), get()) }
     viewModel { ImagePreviewViewModel(get()) }
-    viewModel { params -> ImageEditorViewModel(params.get(), androidContext(), get(), get()) }
     viewModel { GoProViewModel(get()) }
+    viewModel { params -> ImageEditorViewModel(params.get(), get(), get()) }
     viewModel { params -> PdfProgressViewModel(params.get(), get()) }
     viewModel { params -> PdfResultViewModel(params.get(), get(), get()) }
     viewModel { MyPdfsViewModel(get()) }

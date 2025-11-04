@@ -10,6 +10,7 @@ import android.os.Build
 import android.os.Environment
 import android.provider.MediaStore
 import android.text.TextPaint
+import android.util.Log
 import com.neopulsar.pic2pdf.core.model.PageOrientation
 import com.neopulsar.pic2pdf.core.model.PageSize
 import com.neopulsar.pic2pdf.core.model.ScaleMode
@@ -24,17 +25,17 @@ class AndroidPdfCreator : PdfCreator {
         pageSize: PageSize,
         orientation: PageOrientation,
         scaleMode: ScaleMode,
-        imageQuality: Int, // <-- new param
+        imageQuality: Int,
         outputFileName: String,
         showPageNumbers: Boolean,
         applyWatermark: Boolean,
         onProgress: (current: Int, total: Int) -> Unit
     ): Result<Uri> = withContext(Dispatchers.IO) {
+        Log.d("AndroidPdfCreator", "Starting PDF creation")
         try {
             val pdfDocument = PdfDocument()
             val totalPages = imageUris.size
 
-            // Define base page sizes (pixels at ~72dpi)
             val a4Height = 1123
             val a4Width = 794
             val letterHeight = 1008
@@ -46,11 +47,10 @@ class AndroidPdfCreator : PdfCreator {
             val pageHeight = if (orientation == PageOrientation.PORTRAIT) baseHeight else baseWidth
             val pageWidth = if (orientation == PageOrientation.PORTRAIT) baseWidth else baseHeight
 
-            // --- Loop through each image and create a page ---
             for ((index, uri) in imageUris.withIndex()) {
                 onProgress(index + 1, totalPages)
+                Log.d("AndroidPdfCreator", "Processing page ${index + 1} of $totalPages")
 
-                // Decode bitmap with sampling (pass imageQuality for potential compression control)
                 val originalBitmap = decodeSampledBitmapFromUri(context, uri, pageWidth, pageHeight, imageQuality)
                     ?: continue
 
@@ -71,16 +71,15 @@ class AndroidPdfCreator : PdfCreator {
 
             val fileUri = savePdfToFile(context, pdfDocument, outputFileName)
             pdfDocument.close()
+            Log.d("AndroidPdfCreator", "PDF creation successful: $fileUri")
             Result.success(fileUri)
         } catch (e: Exception) {
             e.printStackTrace()
+            Log.e("AndroidPdfCreator", "PDF creation failed", e)
             Result.failure(e)
         }
     }
 
-    /**
-     * Draws a semi-transparent watermark text at the bottom-right of the canvas.
-     */
     private fun drawWatermark(canvas: Canvas) {
         val text = "Made with Pic2PDF"
         val textPaint = TextPaint().apply {
@@ -96,9 +95,6 @@ class AndroidPdfCreator : PdfCreator {
         canvas.drawText(text, x, y, textPaint)
     }
 
-    /**
-     * Draws the page number text (e.g., "Page 1 of 5") at the bottom center of the canvas.
-     */
     private fun drawPageNumber(canvas: Canvas, currentPage: Int, totalPages: Int) {
         val text = "Page $currentPage of $totalPages"
         val textPaint = TextPaint().apply {
@@ -113,9 +109,6 @@ class AndroidPdfCreator : PdfCreator {
         canvas.drawText(text, x, y, textPaint)
     }
 
-    /**
-     * Rotates the bitmap if the EXIF tag indicates a rotation.
-     */
     private fun rotateBitmapIfRequired(context: Context, uri: Uri, bitmap: Bitmap): Bitmap {
         val inputStream = context.contentResolver.openInputStream(uri) ?: return bitmap
         val exif = ExifInterface(inputStream)
@@ -157,9 +150,6 @@ class AndroidPdfCreator : PdfCreator {
         canvas.drawBitmap(bitmap, null, destRect, null)
     }
 
-    /**
-     * Saves the generated PDF file into Downloads using MediaStore (Android Q+).
-     */
     private fun savePdfToFile(context: Context, document: PdfDocument, fileName: String): Uri {
         val resolver = context.contentResolver
         val values = ContentValues().apply {
@@ -182,10 +172,6 @@ class AndroidPdfCreator : PdfCreator {
         return uri
     }
 
-    /**
-     * Decodes a bitmap from a URI with size sampling to fit within requested bounds.
-     * Accepts a `quality` parameter, which could later be used for compression tuning.
-     */
     private fun decodeSampledBitmapFromUri(
         context: Context,
         uri: Uri,
@@ -200,16 +186,12 @@ class AndroidPdfCreator : PdfCreator {
             options.inSampleSize = calculateInSampleSize(options, reqWidth, reqHeight)
             options.inJustDecodeBounds = false
 
-            // Decode actual bitmap
             context.contentResolver.openInputStream(uri)?.use { finalInput ->
                 BitmapFactory.decodeStream(finalInput, null, options)
             }
         }
     }
 
-    /**
-     * Calculates an inSampleSize value (power of 2) for efficient bitmap loading.
-     */
     private fun calculateInSampleSize(options: BitmapFactory.Options, reqWidth: Int, reqHeight: Int): Int {
         val (height, width) = options.run { outHeight to outWidth }
         var inSampleSize = 1

@@ -1,5 +1,6 @@
 package com.neopulsar.pic2pdf
 
+import android.util.Log
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.neopulsar.pic2pdf.core.data.repository.UserPreferencesRepository
@@ -17,4 +18,8 @@ class MainViewModel(
             started = SharingStarted.WhileSubscribed(5000),
             initialValue = Theme.SYSTEM
         )
+
+    init {
+        Log.d("MainViewModel", "init")
+    }
 }

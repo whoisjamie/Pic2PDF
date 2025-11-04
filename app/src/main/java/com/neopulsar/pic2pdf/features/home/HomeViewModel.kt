@@ -1,5 +1,6 @@
 package com.neopulsar.pic2pdf.features.home
 
+import android.util.Log
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.neopulsar.pic2pdf.core.billing.BillingClientWrapper
@@ -21,11 +22,11 @@ class HomeViewModel(
     billingClientWrapper: BillingClientWrapper
 ) : ViewModel() {
 
-    // Expose the pro status directly to the UI
     val isProUser: StateFlow<Boolean> = billingClientWrapper.isProUser
 
     val state: StateFlow<HomeState> = pdfRepository.getRecentPdfsStream()
-        .map { entities -> // This map can be heavy
+        .map { entities ->
+            Log.d("HomeViewModel", "Mapping recent PDFs to HomeState")
             HomeState(recentPdfs = entities.map { it.toRecentPdfItem() })
         }
         .flowOn(Dispatchers.Default)
@@ -35,12 +36,11 @@ class HomeViewModel(
             initialValue = HomeState()
         )
 
+    init {
+        Log.d("HomeViewModel", "init")
+    }
 }
 
-
-/**
- * Updated mapping function to provide more human-readable relative dates.
- */
 private fun GeneratedPdfEntity.toRecentPdfItem(): RecentPdfItem {
     val creationDate = Date(this.creationTimestamp)
     val now = Date()

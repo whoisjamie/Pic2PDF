@@ -2,6 +2,7 @@ package com.neopulsar.pic2pdf.features.pdf_result
 
 import android.app.Application
 import android.content.Intent
+import android.util.Log
 import androidx.core.net.toUri
 import androidx.lifecycle.SavedStateHandle
 import androidx.lifecycle.ViewModel
@@ -10,11 +11,8 @@ import com.neopulsar.pic2pdf.core.data.database.entity.GeneratedPdfEntity
 import com.neopulsar.pic2pdf.core.data.repository.PdfRepository
 import kotlinx.coroutines.flow.*
 import kotlinx.coroutines.launch
-import kotlinx.coroutines.flow.update // <-- added import
+import kotlinx.coroutines.flow.update
 
-/**
- * Represents the UI state of the PDF Result screen.
- */
 data class PdfResultState(
     val pdfDetails: GeneratedPdfEntity? = null,
     val isRenameDialogVisible: Boolean = false
@@ -28,31 +26,32 @@ class PdfResultViewModel(
 
     private val pdfId: Long = checkNotNull(savedStateHandle["pdfId"])
 
-    // Internal mutable state for dialog visibility, etc.
     private val _state = MutableStateFlow(PdfResultState())
     val state: StateFlow<PdfResultState> = _state.asStateFlow()
 
     init {
-        // Observe changes to this specific PDF in the database
+        Log.d("PdfResultViewModel", "init with pdfId: $pdfId")
         viewModelScope.launch {
             pdfRepository.getPdfStream(pdfId)
                 .collect { pdf ->
+                    Log.d("PdfResultViewModel", "PDF details updated: $pdf")
                     _state.update { it.copy(pdfDetails = pdf) }
                 }
         }
     }
 
-    // --- RENAME HANDLING ---
-
     fun onRenameClicked() {
+        Log.d("PdfResultViewModel", "Rename clicked")
         _state.update { it.copy(isRenameDialogVisible = true) }
     }
 
     fun onRenameDialogDismiss() {
+        Log.d("PdfResultViewModel", "Rename dialog dismissed")
         _state.update { it.copy(isRenameDialogVisible = false) }
     }
 
     fun onRenameConfirmed(newName: String) {
+        Log.d("PdfResultViewModel", "Rename confirmed with new name: $newName")
         viewModelScope.launch {
             state.value.pdfDetails?.let { currentPdf ->
                 val sanitizedNewName = newName.removeSuffix(".pdf").trim()
@@ -60,14 +59,12 @@ class PdfResultViewModel(
                     pdfRepository.renamePdf(currentPdf, sanitizedNewName)
                 }
             }
-            // Close the dialog regardless of result
             _state.update { it.copy(isRenameDialogVisible = false) }
         }
     }
 
-    // --- EXISTING FUNCTIONS ---
-
     fun onOpen() {
+        Log.d("PdfResultViewModel", "Open clicked")
         state.value.pdfDetails?.let { pdf ->
             val openIntent = Intent(Intent.ACTION_VIEW).apply {
                 setDataAndType(pdf.fileUri.toUri(), "application/pdf")
@@ -81,6 +78,7 @@ class PdfResultViewModel(
     }
 
     fun onShare() {
+        Log.d("PdfResultViewModel", "Share clicked")
         state.value.pdfDetails?.let { pdf ->
             val shareIntent = Intent(Intent.ACTION_SEND).apply {
                 type = "application/pdf"
@@ -95,6 +93,7 @@ class PdfResultViewModel(
     }
 
     fun onDelete(onComplete: () -> Unit) {
+        Log.d("PdfResultViewModel", "Delete clicked")
         viewModelScope.launch {
             state.value.pdfDetails?.let { pdfToDelete ->
                 pdfRepository.deletePdf(pdfToDelete)

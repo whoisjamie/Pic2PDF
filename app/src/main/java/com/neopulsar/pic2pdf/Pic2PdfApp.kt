@@ -21,11 +21,10 @@ class Pic2PdfApp : Application(), Configuration.Provider, ImageLoaderFactory {
 
     override fun onCreate() {
         super.onCreate()
+        Log.d("Pic2PdfApp", "onCreate")
 
-        // ✅ Initialize Google Ads
         MobileAds.initialize(this) {}
 
-        // ✅ Start Koin
         startKoin {
             androidLogger(Level.INFO)
             androidContext(this@Pic2PdfApp)
@@ -34,24 +33,22 @@ class Pic2PdfApp : Application(), Configuration.Provider, ImageLoaderFactory {
         }
     }
 
-    // ✅ WorkManager logging
     override val workManagerConfiguration: Configuration
         get() = Configuration.Builder()
             .setMinimumLoggingLevel(Log.INFO)
             .build()
 
-    // ✅ Global Coil image loader
     override fun newImageLoader(): ImageLoader {
         return ImageLoader.Builder(this)
             .crossfade(true)
-            .dispatcher(Dispatchers.IO) // Decode off main thread
-            .bitmapConfig(Bitmap.Config.RGB_565) // Lighter memory
-            .allowHardware(false) // Prevent GPU OOMs
+            .dispatcher(Dispatchers.IO)
+            .bitmapConfig(Bitmap.Config.RGB_565)
+            .allowHardware(false)
             .respectCacheHeaders(false)
             .diskCachePolicy(CachePolicy.ENABLED)
             .memoryCachePolicy(CachePolicy.ENABLED)
             .networkCachePolicy(CachePolicy.ENABLED)
-            .logger(DebugLogger()) // Uncomment for debug tracing
+            .logger(DebugLogger())
             .build()
     }
 }

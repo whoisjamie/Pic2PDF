@@ -23,7 +23,6 @@ sealed class ImageEditorEvent {
 
 class ImageEditorViewModel(
     savedStateHandle: SavedStateHandle,
-    private val context: Context,
     private val creationRepository: CreationRepository,
     private val imageProcessor: ImageProcessor
 ) : ViewModel() {
@@ -41,12 +40,13 @@ class ImageEditorViewModel(
     private val _events = MutableSharedFlow<ImageEditorEvent>()
     val events = _events.asSharedFlow()
 
-    fun onEvent(event: ImageEditorEvent) {
+    fun onEvent(event: ImageEditorEvent,  context: Context) {
         when (event) {
+
             is ImageEditorEvent.OnCropResult -> {
                 _state.update { it.copy(displayUri = event.uri, appliedFilter = FilterType.NONE, triggerCrop = false) }
             }
-            is ImageEditorEvent.OnFilterSelected -> applyFilter(event.filter)
+            is ImageEditorEvent.OnFilterSelected -> applyFilter(event.filter, context)
             ImageEditorEvent.OnSaveChangesClicked -> saveChangesAndExit()
             ImageEditorEvent.OnCropClicked -> {
                 _state.update { it.copy(triggerCrop = true) }
@@ -55,23 +55,14 @@ class ImageEditorViewModel(
         }
     }
 
-    private fun applyFilter(filter: FilterType) {
-        // --- THE FIX IS HERE ---
-        // We explicitly launch this coroutine on the IO dispatcher to ensure that
-        // NOTHING in this block can touch the main thread.
+    private fun applyFilter(filter: FilterType, context: Context) {
         viewModelScope.launch(Dispatchers.IO) {
             _state.update { it.copy(isProcessing = true) }
-
-            // Our ImageProcessor already uses withContext(Dispatchers.IO), which is good,
-            // but running the whole chain here adds an extra layer of safety.
             val currentUri = _state.value.displayUri
+
             imageProcessor.applyFilter(context, currentUri, filter)
                 .onSuccess { newUri ->
-                    // State updates are main-safe, so this is fine.
                     _state.update { it.copy(displayUri = newUri, appliedFilter = filter) }
-                }
-                .onFailure {
-                    // TODO: Show an error to the user via a SharedFlow event
                 }
 
             _state.update { it.copy(isProcessing = false) }
