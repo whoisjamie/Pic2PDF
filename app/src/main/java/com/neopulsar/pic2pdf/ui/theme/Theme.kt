@@ -12,6 +12,7 @@ import androidx.compose.material3.dynamicLightColorScheme
 import androidx.compose.material3.lightColorScheme
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.SideEffect
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.toArgb
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalView
@@ -19,25 +20,31 @@ import androidx.core.view.WindowCompat
 import com.neopulsar.pic2pdf.core.model.Theme
 
 private val DarkColorScheme = darkColorScheme(
-    primary = Purple80,
-    secondary = PurpleGrey80,
-    tertiary = Pink80
+    primary = AppPrimary,
+    onPrimary = Color.White,
+    background = BackgroundDark,
+    onBackground = TextPrimaryDark,
+    surface = CardDark,
+    onSurface = TextPrimaryDark,
+    surfaceVariant = ChipDark,
+    onSurfaceVariant = TextSecondaryDark,
+    outline = OutlineDark,
+    error = Destructive,
+    onError = Color.White
 )
 
 private val LightColorScheme = lightColorScheme(
-    primary = Purple40,
-    secondary = PurpleGrey40,
-    tertiary = Pink40
-
-    /* Other default colors to override
-    background = Color(0xFFFFFBFE),
-    surface = Color(0xFFFFFBFE),
+    primary = AppPrimary,
     onPrimary = Color.White,
-    onSecondary = Color.White,
-    onTertiary = Color.White,
-    onBackground = Color(0xFF1C1B1F),
-    onSurface = Color(0xFF1C1B1F),
-    */
+    background = BackgroundLight,
+    onBackground = TextPrimaryLight,
+    surface = CardLight,
+    onSurface = TextPrimaryLight,
+    surfaceVariant = ChipLight,
+    onSurfaceVariant = TextSecondaryLight,
+    outline = OutlineLight,
+    error = Destructive,
+    onError = Color.White
 )
 
 @Composable
