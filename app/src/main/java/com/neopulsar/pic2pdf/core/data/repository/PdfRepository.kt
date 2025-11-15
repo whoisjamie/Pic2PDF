@@ -14,6 +14,11 @@ interface PdfRepository {
     fun getRecentPdfsStream(): Flow<List<GeneratedPdfEntity>>
 
     /**
+     * Inserts a new PDF record. Returns the new row ID.
+     */
+    suspend fun insertPdf(pdf: GeneratedPdfEntity): Long
+
+    /**
      * Deletes a given PDF record from the data source.
      */
     suspend fun deletePdf(pdf: GeneratedPdfEntity)

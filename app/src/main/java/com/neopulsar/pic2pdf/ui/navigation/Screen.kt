@@ -7,7 +7,7 @@ sealed class Screen(val route: String) {
     data object CreditsNav : Screen("credits_nav_graph")
     data object SettingsNav : Screen("settings_nav_graph")
 
-    // Screens within the graphs (some are old, some are new)
+    // Screens within the graphs
     data object Home : Screen("home_screen")
     data object MyPdfs : Screen("my_pdfs_screen")
     data object Credits : Screen("credits_screen")
@@ -21,9 +21,14 @@ sealed class Screen(val route: String) {
         fun withArgs(pdfId: Long): String = "pdf_result_screen/$pdfId"
     }
 
-    data object ImageEditor : Screen("image_editor_screen/{imageUri}") {
-        fun withArgs(imageUri: String): String = "image_editor_screen/$imageUri"
+    // Corrected route definition and withArgs helper function
+    data object ImageEditor : Screen("image_editor_screen/{imageUri}?originalUri={originalUri}") {
+        fun withArgs(safeImageUri: String, originalUri: String): String {
+            // The route is constructed by replacing the path part and adding the query part.
+            return "image_editor_screen/$safeImageUri?originalUri=$originalUri"
+        }
     }
+
     data object PdfProgress : Screen("pdf_progress_screen/{workId}") {
         fun withArgs(workId: String): String = "pdf_progress_screen/$workId"
     }

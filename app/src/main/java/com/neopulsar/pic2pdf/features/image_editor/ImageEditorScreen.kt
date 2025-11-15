@@ -51,6 +51,9 @@ fun ImageEditorScreen(
     LaunchedEffect(key1 = true) {
         viewModel.events.collectLatest { event ->
             if (event == ImageEditorEvent.OnSaveComplete) {
+                // The new, simplified way to return a result.
+                navController.previousBackStackEntry?.savedStateHandle?.set("original_image_uri", state.originalUri.toString())
+                navController.previousBackStackEntry?.savedStateHandle?.set("edited_image_uri", state.displayUri.toString())
                 navController.popBackStack()
             }
         }
@@ -93,7 +96,6 @@ fun ImageEditorScreen(
             AndroidView(
                 modifier = Modifier.fillMaxSize(),
                 factory = { ctx ->
-                    // Factory is called ONCE. Create the view and set listeners.
                     CropImageView(ctx).apply {
                         guidelines = CropImageView.Guidelines.ON_TOUCH
                         setFixedAspectRatio(false)
@@ -105,14 +107,9 @@ fun ImageEditorScreen(
                     }
                 },
                 update = { view ->
-                    // Update is called on RECOMPOSITION.
-                    // The library's `setImageUriAsync` is non-blocking. The key is to
-                    // only call it when the URI in our state *actually changes*.
                     if (view.imageUri != state.displayUri) {
                         view.setImageUriAsync(state.displayUri)
                     }
-
-                    // If the crop trigger in our state is true, we tell the view to crop.
                     if (state.triggerCrop) {
                         view.croppedImageAsync(
                             saveCompressFormat = Bitmap.CompressFormat.JPEG,
@@ -121,7 +118,6 @@ fun ImageEditorScreen(
                     }
                 }
             )
-            // Show a scrim and progress bar when a filter is being applied.
             if (state.isProcessing) {
                 CircularProgressIndicator()
             }

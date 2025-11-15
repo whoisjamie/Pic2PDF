@@ -1,10 +1,10 @@
 package com.neopulsar.pic2pdf.features.home
 
-import android.util.Log
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.neopulsar.pic2pdf.core.billing.BillingClientWrapper
 import com.neopulsar.pic2pdf.core.data.database.entity.GeneratedPdfEntity
+import com.neopulsar.pic2pdf.core.data.repository.CreditRepository
 import com.neopulsar.pic2pdf.core.data.repository.PdfRepository
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.SharingStarted
@@ -19,14 +19,23 @@ import java.util.concurrent.TimeUnit
 
 class HomeViewModel(
     pdfRepository: PdfRepository,
-    billingClientWrapper: BillingClientWrapper
+    billingClientWrapper: BillingClientWrapper,
+    creditRepository: CreditRepository
 ) : ViewModel() {
 
+    // Expose the pro status directly to the UI
     val isProUser: StateFlow<Boolean> = billingClientWrapper.isProUser
 
+    // Expose the credit balance directly to the UI
+    val creditBalance: StateFlow<Int> = creditRepository.creditBalance
+        .stateIn(
+            scope = viewModelScope,
+            started = SharingStarted.WhileSubscribed(5000L),
+            initialValue = 0
+        )
+
     val state: StateFlow<HomeState> = pdfRepository.getRecentPdfsStream()
-        .map { entities ->
-            Log.d("HomeViewModel", "Mapping recent PDFs to HomeState")
+        .map { entities -> // This map can be heavy
             HomeState(recentPdfs = entities.map { it.toRecentPdfItem() })
         }
         .flowOn(Dispatchers.Default)
@@ -36,11 +45,12 @@ class HomeViewModel(
             initialValue = HomeState()
         )
 
-    init {
-        Log.d("HomeViewModel", "init")
-    }
 }
 
+
+/**
+ * Updated mapping function to provide more human-readable relative dates.
+ */
 private fun GeneratedPdfEntity.toRecentPdfItem(): RecentPdfItem {
     val creationDate = Date(this.creationTimestamp)
     val now = Date()

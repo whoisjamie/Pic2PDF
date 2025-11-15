@@ -51,6 +51,7 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.navigation.NavController
+import androidx.navigation.NavGraph.Companion.findStartDestination
 import coil.compose.rememberAsyncImagePainter
 import com.neopulsar.pic2pdf.R
 import com.neopulsar.pic2pdf.core.data.database.entity.GeneratedPdfEntity
@@ -83,7 +84,14 @@ fun PdfResultScreen(
             TopAppBar(
                 title = { Text("PDF Ready") },
                 navigationIcon = {
-                    IconButton(onClick = { navController.popBackStack(Screen.Home.route, false) }) {
+                    IconButton(onClick = {
+                        // More robust navigation back to home, clearing the creation flow
+                        navController.navigate(Screen.Home.route) {
+                            popUpTo(navController.graph.findStartDestination().id) {
+                                inclusive = true
+                            }
+                        }
+                    }) {
                         Icon(
                             Icons.AutoMirrored.Filled.ArrowBack,
                             contentDescription = stringResource(id = R.string.cd_navigate_back)

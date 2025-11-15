@@ -1,6 +1,5 @@
 package com.neopulsar.pic2pdf.features.image_import
 
-import android.net.Uri
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.PickVisualMediaRequest
 import androidx.activity.result.contract.ActivityResultContracts
@@ -60,7 +59,6 @@ import androidx.compose.ui.unit.dp
 import androidx.navigation.NavController
 import coil.compose.rememberAsyncImagePainter
 import com.neopulsar.pic2pdf.R
-import com.neopulsar.pic2pdf.core.utils.createTempImageUri
 import com.neopulsar.pic2pdf.ui.navigation.Screen
 import org.koin.androidx.compose.koinViewModel
 
@@ -74,7 +72,6 @@ fun ImageImportScreen(
     var showAddMenu by remember { mutableStateOf(false) }
 
     val context = LocalContext.current
-    var tempImageUri by remember { mutableStateOf<Uri?>(null) }
 
     // 1. Gallery (PickVisualMedia) - Stays the same
     val galleryLauncher = rememberLauncherForActivityResult(
@@ -82,25 +79,20 @@ fun ImageImportScreen(
         onResult = { uris -> viewModel.onImagesAdded(uris) }
     )
 
-    // 2. Camera (TakePicture) - NEW
+    // 2. Camera (TakePicture) - Updated to handle the URI from the ViewModel
     val cameraLauncher = rememberLauncherForActivityResult(
         contract = ActivityResultContracts.TakePicture(),
         onResult = { success ->
             if (success) {
-                tempImageUri?.let { viewModel.onImagesAdded(listOf(it)) }
+                // The ViewModel already knows the URI, just add it.
+                viewModel.tempImageUri?.let { viewModel.onImagesAdded(listOf(it)) }
             }
         }
     )
 
-    // 3. Files (OpenMultipleDocuments) - NEW
+    // 3. Files (OpenMultipleDocuments) - Stays the same
     val filesLauncher = rememberLauncherForActivityResult(
         contract = ActivityResultContracts.OpenMultipleDocuments(),
-        onResult = { uris -> viewModel.onImagesAdded(uris) }
-    )
-
-
-    val photoPickerLauncher = rememberLauncherForActivityResult(
-        contract = ActivityResultContracts.PickMultipleVisualMedia(),
         onResult = { uris -> viewModel.onImagesAdded(uris) }
     )
 
@@ -159,7 +151,7 @@ fun ImageImportScreen(
                         text = { Text("From Gallery") },
                         onClick = {
                             showAddMenu = false
-                            photoPickerLauncher.launch(PickVisualMediaRequest(ActivityResultContracts.PickVisualMedia.ImageOnly))
+                            galleryLauncher.launch(PickVisualMediaRequest(ActivityResultContracts.PickVisualMedia.ImageOnly))
                         },
                         leadingIcon = { Icon(Icons.Default.PhotoLibrary, contentDescription = null) }
                     )
@@ -168,9 +160,9 @@ fun ImageImportScreen(
                         text = { Text("Take a Photo") },
                         onClick = {
                             showAddMenu = false
-                            // Create a temp file URI and launch the camera
-                            tempImageUri = createTempImageUri(context)
-                            cameraLauncher.launch(tempImageUri!!)
+                            // Get a stable URI from the ViewModel and launch the camera
+                            val uriToLaunch = viewModel.getUriForCameraPhoto(context)
+                            cameraLauncher.launch(uriToLaunch)
                         },
                         leadingIcon = { Icon(Icons.Default.PhotoCamera, contentDescription = null) }
                     )

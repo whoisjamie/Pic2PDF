@@ -44,6 +44,10 @@ class RoomPdfRepository(
             }
         }
 
+    override suspend fun insertPdf(pdf: GeneratedPdfEntity): Long {
+        return pdfDao.insertPdf(pdf)
+    }
+
     override fun getPdfStream(id: Long): Flow<GeneratedPdfEntity?> {
         return pdfDao.getPdfStreamById(id)
     }

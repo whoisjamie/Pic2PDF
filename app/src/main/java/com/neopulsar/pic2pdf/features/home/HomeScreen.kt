@@ -49,6 +49,7 @@ import androidx.navigation.NavController
 import coil.compose.rememberAsyncImagePainter
 import com.neopulsar.pic2pdf.R
 import com.neopulsar.pic2pdf.core.ads.BannerAd
+import com.neopulsar.pic2pdf.core.data.repository.DEFAULT_DAILY_CREDITS
 import com.neopulsar.pic2pdf.ui.navigation.Screen
 import org.koin.androidx.compose.koinViewModel
 
@@ -59,6 +60,7 @@ fun HomeScreen(
 ) {
     val state by viewModel.state.collectAsState()
     val isPro by viewModel.isProUser.collectAsState()
+    val credits by viewModel.creditBalance.collectAsState() // Collect credits
     val context = LocalContext.current
 
     Scaffold(
@@ -80,7 +82,10 @@ fun HomeScreen(
                     .padding(horizontal = 16.dp)
             ) {
                 Spacer(modifier = Modifier.height(16.dp))
-                CreditsBar(onGetMoreClicked = { navController.navigate(Screen.CreditsNav.route) })
+                CreditsBar(
+                    currentCredits = credits, // Pass dynamic credits
+                    onGetMoreClicked = { navController.navigate(Screen.CreditsNav.route) }
+                )
                 Spacer(modifier = Modifier.height(32.dp))
                 CreateNewPdfButton(onClick = { navController.navigate(Screen.ImageImport.route) })
                 Spacer(modifier = Modifier.height(32.dp))
@@ -139,7 +144,7 @@ private fun HomeTopBar(isPro: Boolean, onProClicked: () -> Unit) {
 }
 
 @Composable
-private fun CreditsBar(onGetMoreClicked: () -> Unit) {
+private fun CreditsBar(currentCredits: Int, onGetMoreClicked: () -> Unit) {
     Row(
         modifier = Modifier
             .fillMaxWidth()
@@ -150,7 +155,7 @@ private fun CreditsBar(onGetMoreClicked: () -> Unit) {
         verticalAlignment = Alignment.CenterVertically
     ) {
         Text(
-            text = "Credits: 8/10",
+            text = "Credits: $currentCredits/$DEFAULT_DAILY_CREDITS",
             modifier = Modifier.padding(horizontal = 16.dp),
             style = MaterialTheme.typography.bodyMedium,
             fontWeight = FontWeight.SemiBold

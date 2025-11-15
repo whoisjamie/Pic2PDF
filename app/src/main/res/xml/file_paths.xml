@@ -1,0 +1,8 @@
+<?xml version="1.0" encoding="utf-8"?>
+<paths>
+    <!-- This grants FileProvider access to the app's cache directory. -->
+    <!-- The name "images" is arbitrary, the path "." means the root of the cache dir. -->
+    <cache-path
+        name="images"
+        path="." />
+</paths>
