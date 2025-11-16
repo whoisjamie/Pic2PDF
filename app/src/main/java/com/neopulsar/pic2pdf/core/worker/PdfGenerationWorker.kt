@@ -1,6 +1,5 @@
 package com.neopulsar.pic2pdf.core.worker
 
-import android.app.Application
 import android.content.Context
 import android.net.Uri
 import androidx.core.net.toUri
@@ -22,8 +21,7 @@ class PdfGenerationWorker(
     context: Context,
     workerParams: WorkerParameters,
     private val pdfCreator: PdfCreator,
-    private val pdfRepository: PdfRepository, // Changed from GeneratedPdfDao
-    private val application: Application,
+    private val pdfRepository: PdfRepository,
     private val billingClientWrapper: BillingClientWrapper,
     private val creditRepository: CreditRepository,
     private val thumbnailGenerator: ThumbnailGenerator
@@ -36,14 +34,12 @@ class PdfGenerationWorker(
         const val KEY_OUTPUT_FILENAME = "output_filename"
         const val KEY_SHOW_PAGE_NUMBERS = "show_page_numbers"
         const val KEY_APPLY_WATERMARK = "apply_watermark"
-        const val KEY_ORIENTATION = "orientation"       // <-- added key
-        const val KEY_IMAGE_QUALITY = "image_quality"   // <-- added key
+        const val KEY_ORIENTATION = "orientation"
+        const val KEY_IMAGE_QUALITY = "image_quality"
 
-        // Progress keys
         const val KEY_PROGRESS_CURRENT = "progress_current"
         const val KEY_PROGRESS_TOTAL = "progress_total"
 
-        // Result key
         const val KEY_RESULT_PDF_ID = "result_pdf_id"
     }
 
@@ -51,7 +47,6 @@ class PdfGenerationWorker(
         lateinit var outputFileName: String
 
         return runCatching {
-            // --- Extract input data ---
             val imageUris = inputData.getStringArray(KEY_IMAGE_URIS)?.map { it.toUri() }
                 ?: error("Missing image URIs")
             val pageSize = inputData.getString(KEY_PAGE_SIZE)?.let(PageSize::valueOf)
@@ -63,26 +58,22 @@ class PdfGenerationWorker(
 
             val showPageNumbers = inputData.getBoolean(KEY_SHOW_PAGE_NUMBERS, true)
             val applyWatermark = inputData.getBoolean(KEY_APPLY_WATERMARK, true)
-
-            // --- Extract new values ---
             val orientation = inputData.getString(KEY_ORIENTATION)?.let(PageOrientation::valueOf)
                 ?: PageOrientation.PORTRAIT
-            val imageQuality = inputData.getInt(KEY_IMAGE_QUALITY, 80) // default 80%
+            val imageQuality = inputData.getInt(KEY_IMAGE_QUALITY, 80)
 
-            // --- Billing / Credit Logic ---
             val isProUser = billingClientWrapper.isProUser.first()
             if (!isProUser) {
                 creditRepository.useCredit()
             }
 
-            // --- Generate PDF ---
             pdfCreator.createPdf(
-                context = application,
+                context = applicationContext,
                 imageUris = imageUris,
                 pageSize = pageSize,
-                orientation = orientation, // <-- new param
+                orientation = orientation,
                 scaleMode = scaleMode,
-                imageQuality = imageQuality, // <-- new param
+                imageQuality = imageQuality,
                 outputFileName = outputFileName,
                 showPageNumbers = showPageNumbers,
                 applyWatermark = applyWatermark,
@@ -110,15 +101,10 @@ class PdfGenerationWorker(
         )
     }
 
-    /**
-     * Saves generated PDF metadata to the database.
-     * @return The inserted record ID or -1L if saving fails.
-     */
     private suspend fun savePdfRecordToDatabase(fileName: String, uri: Uri): Long {
         return runCatching {
-            val thumbnailPath = thumbnailGenerator.createThumbnail(application, uri)
-
-            val fileSize = application.contentResolver
+            val thumbnailPath = thumbnailGenerator.createThumbnail(applicationContext, uri)
+            val fileSize = applicationContext.contentResolver
                 .openFileDescriptor(uri, "r")
                 ?.use { it.statSize } ?: 0L
 
@@ -129,7 +115,6 @@ class PdfGenerationWorker(
                 creationTimestamp = System.currentTimeMillis(),
                 fileSizeInBytes = fileSize
             )
-            // Use repository instead of DAO directly
             pdfRepository.insertPdf(entity)
         }.onFailure { it.printStackTrace() }
             .getOrDefault(-1L)

@@ -4,18 +4,20 @@ import android.content.ContentValues
 import android.content.Context
 import android.graphics.*
 import android.graphics.pdf.PdfDocument
-import androidx.exifinterface.media.ExifInterface
 import android.net.Uri
 import android.os.Build
 import android.os.Environment
 import android.provider.MediaStore
 import android.text.TextPaint
 import android.util.Log
+import androidx.exifinterface.media.ExifInterface
+import com.neopulsar.pic2pdf.R
 import com.neopulsar.pic2pdf.core.model.PageOrientation
 import com.neopulsar.pic2pdf.core.model.PageSize
 import com.neopulsar.pic2pdf.core.model.ScaleMode
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
+import java.io.ByteArrayOutputStream
 
 class AndroidPdfCreator : PdfCreator {
 
@@ -51,21 +53,32 @@ class AndroidPdfCreator : PdfCreator {
                 onProgress(index + 1, totalPages)
                 Log.d("AndroidPdfCreator", "Processing page ${index + 1} of $totalPages")
 
-                val originalBitmap = decodeSampledBitmapFromUri(context, uri, pageWidth, pageHeight, imageQuality)
+                val decodedBitmap = decodeSampledBitmapFromUri(context, uri, pageWidth, pageHeight)
                     ?: continue
 
-                val rotatedBitmap = rotateBitmapIfRequired(context, uri, originalBitmap)
+                // 1. Re-compress the decoded bitmap to a byte array using the desired quality.
+                val stream = ByteArrayOutputStream()
+                decodedBitmap.compress(Bitmap.CompressFormat.JPEG, imageQuality, stream)
+                val byteArray = stream.toByteArray()
+                decodedBitmap.recycle() // Recycle the large decoded bitmap immediately.
+
+                // 2. Decode the compressed byte array into the final bitmap to be drawn.
+                val finalBitmap = BitmapFactory.decodeByteArray(byteArray, 0, byteArray.size)
+
+
+                val rotatedBitmap = rotateBitmapIfRequired(context, uri, finalBitmap)
                 val pageInfo = PdfDocument.PageInfo.Builder(pageWidth, pageHeight, index + 1).create()
                 val page = pdfDocument.startPage(pageInfo)
                 val canvas = page.canvas
 
                 drawBitmapOnCanvas(canvas, rotatedBitmap, scaleMode)
                 if (showPageNumbers) drawPageNumber(canvas, index + 1, totalPages)
-                if (applyWatermark) drawWatermark(canvas)
+                if (applyWatermark) drawWatermark(context, canvas)
 
                 pdfDocument.finishPage(page)
 
-                if (originalBitmap != rotatedBitmap) originalBitmap.recycle()
+                // Clean up the bitmaps for this page
+                if (finalBitmap != rotatedBitmap) finalBitmap.recycle()
                 rotatedBitmap.recycle()
             }
 
@@ -80,8 +93,8 @@ class AndroidPdfCreator : PdfCreator {
         }
     }
 
-    private fun drawWatermark(canvas: Canvas) {
-        val text = "Made with Pic2PDF"
+    private fun drawWatermark(context: Context, canvas: Canvas) {
+        val text = context.getString(R.string.pdf_watermark)
         val textPaint = TextPaint().apply {
             color = Color.BLACK
             alpha = 60
@@ -113,6 +126,7 @@ class AndroidPdfCreator : PdfCreator {
         val inputStream = context.contentResolver.openInputStream(uri) ?: return bitmap
         val exif = ExifInterface(inputStream)
         val orientation = exif.getAttributeInt(ExifInterface.TAG_ORIENTATION, ExifInterface.ORIENTATION_NORMAL)
+        inputStream.close() // Close the stream after reading EXIF data
 
         val matrix = Matrix()
         when (orientation) {
@@ -176,8 +190,7 @@ class AndroidPdfCreator : PdfCreator {
         context: Context,
         uri: Uri,
         reqWidth: Int,
-        reqHeight: Int,
-        quality: Int
+        reqHeight: Int
     ): Bitmap? {
         return context.contentResolver.openInputStream(uri)?.use { input ->
             val options = BitmapFactory.Options().apply { inJustDecodeBounds = true }
@@ -197,12 +210,10 @@ class AndroidPdfCreator : PdfCreator {
         var inSampleSize = 1
 
         if (height > reqHeight || width > reqWidth) {
-            var halfHeight = height / 2
-            var halfWidth = width / 2
-            while (halfHeight / inSampleSize >= reqHeight && halfWidth / inSampleSize >= reqWidth) {
+            val halfHeight = height / 2
+            val halfWidth = width / 2
+            while ((halfHeight / inSampleSize) >= reqHeight && (halfWidth / inSampleSize) >= reqWidth) {
                 inSampleSize *= 2
-                halfHeight /= 2
-                halfWidth /= 2
             }
         }
         return inSampleSize

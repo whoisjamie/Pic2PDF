@@ -16,6 +16,6 @@
     <string name="action_next">Next</string>
     <string name="cd_reorder_image">Drag to reorder</string>
     <string name="label_image">Image</string>
-
+    <string name="pdf_watermark">Made with Pic2PDF</string>
 
 </resources>

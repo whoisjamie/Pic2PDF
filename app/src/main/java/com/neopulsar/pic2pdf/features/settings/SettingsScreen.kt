@@ -1,15 +1,7 @@
 package com.neopulsar.pic2pdf.features.settings
 
 import androidx.compose.foundation.clickable
-import androidx.compose.foundation.layout.Arrangement
-import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.ColumnScope
-import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.Spacer
-import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.height
-import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.selection.selectable
 import androidx.compose.foundation.selection.selectableGroup
@@ -18,30 +10,19 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
 import androidx.compose.material.icons.automirrored.filled.ArrowForwardIos
 import androidx.compose.material.icons.automirrored.filled.OpenInNew
-import androidx.compose.material3.AlertDialog
-import androidx.compose.material3.Button
-import androidx.compose.material3.ButtonDefaults
-import androidx.compose.material3.Card
-import androidx.compose.material3.ExperimentalMaterial3Api
-import androidx.compose.material3.HorizontalDivider
-import androidx.compose.material3.Icon
-import androidx.compose.material3.IconButton
-import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.RadioButton
-import androidx.compose.material3.Scaffold
-import androidx.compose.material3.Text
-import androidx.compose.material3.TextButton
-import androidx.compose.material3.TopAppBar
+import androidx.compose.material3.*
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.navigation.NavController
+import com.neopulsar.pic2pdf.BuildConfig
 import com.neopulsar.pic2pdf.R
 import com.neopulsar.pic2pdf.core.model.Theme
 import com.neopulsar.pic2pdf.ui.navigation.Screen
@@ -56,7 +37,6 @@ fun SettingsScreen(
     val state by viewModel.state.collectAsState()
     val currentTheme by viewModel.currentTheme.collectAsState()
 
-    // --- CLEAR DATA DIALOG ---
     if (state.showClearDataDialog) {
         AlertDialog(
             onDismissRequest = viewModel::onClearDataDismissed,
@@ -94,7 +74,6 @@ fun SettingsScreen(
                 .padding(paddingValues)
                 .verticalScroll(rememberScrollState())
         ) {
-            // --- APPEARANCE ---
             SettingsRadioGroup(
                 title = "Theme",
                 selectedTheme = currentTheme,
@@ -105,7 +84,6 @@ fun SettingsScreen(
                 modifier = Modifier.padding(horizontal = 16.dp, vertical = 8.dp)
             )
 
-            // --- SUPPORT SECTION ---
             SettingsSection(title = "Support") {
                 SettingsItem(
                     text = "Upgrade to Pro",
@@ -113,7 +91,6 @@ fun SettingsScreen(
                 )
             }
 
-            // --- ABOUT SECTION ---
             SettingsSection(title = "About") {
                 SettingsItem(
                     text = "Help & Feedback",
@@ -130,7 +107,6 @@ fun SettingsScreen(
                 )
             }
 
-            // --- STORAGE SECTION ---
             SettingsSection(title = "Storage") {
                 Text(
                     text = "Clear Cache & History",
@@ -146,7 +122,7 @@ fun SettingsScreen(
 
             // --- FOOTER VERSION ---
             Text(
-                "Version 1.0.0 (Build 1)",
+                text = "Version ${BuildConfig.VERSION_NAME} (Build ${BuildConfig.VERSION_CODE})",
                 style = MaterialTheme.typography.bodySmall,
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
                 modifier = Modifier.align(Alignment.CenterHorizontally)
@@ -181,7 +157,7 @@ fun SettingsSection(title: String, content: @Composable ColumnScope.() -> Unit) 
 fun SettingsItem(
     text: String,
     onClick: () -> Unit,
-    trailingIcon: androidx.compose.ui.graphics.vector.ImageVector? = Icons.AutoMirrored.Filled.ArrowForwardIos
+    trailingIcon: ImageVector? = Icons.AutoMirrored.Filled.ArrowForwardIos
 ) {
     Row(
         modifier = Modifier

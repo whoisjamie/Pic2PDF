@@ -16,6 +16,7 @@ import org.koin.android.ext.koin.androidLogger
 import org.koin.androidx.workmanager.koin.workManagerFactory
 import org.koin.core.context.startKoin
 import org.koin.core.logger.Level
+import org.koin.androidx.workmanager.factory.KoinWorkerFactory
 
 class Pic2PdfApp : Application(), Configuration.Provider, ImageLoaderFactory {
 
@@ -36,10 +37,11 @@ class Pic2PdfApp : Application(), Configuration.Provider, ImageLoaderFactory {
     override val workManagerConfiguration: Configuration
         get() = Configuration.Builder()
             .setMinimumLoggingLevel(Log.INFO)
+            .setWorkerFactory(KoinWorkerFactory())
             .build()
 
-    override fun newImageLoader(): ImageLoader {
-        return ImageLoader.Builder(this)
+    override fun newImageLoader(): ImageLoader =
+        ImageLoader.Builder(this)
             .crossfade(true)
             .dispatcher(Dispatchers.IO)
             .bitmapConfig(Bitmap.Config.RGB_565)
@@ -50,5 +52,4 @@ class Pic2PdfApp : Application(), Configuration.Provider, ImageLoaderFactory {
             .networkCachePolicy(CachePolicy.ENABLED)
             .logger(DebugLogger())
             .build()
-    }
 }

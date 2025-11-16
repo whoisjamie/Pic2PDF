@@ -72,6 +72,7 @@ fun AppNavigation() {
             startDestination = Screen.HomeNav.route,
             modifier = Modifier.padding(innerPadding)
         ) {
+            // Home Tab's Navigation Graph
             navigation(startDestination = Screen.Home.route, route = Screen.HomeNav.route) {
                 composable(Screen.Home.route) { HomeScreen(navController) }
                 composable(Screen.ImageImport.route) { ImageImportScreen(navController) }
@@ -87,21 +88,25 @@ fun AppNavigation() {
                 ) { PdfResultScreen(navController) }
             }
 
+            // My PDFs Tab's Navigation Graph
             navigation(startDestination = Screen.MyPdfs.route, route = Screen.MyPdfsNav.route) {
                 composable(Screen.MyPdfs.route) { MyPdfsScreen(navController) }
             }
 
+            // Credits Tab's Navigation Graph
             navigation(startDestination = Screen.Credits.route, route = Screen.CreditsNav.route) {
                 composable(Screen.Credits.route) { CreditsScreen(navController) }
                 composable(Screen.GoPro.route) { GoProScreen(navController) }
             }
 
+            // Settings Tab's Navigation Graph
             navigation(startDestination = Screen.Settings.route, route = Screen.SettingsNav.route) {
                 composable(Screen.Settings.route) { SettingsScreen(navController) }
                 composable(Screen.Help.route) { HelpScreen(navController) }
                 composable(Screen.FeedbackSuccess.route) { FeedbackSuccessScreen(navController) }
             }
 
+            // Top-level destinations reachable from anywhere
             composable(Screen.GoPro.route) { GoProScreen(navController) }
         }
     }

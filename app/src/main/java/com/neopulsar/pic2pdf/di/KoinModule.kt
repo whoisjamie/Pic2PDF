@@ -29,8 +29,8 @@ import com.neopulsar.pic2pdf.features.pdf_result.PdfResultViewModel
 import com.neopulsar.pic2pdf.features.pro.GoProViewModel
 import com.neopulsar.pic2pdf.features.settings.SettingsViewModel
 import org.koin.android.ext.koin.androidContext
-import org.koin.androidx.viewmodel.dsl.viewModel
 import org.koin.androidx.workmanager.dsl.worker
+import org.koin.core.module.dsl.viewModel
 import org.koin.dsl.module
 import java.util.concurrent.TimeUnit
 
@@ -70,5 +70,16 @@ val appModule = module {
 
     single { RewardedAdManager(androidContext()) }
     single { BillingClientWrapper(androidContext()) }
-    worker { _ -> PdfGenerationWorker(get(), get(), get(), get(), get(), get(), get(),get()) }
+
+    worker {
+        PdfGenerationWorker(
+            context = get(),
+            workerParams = get(),
+            pdfCreator = get(),
+            pdfRepository = get(),
+            billingClientWrapper = get(),
+            creditRepository = get(),
+            thumbnailGenerator = get()
+        )
+    }
 }
