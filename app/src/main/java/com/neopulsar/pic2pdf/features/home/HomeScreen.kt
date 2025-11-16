@@ -4,34 +4,16 @@ import android.content.Intent
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
-import androidx.compose.foundation.layout.Arrangement
-import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.PaddingValues
-import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.Spacer
-import androidx.compose.foundation.layout.aspectRatio
-import androidx.compose.foundation.layout.fillMaxSize
-import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.height
-import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.LazyRow
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.AddPhotoAlternate
+import androidx.compose.material.icons.filled.FileCopy
 import androidx.compose.material.icons.filled.PictureAsPdf
-import androidx.compose.material3.Button
-import androidx.compose.material3.ButtonDefaults
-import androidx.compose.material3.Card
-import androidx.compose.material3.CardDefaults
-import androidx.compose.material3.Icon
-import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.Scaffold
-import androidx.compose.material3.Text
-import androidx.compose.material3.VerticalDivider
+import androidx.compose.material3.*
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
@@ -41,6 +23,7 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
@@ -60,7 +43,7 @@ fun HomeScreen(
 ) {
     val state by viewModel.state.collectAsState()
     val isPro by viewModel.isProUser.collectAsState()
-    val credits by viewModel.creditBalance.collectAsState() // Collect credits
+    val credits by viewModel.creditBalance.collectAsState()
     val context = LocalContext.current
 
     Scaffold(
@@ -83,7 +66,7 @@ fun HomeScreen(
             ) {
                 Spacer(modifier = Modifier.height(16.dp))
                 CreditsBar(
-                    currentCredits = credits, // Pass dynamic credits
+                    currentCredits = credits,
                     onGetMoreClicked = { navController.navigate(Screen.CreditsNav.route) }
                 )
                 Spacer(modifier = Modifier.height(32.dp))
@@ -219,7 +202,7 @@ private fun RecentFilesSection(
             modifier = Modifier.padding(bottom = 16.dp)
         )
         if (recentPdfs.isEmpty()) {
-            // Optional: Empty state
+            EmptyRecentsState()
         } else {
             LazyRow(
                 horizontalArrangement = Arrangement.spacedBy(16.dp),
@@ -242,7 +225,6 @@ private fun RecentPdfCard(item: RecentPdfItem, onClick: () -> Unit) {
         elevation = CardDefaults.cardElevation(defaultElevation = 4.dp)
     ) {
         Column {
-            // --- NEW IMAGE THUMBNAIL IMPLEMENTATION ---
             Image(
                 painter = rememberAsyncImagePainter(
                     model = item.thumbnailPath ?: R.drawable.ic_launcher_background
@@ -253,7 +235,6 @@ private fun RecentPdfCard(item: RecentPdfItem, onClick: () -> Unit) {
                     .aspectRatio(3f / 4f),
                 contentScale = ContentScale.Crop
             )
-            // --- END OF UPDATE ---
             Column(modifier = Modifier.padding(12.dp)) {
                 Text(
                     text = item.name,
@@ -268,6 +249,35 @@ private fun RecentPdfCard(item: RecentPdfItem, onClick: () -> Unit) {
                     color = MaterialTheme.colorScheme.onSurfaceVariant
                 )
             }
+        }
+    }
+}
+
+@Composable
+private fun EmptyRecentsState() {
+    Box(
+        modifier = Modifier
+            .fillMaxWidth()
+            .padding(vertical = 24.dp),
+        contentAlignment = Alignment.Center
+    ) {
+        Column(
+            horizontalAlignment = Alignment.CenterHorizontally,
+            verticalArrangement = Arrangement.Center
+        ) {
+            Icon(
+                imageVector = Icons.Default.FileCopy,
+                contentDescription = null,
+                modifier = Modifier.size(48.dp),
+                tint = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.5f)
+            )
+            Spacer(modifier = Modifier.height(16.dp))
+            Text(
+                text = "Your recent PDFs will appear here.",
+                style = MaterialTheme.typography.bodyMedium,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                textAlign = TextAlign.Center
+            )
         }
     }
 }

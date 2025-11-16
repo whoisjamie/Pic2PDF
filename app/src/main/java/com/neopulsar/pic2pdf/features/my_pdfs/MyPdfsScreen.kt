@@ -11,6 +11,7 @@ import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.automirrored.filled.NoteAdd
 import androidx.compose.material.icons.automirrored.filled.Sort
 import androidx.compose.material.icons.filled.*
 import androidx.compose.material3.*
@@ -19,8 +20,11 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.core.net.toUri
 import androidx.navigation.NavController
@@ -66,10 +70,7 @@ fun MyPdfsScreen(
         },
         floatingActionButton = {
             FloatingActionButton(
-                onClick = {
-                    // Navigate to the image import flow to create a new PDF
-                    navController.navigate(Screen.ImageImport.route)
-                }
+                onClick = { navController.navigate(Screen.ImageImport.route) }
             ) {
                 Icon(Icons.Default.Add, contentDescription = "Create new PDF")
             }
@@ -95,44 +96,26 @@ fun MyPdfsScreen(
             Spacer(modifier = Modifier.height(16.dp))
 
             if (filteredPdfs.isEmpty()) {
-                EmptyState(searchQuery = state.searchQuery)
+                EmptyState(state.searchQuery)
             } else {
                 LazyColumn(
                     verticalArrangement = Arrangement.spacedBy(12.dp),
-                    contentPadding = PaddingValues(bottom = 80.dp) // space for FAB
+                    contentPadding = PaddingValues(bottom = 80.dp)
                 ) {
                     items(filteredPdfs, key = { it.id }) { item ->
-                        val dismissState = rememberSwipeToDismissBoxState()
-
-                        // Delete when swiped left completely
-                        if (dismissState.currentValue == SwipeToDismissBoxValue.EndToStart) {
-                            LaunchedEffect(item.id) {
-                                viewModel.onDelete(item)
-                            }
-                        }
-
-                        SwipeToDismissBox(
-                            state = dismissState,
-                            enableDismissFromStartToEnd = false, // only allow swipe-to-left
-                            backgroundContent = { DismissBackground(dismissState) },
-                            content = {
-                                PdfListItem(
-                                    item = item,
-                                    onClick = {
-                                        val openIntent = Intent(Intent.ACTION_VIEW).apply {
-                                            setDataAndType(
-                                                item.uriString.toUri(),
-                                                "application/pdf"
-                                            )
-                                            addFlags(
-                                                Intent.FLAG_GRANT_READ_URI_PERMISSION or
-                                                        Intent.FLAG_ACTIVITY_NEW_TASK
-                                            )
-                                        }
-                                        context.startActivity(
-                                            Intent.createChooser(openIntent, "Open PDF with...")
-                                        )
-                                    }
+                        PdfSwipeItem(
+                            item = item,
+                            onDelete = { viewModel.onDelete(item) },
+                            onOpen = {
+                                val openIntent = Intent(Intent.ACTION_VIEW).apply {
+                                    setDataAndType(item.uriString.toUri(), "application/pdf")
+                                    addFlags(
+                                        Intent.FLAG_GRANT_READ_URI_PERMISSION or
+                                                Intent.FLAG_ACTIVITY_NEW_TASK
+                                    )
+                                }
+                                context.startActivity(
+                                    Intent.createChooser(openIntent, "Open PDF with...")
                                 )
                             }
                         )
@@ -142,6 +125,35 @@ fun MyPdfsScreen(
         }
     }
 }
+
+
+@OptIn(ExperimentalMaterial3Api::class)
+@Composable
+private fun PdfSwipeItem(
+    item: MyPdfItem,
+    onDelete: () -> Unit,
+    onOpen: () -> Unit
+) {
+    val dismissState = rememberSwipeToDismissBoxState()
+
+    // NEW recommended way: react after swipe is finished
+    LaunchedEffect(dismissState.currentValue) {
+        if (dismissState.currentValue == SwipeToDismissBoxValue.EndToStart) {
+            onDelete()
+            dismissState.reset() // snap back
+        }
+    }
+
+    SwipeToDismissBox(
+        state = dismissState,
+        enableDismissFromStartToEnd = false,
+        backgroundContent = { DismissBackground(dismissState) },
+        content = {
+            PdfListItem(item = item, onClick = onOpen)
+        }
+    )
+}
+
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -163,24 +175,21 @@ private fun DismissBackground(dismissState: SwipeToDismissBoxState) {
             .padding(horizontal = 24.dp),
         contentAlignment = Alignment.CenterEnd
     ) {
-        if (dismissState.targetValue == SwipeToDismissBoxValue.EndToStart) {
-            Icon(
-                Icons.Default.Delete,
-                contentDescription = "Delete",
-                tint = MaterialTheme.colorScheme.onErrorContainer
-            )
-        }
+        Icon(
+            Icons.Default.Delete,
+            contentDescription = "Delete",
+            tint = MaterialTheme.colorScheme.onErrorContainer
+        )
     }
 }
+
 
 @Composable
 private fun PdfListItem(item: MyPdfItem, onClick: () -> Unit) {
     Card(
-        modifier = Modifier
-            .fillMaxWidth()
-            .clickable(onClick = onClick),
+        modifier = Modifier.fillMaxWidth().clickable(onClick = onClick),
         shape = RoundedCornerShape(16.dp),
-        elevation = CardDefaults.cardElevation(defaultElevation = 2.dp)
+        elevation = CardDefaults.cardElevation(2.dp)
     ) {
         Row(
             modifier = Modifier.padding(16.dp),
@@ -198,11 +207,13 @@ private fun PdfListItem(item: MyPdfItem, onClick: () -> Unit) {
 
             Spacer(modifier = Modifier.width(16.dp))
 
-            Column {
+            Column(Modifier.weight(1f)) {
                 Text(
                     text = item.name,
                     style = MaterialTheme.typography.bodyLarge,
-                    fontWeight = FontWeight.SemiBold
+                    fontWeight = FontWeight.SemiBold,
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis
                 )
                 Text(
                     text = "${item.formattedSize} • ${item.formattedDate}",
@@ -216,28 +227,49 @@ private fun PdfListItem(item: MyPdfItem, onClick: () -> Unit) {
 
 @Composable
 private fun EmptyState(searchQuery: String) {
+    val isSearching = searchQuery.isNotBlank()
+
+    val (title, message, icon) = if (isSearching) {
+        Triple(
+            "No results found",
+            "Try adjusting your search to find what you're looking for.",
+            Icons.Default.SearchOff
+        )
+    } else {
+        Triple(
+            "No PDFs Yet",
+            "Tap the '+' button to create your first PDF.",
+            Icons.AutoMirrored.Filled.NoteAdd
+        )
+    }
+
     Box(
-        modifier = Modifier
-            .fillMaxSize()
-            .padding(16.dp),
+        modifier = Modifier.fillMaxSize().padding(bottom = 80.dp),
         contentAlignment = Alignment.Center
     ) {
-        Column(horizontalAlignment = Alignment.CenterHorizontally) {
-            val icon =
-                if (searchQuery.isBlank()) Icons.Default.Description else Icons.Default.Search
+        Column(
+            horizontalAlignment = Alignment.CenterHorizontally,
+            verticalArrangement = Arrangement.Center,
+            modifier = Modifier.padding(horizontal = 32.dp)
+        ) {
             Icon(
                 imageVector = icon,
                 contentDescription = null,
                 modifier = Modifier.size(64.dp),
-                tint = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.5f)
+                tint = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.5f)
             )
-            Spacer(modifier = Modifier.height(16.dp))
+            Spacer(modifier = Modifier.height(24.dp))
             Text(
-                text = if (searchQuery.isBlank())
-                    "No PDFs yet."
-                else
-                    "No results for \"$searchQuery\"",
-                color = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.7f)
+                text = title,
+                style = MaterialTheme.typography.titleLarge,
+                fontWeight = FontWeight.Bold
+            )
+            Spacer(modifier = Modifier.height(8.dp))
+            Text(
+                text = message,
+                style = MaterialTheme.typography.bodyMedium,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                textAlign = TextAlign.Center
             )
         }
     }
@@ -249,27 +281,47 @@ private fun SortBottomSheetContent(
     onSortOrderSelected: (SortOrder) -> Unit
 ) {
     Column(modifier = Modifier.padding(bottom = 32.dp)) {
-        // Drag handle and title
-        Box(modifier = Modifier.fillMaxWidth().padding(vertical = 8.dp), contentAlignment = Alignment.Center) {
-            Box(modifier = Modifier.width(40.dp).height(4.dp).clip(CircleShape).background(MaterialTheme.colorScheme.onSurface.copy(alpha = 0.4f)))
+        Box(
+            modifier = Modifier
+                .fillMaxWidth()
+                .padding(vertical = 8.dp),
+            contentAlignment = Alignment.Center
+        ) {
+            Box(
+                modifier = Modifier
+                    .width(40.dp)
+                    .height(4.dp)
+                    .clip(CircleShape)
+                    .background(MaterialTheme.colorScheme.onSurface.copy(alpha = 0.4f))
+            )
         }
         Text(
             "Sort by",
             style = MaterialTheme.typography.titleLarge,
             modifier = Modifier.padding(16.dp)
         )
-        // Sort options
-        SortOptionItem("Date", Icons.Default.CalendarToday, currentSortOrder == SortOrder.DATE_DESC) { onSortOrderSelected(SortOrder.DATE_DESC) }
-        SortOptionItem("Name", Icons.Default.Title, currentSortOrder == SortOrder.NAME_ASC) { onSortOrderSelected(SortOrder.NAME_ASC) }
-        SortOptionItem("Size", Icons.Default.Save, currentSortOrder == SortOrder.SIZE_DESC) { onSortOrderSelected(SortOrder.SIZE_DESC) }
+        SortOptionItem(
+            "Date", Icons.Default.CalendarToday,
+            selected = currentSortOrder == SortOrder.DATE_DESC
+        ) { onSortOrderSelected(SortOrder.DATE_DESC) }
+
+        SortOptionItem(
+            "Name", Icons.Default.Title,
+            selected = currentSortOrder == SortOrder.NAME_ASC
+        ) { onSortOrderSelected(SortOrder.NAME_ASC) }
+
+        SortOptionItem(
+            "Size", Icons.Default.Save,
+            selected = currentSortOrder == SortOrder.SIZE_DESC
+        ) { onSortOrderSelected(SortOrder.SIZE_DESC) }
     }
 }
 
 @Composable
 private fun SortOptionItem(
     label: String,
-    icon: androidx.compose.ui.graphics.vector.ImageVector,
-    isSelected: Boolean,
+    icon: ImageVector,
+    selected: Boolean,
     onClick: () -> Unit
 ) {
     Row(
@@ -279,13 +331,25 @@ private fun SortOptionItem(
             .padding(horizontal = 16.dp, vertical = 12.dp),
         verticalAlignment = Alignment.CenterVertically
     ) {
-        Icon(icon, contentDescription = null, tint = if (isSelected) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurfaceVariant)
+        Icon(
+            icon,
+            contentDescription = null,
+            tint = if (selected) MaterialTheme.colorScheme.primary
+            else MaterialTheme.colorScheme.onSurfaceVariant
+        )
         Spacer(modifier = Modifier.width(16.dp))
-        Text(label, color = if (isSelected) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurface)
-        if (isSelected) {
+        Text(
+            label,
+            color = if (selected) MaterialTheme.colorScheme.primary
+            else MaterialTheme.colorScheme.onSurface
+        )
+        if (selected) {
             Spacer(modifier = Modifier.weight(1f))
-            Icon(Icons.Default.Check, contentDescription = "Selected", tint = MaterialTheme.colorScheme.primary)
+            Icon(
+                Icons.Default.Check,
+                contentDescription = "Selected",
+                tint = MaterialTheme.colorScheme.primary
+            )
         }
     }
 }
-

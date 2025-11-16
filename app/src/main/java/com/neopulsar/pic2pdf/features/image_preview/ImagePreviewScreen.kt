@@ -1,5 +1,6 @@
 package com.neopulsar.pic2pdf.features.image_preview
 
+import androidx.compose.animation.animateColorAsState
 import androidx.compose.animation.core.animateDpAsState
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.layout.*
@@ -106,10 +107,16 @@ private fun ImageItemRow(
         targetValue = if (isDragging) 8.dp else 2.dp,
         label = "elevation"
     )
+    // Animate background color for better visual feedback
+    val backgroundColor by animateColorAsState(
+        targetValue = if (isDragging) MaterialTheme.colorScheme.surfaceVariant else MaterialTheme.colorScheme.surface,
+        label = "backgroundColor"
+    )
 
     Card(
-        modifier = Modifier.fillMaxWidth(), // Removed clickable modifier
-        elevation = CardDefaults.cardElevation(defaultElevation = elevation)
+        modifier = Modifier.fillMaxWidth(),
+        elevation = CardDefaults.cardElevation(defaultElevation = elevation),
+        colors = CardDefaults.cardColors(containerColor = backgroundColor) // Apply animated color
     ) {
         Row(
             modifier = Modifier
