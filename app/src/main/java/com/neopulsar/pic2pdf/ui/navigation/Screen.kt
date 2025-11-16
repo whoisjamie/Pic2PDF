@@ -21,14 +21,6 @@ sealed class Screen(val route: String) {
         fun withArgs(pdfId: Long): String = "pdf_result_screen/$pdfId"
     }
 
-    // Corrected route definition and withArgs helper function
-    data object ImageEditor : Screen("image_editor_screen/{imageUri}?originalUri={originalUri}") {
-        fun withArgs(safeImageUri: String, originalUri: String): String {
-            // The route is constructed by replacing the path part and adding the query part.
-            return "image_editor_screen/$safeImageUri?originalUri=$originalUri"
-        }
-    }
-
     data object PdfProgress : Screen("pdf_progress_screen/{workId}") {
         fun withArgs(workId: String): String = "pdf_progress_screen/$workId"
     }

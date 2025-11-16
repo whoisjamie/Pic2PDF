@@ -13,8 +13,6 @@ import com.neopulsar.pic2pdf.core.data.repository.CreditRepository
 import com.neopulsar.pic2pdf.core.data.repository.PdfRepository
 import com.neopulsar.pic2pdf.core.data.repository.RoomPdfRepository
 import com.neopulsar.pic2pdf.core.data.repository.UserPreferencesRepository
-import com.neopulsar.pic2pdf.core.image.BitmapImageProcessor
-import com.neopulsar.pic2pdf.core.image.ImageProcessor
 import com.neopulsar.pic2pdf.core.image.PdfRendererThumbnailGenerator
 import com.neopulsar.pic2pdf.core.image.ThumbnailGenerator
 import com.neopulsar.pic2pdf.core.pdf.AndroidPdfCreator
@@ -22,7 +20,6 @@ import com.neopulsar.pic2pdf.core.pdf.PdfCreator
 import com.neopulsar.pic2pdf.core.worker.PdfGenerationWorker
 import com.neopulsar.pic2pdf.features.credits.CreditsViewModel
 import com.neopulsar.pic2pdf.features.home.HomeViewModel
-import com.neopulsar.pic2pdf.features.image_editor.ImageEditorViewModel
 import com.neopulsar.pic2pdf.features.image_import.ImageImportViewModel
 import com.neopulsar.pic2pdf.features.image_preview.ImagePreviewViewModel
 import com.neopulsar.pic2pdf.features.my_pdfs.MyPdfsViewModel
@@ -32,8 +29,8 @@ import com.neopulsar.pic2pdf.features.pdf_result.PdfResultViewModel
 import com.neopulsar.pic2pdf.features.pro.GoProViewModel
 import com.neopulsar.pic2pdf.features.settings.SettingsViewModel
 import org.koin.android.ext.koin.androidContext
+import org.koin.androidx.viewmodel.dsl.viewModel
 import org.koin.androidx.workmanager.dsl.worker
-import org.koin.core.module.dsl.viewModel
 import org.koin.dsl.module
 import java.util.concurrent.TimeUnit
 
@@ -56,16 +53,14 @@ val appModule = module {
     single { CreditRepository(androidContext()) }
 
     single<PdfCreator> { AndroidPdfCreator() }
-    single<ImageProcessor> { BitmapImageProcessor() }
     single<ThumbnailGenerator> { PdfRendererThumbnailGenerator() }
 
     viewModel { ImageImportViewModel(get()) }
     viewModel { MainViewModel(get()) }
     viewModel { HomeViewModel(get(), get(), get()) }
     viewModel { SettingsViewModel(get(), get(), get()) }
-    viewModel { ImagePreviewViewModel(get(), androidContext()) }
+    viewModel { ImagePreviewViewModel(get()) }
     viewModel { GoProViewModel(get()) }
-    viewModel { params -> ImageEditorViewModel(params.get(), get(), get()) }
     viewModel { params -> PdfProgressViewModel(params.get(), get()) }
     viewModel { params -> PdfResultViewModel(params.get(), get(), get()) }
     viewModel { MyPdfsViewModel(get()) }
