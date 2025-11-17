@@ -9,6 +9,7 @@ import androidx.work.OneTimeWorkRequestBuilder
 import androidx.work.WorkManager
 import com.neopulsar.pic2pdf.core.billing.BillingClientWrapper
 import com.neopulsar.pic2pdf.core.data.CreationRepository
+import com.neopulsar.pic2pdf.core.data.repository.CreditRepository
 import com.neopulsar.pic2pdf.core.worker.PdfGenerationWorker
 import kotlinx.coroutines.flow.MutableSharedFlow
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -22,6 +23,7 @@ import kotlin.math.roundToInt
 class PdfConfigViewModel(
     private val creationRepository: CreationRepository,
     billingClientWrapper: BillingClientWrapper,
+    private val creditRepository: CreditRepository,
     private val application: Application
 ) : ViewModel() {
 
@@ -53,6 +55,12 @@ class PdfConfigViewModel(
     private fun enqueuePdfGeneration() {
         Log.d("PdfConfigViewModel", "enqueuePdfGeneration")
         viewModelScope.launch {
+            // Upfront check for credits
+            if (!isProUser.first() && creditRepository.creditBalance.first() <= 0) {
+                _events.emit(PdfConfigEvent.ShowOutOfCreditsDialog)
+                return@launch
+            }
+
             val imageUris = creationRepository.selectedImageUris.first()
             if (imageUris.isEmpty()) {
                 Log.w("PdfConfigViewModel", "No image URIs to generate PDF")

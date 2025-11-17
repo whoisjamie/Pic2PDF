@@ -65,7 +65,7 @@ val appModule = module {
     viewModel { params -> PdfResultViewModel(params.get(), get(), get()) }
     viewModel { MyPdfsViewModel(get()) }
     viewModel { CreditsViewModel(get(), get()) }
-    viewModel { PdfConfigViewModel(get(), get(), get()) }
+    viewModel { PdfConfigViewModel(get(), get(), get(), get()) }
 
 
     single { RewardedAdManager(androidContext()) }

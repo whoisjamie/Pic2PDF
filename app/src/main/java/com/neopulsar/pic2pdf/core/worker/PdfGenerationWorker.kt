@@ -46,6 +46,18 @@ class PdfGenerationWorker(
     override suspend fun doWork(): Result {
         lateinit var outputFileName: String
 
+        // --- PRE-EXECUTION CHECK ---
+        val isProUser = billingClientWrapper.isProUser.first()
+        if (!isProUser) {
+            val credits = creditRepository.creditBalance.first()
+            if (credits <= 0) {
+                // If user is not pro and has no credits, fail the job immediately.
+                return Result.failure()
+            }
+            // If they have credits, use one.
+            creditRepository.useCredit()
+        }
+
         return runCatching {
             val imageUris = inputData.getStringArray(KEY_IMAGE_URIS)?.map { it.toUri() }
                 ?: error("Missing image URIs")
@@ -61,11 +73,6 @@ class PdfGenerationWorker(
             val orientation = inputData.getString(KEY_ORIENTATION)?.let(PageOrientation::valueOf)
                 ?: PageOrientation.PORTRAIT
             val imageQuality = inputData.getInt(KEY_IMAGE_QUALITY, 80)
-
-            val isProUser = billingClientWrapper.isProUser.first()
-            if (!isProUser) {
-                creditRepository.useCredit()
-            }
 
             pdfCreator.createPdf(
                 context = applicationContext,

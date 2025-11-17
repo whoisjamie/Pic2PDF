@@ -11,7 +11,7 @@ import com.google.android.gms.ads.rewarded.RewardedAdLoadCallback
 import javax.inject.Inject
 import javax.inject.Singleton
 
-// TODO: Replace with your real Rewarded Ad Unit ID before publishing
+// TODO: Before publishing, replace this with your real Rewarded Ad Unit ID from AdMob.
 private const val REWARDED_AD_UNIT_ID = "ca-app-pub-3940256099942544/5224354917"
 
 @Singleton
@@ -20,11 +20,8 @@ class RewardedAdManager @Inject constructor(
 ) {
     private var rewardedAd: RewardedAd? = null
 
-    /**
-     * Loads a new rewarded ad.
-     */
     fun loadAd() {
-        if (rewardedAd != null) return // Don't load if an ad is already loaded
+        if (rewardedAd != null) return
 
         val adRequest = com.google.android.gms.ads.AdRequest.Builder().build()
         RewardedAd.load(context, REWARDED_AD_UNIT_ID, adRequest, object : RewardedAdLoadCallback() {
@@ -39,21 +36,15 @@ class RewardedAdManager @Inject constructor(
         })
     }
 
-    /**
-     * Shows the loaded ad to the user.
-     * @param onRewardGranted A callback to be invoked if the user successfully earns the reward.
-     */
     fun showAd(activity: Activity, onRewardGranted: () -> Unit) {
         if (rewardedAd == null) {
             Log.w("RewardedAd", "Ad is not ready to be shown.")
-            // Optionally, load another ad here
             loadAd()
             return
         }
 
         rewardedAd?.fullScreenContentCallback = object : FullScreenContentCallback() {
             override fun onAdDismissedFullScreenContent() {
-                // Ad was dismissed. Pre-load the next one.
                 rewardedAd = null
                 loadAd()
             }
@@ -64,7 +55,6 @@ class RewardedAdManager @Inject constructor(
         }
 
         rewardedAd?.show(activity) { rewardItem ->
-            // User earned the reward.
             Log.d("RewardedAd", "User earned the reward: ${rewardItem.amount} ${rewardItem.type}")
             onRewardGranted()
         }

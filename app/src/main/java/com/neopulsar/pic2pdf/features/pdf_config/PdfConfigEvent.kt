@@ -4,9 +4,6 @@ import com.neopulsar.pic2pdf.core.model.PageOrientation
 import com.neopulsar.pic2pdf.core.model.PageSize
 import com.neopulsar.pic2pdf.core.model.ScaleMode
 
-/**
- * Defines all possible user interactions on the PDF Configuration screen.
- */
 sealed class PdfConfigEvent {
     data class OnPageSizeChanged(val pageSize: PageSize) : PdfConfigEvent()
     data class OnOrientationChanged(val orientation: PageOrientation) : PdfConfigEvent()
@@ -16,5 +13,5 @@ sealed class PdfConfigEvent {
     data class OnRemoveWatermarkChanged(val remove: Boolean) : PdfConfigEvent()
     data object OnGeneratePdfClicked : PdfConfigEvent()
     data class PdfGenerationStarted(val workId: String) : PdfConfigEvent()
-
+    data object ShowOutOfCreditsDialog : PdfConfigEvent()
 }

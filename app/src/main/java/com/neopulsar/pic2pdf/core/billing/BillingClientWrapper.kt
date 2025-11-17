@@ -7,6 +7,9 @@ import com.android.billingclient.api.*
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.asStateFlow
 
+// TODO: Before publishing, replace this with your real One-Time Product ID from the Google Play Console.
+private const val PRO_PRODUCT_ID = "android.test.purchased"
+
 class BillingClientWrapper(
     context: Context
 ) : PurchasesUpdatedListener {
@@ -17,7 +20,6 @@ class BillingClientWrapper(
     private val _proProductDetails = MutableStateFlow<ProductDetails?>(null)
     val proProductDetails = _proProductDetails.asStateFlow()
 
-    // ✅ Updated builder for Billing v7+
     private val billingClient = BillingClient.newBuilder(context)
         .setListener(this)
         .enablePendingPurchases(
@@ -66,11 +68,9 @@ class BillingClientWrapper(
     }
 
     private fun queryProductDetails() {
-        val productId = "android.test.purchased"
-
         val productList = listOf(
             QueryProductDetailsParams.Product.newBuilder()
-                .setProductId(productId)
+                .setProductId(PRO_PRODUCT_ID)
                 .setProductType(BillingClient.ProductType.INAPP)
                 .build()
         )
@@ -81,15 +81,12 @@ class BillingClientWrapper(
 
         billingClient.queryProductDetailsAsync(params) { billingResult, queryProductDetailsResult ->
             if (billingResult.responseCode == BillingClient.BillingResponseCode.OK) {
-                // ✅ Extract ProductDetails list from the result object
                 val detailsList = queryProductDetailsResult.productDetailsList
-
-                if (detailsList.isNotEmpty()) {
-                    val details = detailsList[0]
-                    _proProductDetails.value = details
-                    Log.d("BillingClient", "Product details queried: ${details.title}")
+                if (!detailsList.isNullOrEmpty()) {
+                    _proProductDetails.value = detailsList[0]
+                    Log.d("BillingClient", "Product details queried: ${detailsList[0].title}")
                 } else {
-                    Log.e("BillingClient", "No product details found")
+                    Log.e("BillingClient", "No product details found for ID: $PRO_PRODUCT_ID")
                 }
             } else {
                 Log.e("BillingClient", "Failed to query product details: ${billingResult.debugMessage}")

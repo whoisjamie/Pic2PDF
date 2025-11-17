@@ -8,7 +8,7 @@ import com.google.android.gms.ads.AdRequest
 import com.google.android.gms.ads.AdSize
 import com.google.android.gms.ads.AdView
 
-// TODO: Replace with real Ad Unit ID before publishing
+// TODO: Before publishing, replace this with your real Banner Ad Unit ID from AdMob.
 private const val BANNER_AD_UNIT_ID = "ca-app-pub-3940256099942544/6300978111"
 
 /**
@@ -26,13 +26,9 @@ fun BannerAd(
         AndroidView(
             modifier = modifier.fillMaxWidth(),
             factory = { context ->
-                // This factory block creates the underlying AdView.
                 AdView(context).apply {
-                    // Set the ad size. We use an adaptive banner for best results.
                     setAdSize(AdSize.BANNER)
-                    // Set the ad unit ID.
                     adUnitId = BANNER_AD_UNIT_ID
-                    // Create an ad request and load the ad.
                     loadAd(AdRequest.Builder().build())
                 }
             }
