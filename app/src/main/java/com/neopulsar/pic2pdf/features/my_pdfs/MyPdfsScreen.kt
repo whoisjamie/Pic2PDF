@@ -29,6 +29,7 @@ import androidx.compose.ui.unit.dp
 import androidx.core.net.toUri
 import androidx.navigation.NavController
 import com.neopulsar.pic2pdf.ui.navigation.Screen
+import kotlinx.coroutines.launch
 import org.koin.androidx.compose.koinViewModel
 
 @OptIn(ExperimentalMaterial3Api::class)
@@ -40,6 +41,9 @@ fun MyPdfsScreen(
     val state by viewModel.state.collectAsState()
     val context = LocalContext.current
     val sheetState = rememberModalBottomSheetState()
+
+    val snackbarHostState = remember { SnackbarHostState() }
+    val scope = rememberCoroutineScope()
 
     if (state.isSortSheetVisible) {
         ModalBottomSheet(
@@ -74,7 +78,8 @@ fun MyPdfsScreen(
             ) {
                 Icon(Icons.Default.Add, contentDescription = "Create new PDF")
             }
-        }
+        },
+        snackbarHost = { SnackbarHost(hostState = snackbarHostState) }
     ) { paddingValues ->
         Column(
             modifier = Modifier
@@ -105,18 +110,25 @@ fun MyPdfsScreen(
                     items(filteredPdfs, key = { it.id }) { item ->
                         PdfSwipeItem(
                             item = item,
-                            onDelete = { viewModel.onDelete(item) },
+                            onDelete = {
+                                viewModel.onDelete(item)
+                                scope.launch {
+                                    val result = snackbarHostState.showSnackbar(
+                                        message = "PDF deleted",
+                                        actionLabel = "Undo",
+                                        duration = SnackbarDuration.Short
+                                    )
+                                    if (result == SnackbarResult.ActionPerformed) {
+                                        viewModel.onUndoDelete()
+                                    }
+                                }
+                            },
                             onOpen = {
                                 val openIntent = Intent(Intent.ACTION_VIEW).apply {
                                     setDataAndType(item.uriString.toUri(), "application/pdf")
-                                    addFlags(
-                                        Intent.FLAG_GRANT_READ_URI_PERMISSION or
-                                                Intent.FLAG_ACTIVITY_NEW_TASK
-                                    )
+                                    addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION or Intent.FLAG_ACTIVITY_NEW_TASK)
                                 }
-                                context.startActivity(
-                                    Intent.createChooser(openIntent, "Open PDF with...")
-                                )
+                                context.startActivity(Intent.createChooser(openIntent, "Open PDF with..."))
                             }
                         )
                     }
@@ -125,7 +137,6 @@ fun MyPdfsScreen(
         }
     }
 }
-
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -136,11 +147,11 @@ private fun PdfSwipeItem(
 ) {
     val dismissState = rememberSwipeToDismissBoxState()
 
-    // NEW recommended way: react after swipe is finished
-    LaunchedEffect(dismissState.currentValue) {
-        if (dismissState.currentValue == SwipeToDismissBoxValue.EndToStart) {
+    // 🌟 NEW NON-DEPRECATED LOGIC
+    LaunchedEffect(dismissState.targetValue) {
+        if (dismissState.targetValue == SwipeToDismissBoxValue.EndToStart) {
             onDelete()
-            dismissState.reset() // snap back
+            dismissState.snapTo(SwipeToDismissBoxValue.Settled)
         }
     }
 
@@ -153,7 +164,6 @@ private fun PdfSwipeItem(
         }
     )
 }
-
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -183,11 +193,12 @@ private fun DismissBackground(dismissState: SwipeToDismissBoxState) {
     }
 }
 
-
 @Composable
 private fun PdfListItem(item: MyPdfItem, onClick: () -> Unit) {
     Card(
-        modifier = Modifier.fillMaxWidth().clickable(onClick = onClick),
+        modifier = Modifier
+            .fillMaxWidth()
+            .clickable(onClick = onClick),
         shape = RoundedCornerShape(16.dp),
         elevation = CardDefaults.cardElevation(2.dp)
     ) {
@@ -204,9 +215,7 @@ private fun PdfListItem(item: MyPdfItem, onClick: () -> Unit) {
                     .padding(12.dp),
                 tint = MaterialTheme.colorScheme.onSecondaryContainer
             )
-
             Spacer(modifier = Modifier.width(16.dp))
-
             Column(Modifier.weight(1f)) {
                 Text(
                     text = item.name,
@@ -244,7 +253,9 @@ private fun EmptyState(searchQuery: String) {
     }
 
     Box(
-        modifier = Modifier.fillMaxSize().padding(bottom = 80.dp),
+        modifier = Modifier
+            .fillMaxSize()
+            .padding(bottom = 80.dp),
         contentAlignment = Alignment.Center
     ) {
         Column(
@@ -300,6 +311,7 @@ private fun SortBottomSheetContent(
             style = MaterialTheme.typography.titleLarge,
             modifier = Modifier.padding(16.dp)
         )
+
         SortOptionItem(
             "Date", Icons.Default.CalendarToday,
             selected = currentSortOrder == SortOrder.DATE_DESC

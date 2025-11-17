@@ -55,7 +55,6 @@ class PdfConfigViewModel(
     private fun enqueuePdfGeneration() {
         Log.d("PdfConfigViewModel", "enqueuePdfGeneration")
         viewModelScope.launch {
-            // Upfront check for credits
             if (!isProUser.first() && creditRepository.creditBalance.first() <= 0) {
                 _events.emit(PdfConfigEvent.ShowOutOfCreditsDialog)
                 return@launch
@@ -74,6 +73,7 @@ class PdfConfigViewModel(
 
             val inputData = Data.Builder()
                 .putStringArray(PdfGenerationWorker.KEY_IMAGE_URIS, imageUriStrings)
+                .putInt(PdfGenerationWorker.KEY_PAGE_COUNT, imageUris.size)
                 .putString(PdfGenerationWorker.KEY_PAGE_SIZE, currentState.pageSize.name)
                 .putString(PdfGenerationWorker.KEY_ORIENTATION, currentState.orientation.name)
                 .putInt(PdfGenerationWorker.KEY_IMAGE_QUALITY, imageQualityInt)

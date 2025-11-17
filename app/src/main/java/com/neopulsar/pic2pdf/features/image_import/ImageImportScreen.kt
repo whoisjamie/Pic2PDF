@@ -30,7 +30,9 @@ import androidx.compose.material.icons.filled.Folder
 import androidx.compose.material.icons.filled.ImageSearch
 import androidx.compose.material.icons.filled.PhotoCamera
 import androidx.compose.material.icons.filled.PhotoLibrary
+import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
+import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.DropdownMenu
 import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.ExperimentalMaterial3Api
@@ -42,6 +44,7 @@ import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
 import androidx.compose.material3.TopAppBar
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
@@ -70,27 +73,48 @@ fun ImageImportScreen(
 ) {
     val images = viewModel.images
     var showAddMenu by remember { mutableStateOf(false) }
+    var showClearDialog by remember { mutableStateOf(false) }
 
     val context = LocalContext.current
 
-    // 1. Gallery (PickVisualMedia) - Stays the same
+    if (showClearDialog) {
+        AlertDialog(
+            onDismissRequest = { showClearDialog = false },
+            title = { Text("Clear Selection?") },
+            text = { Text("Are you sure you want to remove all selected images?") },
+            confirmButton = {
+                Button(
+                    onClick = {
+                        viewModel.onClearAll()
+                        showClearDialog = false
+                    },
+                    colors = ButtonDefaults.buttonColors(containerColor = MaterialTheme.colorScheme.error)
+                ) {
+                    Text("Clear All")
+                }
+            },
+            dismissButton = {
+                TextButton(onClick = { showClearDialog = false }) {
+                    Text("Cancel")
+                }
+            }
+        )
+    }
+
     val galleryLauncher = rememberLauncherForActivityResult(
         contract = ActivityResultContracts.PickMultipleVisualMedia(),
         onResult = { uris -> viewModel.onImagesAdded(uris) }
     )
 
-    // 2. Camera (TakePicture) - Updated to handle the URI from the ViewModel
     val cameraLauncher = rememberLauncherForActivityResult(
         contract = ActivityResultContracts.TakePicture(),
         onResult = { success ->
             if (success) {
-                // The ViewModel already knows the URI, just add it.
                 viewModel.tempImageUri?.let { viewModel.onImagesAdded(listOf(it)) }
             }
         }
     )
 
-    // 3. Files (OpenMultipleDocuments) - Stays the same
     val filesLauncher = rememberLauncherForActivityResult(
         contract = ActivityResultContracts.OpenMultipleDocuments(),
         onResult = { uris -> viewModel.onImagesAdded(uris) }
@@ -102,13 +126,20 @@ fun ImageImportScreen(
                 title = { Text("Select Images") },
                 navigationIcon = {
                     IconButton(onClick = { navController.popBackStack() }) {
-                        Icon(Icons.AutoMirrored.Filled.ArrowBack, contentDescription = stringResource(id = R.string.cd_navigate_back))
+                        Icon(
+                            Icons.AutoMirrored.Filled.ArrowBack,
+                            contentDescription = stringResource(id = R.string.cd_navigate_back)
+                        )
                     }
                 },
                 actions = {
                     if (images.isNotEmpty()) {
-                        IconButton(onClick = viewModel::onClearAll) {
-                            Icon(Icons.Default.DeleteSweep, contentDescription = "Clear All", tint = MaterialTheme.colorScheme.error)
+                        IconButton(onClick = { showClearDialog = true }) {
+                            Icon(
+                                Icons.Default.DeleteSweep,
+                                contentDescription = "Clear All",
+                                tint = MaterialTheme.colorScheme.error
+                            )
                         }
                     }
                 }
@@ -121,20 +152,21 @@ fun ImageImportScreen(
                     icon = { Icon(Icons.AutoMirrored.Filled.ArrowForward, contentDescription = null) },
                     onClick = {
                         viewModel.onNextClicked()
-                        navController.navigate(Screen.PdfBuilder.route) // Navigate to the next step
+                        navController.navigate(Screen.PdfBuilder.route)
                     }
                 )
             }
         },
         floatingActionButtonPosition = FabPosition.End
     ) { paddingValues ->
+
         Column(
             modifier = Modifier
                 .fillMaxSize()
                 .padding(paddingValues)
                 .padding(horizontal = 16.dp)
         ) {
-            // "Add Images" Button with Dropdown
+
             Box {
                 Button(
                     onClick = { showAddMenu = true },
@@ -143,6 +175,7 @@ fun ImageImportScreen(
                     Text("Add Images")
                     Icon(Icons.Default.ExpandMore, contentDescription = null)
                 }
+
                 DropdownMenu(
                     expanded = showAddMenu,
                     onDismissRequest = { showAddMenu = false }
@@ -151,35 +184,40 @@ fun ImageImportScreen(
                         text = { Text("From Gallery") },
                         onClick = {
                             showAddMenu = false
-                            galleryLauncher.launch(PickVisualMediaRequest(ActivityResultContracts.PickVisualMedia.ImageOnly))
+                            galleryLauncher.launch(
+                                PickVisualMediaRequest(
+                                    ActivityResultContracts.PickVisualMedia.ImageOnly
+                                )
+                            )
                         },
                         leadingIcon = { Icon(Icons.Default.PhotoLibrary, contentDescription = null) }
                     )
+
                     HorizontalDivider()
+
                     DropdownMenuItem(
                         text = { Text("Take a Photo") },
                         onClick = {
                             showAddMenu = false
-                            // Get a stable URI from the ViewModel and launch the camera
-                            val uriToLaunch = viewModel.getUriForCameraPhoto(context)
-                            cameraLauncher.launch(uriToLaunch)
+                            val uri = viewModel.getUriForCameraPhoto(context)
+                            cameraLauncher.launch(uri)
                         },
                         leadingIcon = { Icon(Icons.Default.PhotoCamera, contentDescription = null) }
                     )
+
                     DropdownMenuItem(
                         text = { Text("From Files") },
                         onClick = {
                             showAddMenu = false
-                            // Launch the file picker for images
                             filesLauncher.launch(arrayOf("image/*"))
                         },
                         leadingIcon = { Icon(Icons.Default.Folder, contentDescription = null) }
                     )
                 }
             }
+
             Spacer(modifier = Modifier.height(16.dp))
 
-            // Content Area
             if (images.isEmpty()) {
                 EmptyState()
             } else {
@@ -249,6 +287,7 @@ private fun ImageGridItem(
             contentScale = ContentScale.Crop,
             modifier = Modifier.fillMaxSize()
         )
+
         IconButton(
             onClick = onRemoveClick,
             modifier = Modifier

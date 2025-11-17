@@ -1,9 +1,7 @@
 package com.neopulsar.pic2pdf.features.pdf_config
 
-import androidx.compose.animation.core.animateFloatAsState
+import android.widget.Toast
 import androidx.compose.foundation.background
-import androidx.compose.foundation.border
-import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
@@ -16,12 +14,10 @@ import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
-import androidx.compose.ui.draw.rotate
-import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.navigation.NavController
-import com.neopulsar.pic2pdf.R
 import com.neopulsar.pic2pdf.core.model.PageOrientation
 import com.neopulsar.pic2pdf.core.model.PageSize
 import com.neopulsar.pic2pdf.ui.navigation.Screen
@@ -37,13 +33,15 @@ fun PdfConfigurationScreen(
 ) {
     val state by viewModel.state.collectAsState()
     val isPro by viewModel.isProUser.collectAsState()
+
     var showOutOfCreditsDialog by remember { mutableStateOf(false) }
+    val context = LocalContext.current
 
     if (showOutOfCreditsDialog) {
         AlertDialog(
             onDismissRequest = { showOutOfCreditsDialog = false },
             title = { Text("Out of Credits") },
-            text = { Text("You have no more daily credits. Watch an ad or upgrade to Pro for unlimited conversions.") },
+            text = { Text("You’re out of daily credits. Watch an ad or upgrade to Pro.") },
             confirmButton = {
                 Button(
                     onClick = {
@@ -65,14 +63,20 @@ fun PdfConfigurationScreen(
     LaunchedEffect(Unit) {
         viewModel.events.collectLatest { event ->
             when (event) {
-                is PdfConfigEvent.PdfGenerationStarted ->
+
+                is PdfConfigEvent.PdfGenerationStarted -> {
                     navController.navigate(Screen.PdfProgress.withArgs(event.workId))
-                PdfConfigEvent.ShowOutOfCreditsDialog ->
+                }
+
+                PdfConfigEvent.ShowOutOfCreditsDialog -> {
                     showOutOfCreditsDialog = true
-                else -> {}
+                }
+
+                else -> Unit
             }
         }
     }
+
 
     Scaffold(
         topBar = {
@@ -82,7 +86,7 @@ fun PdfConfigurationScreen(
                     IconButton(onClick = { navController.popBackStack() }) {
                         Icon(
                             Icons.AutoMirrored.Filled.ArrowBack,
-                            contentDescription = stringResource(id = R.string.cd_navigate_back)
+                            contentDescription = "Back"
                         )
                     }
                 }
@@ -104,40 +108,47 @@ fun PdfConfigurationScreen(
     ) { padding ->
         Column(
             modifier = Modifier
-                .fillMaxSize()
                 .padding(padding)
                 .verticalScroll(rememberScrollState())
                 .padding(16.dp),
             verticalArrangement = Arrangement.spacedBy(24.dp)
         ) {
             ConfigSection(title = "Layout") {
-                Row(
-                    modifier = Modifier.fillMaxWidth(),
-                    horizontalArrangement = Arrangement.spacedBy(16.dp),
-                    verticalAlignment = Alignment.Bottom
-                ) {
-                    PageSizeSelector(
-                        modifier = Modifier.weight(1f),
-                        selected = state.pageSize,
-                        onSelected = { viewModel.onEvent(PdfConfigEvent.OnPageSizeChanged(it)) }
-                    )
-                    OrientationToggle(
-                        selected = state.orientation,
-                        onSelected = { viewModel.onEvent(PdfConfigEvent.OnOrientationChanged(it)) }
-                    )
-                }
+                PageSizeSelector(
+                    selected = state.pageSize,
+                    onSelected = { viewModel.onEvent(PdfConfigEvent.OnPageSizeChanged(it)) }
+                )
+                Spacer(modifier = Modifier.height(16.dp))
+
+                Text("Orientation", style = MaterialTheme.typography.bodyLarge)
+                SegmentedButtonToggle(
+                    options = PageOrientation.entries.map { it.name.lowercase().replaceFirstChar(Char::titlecase) },
+                    selectedIndex = PageOrientation.entries.indexOf(state.orientation),
+                    onSelectedIndex = { index ->
+                        viewModel.onEvent(PdfConfigEvent.OnOrientationChanged(PageOrientation.entries[index]))
+                    }
+                )
             }
 
             ConfigSection(title = "Quality") {
-                val qualityPercent = (state.imageQuality * 100).roundToInt()
-                Text("Image Quality: $qualityPercent%", style = MaterialTheme.typography.bodyLarge)
+                Row(
+                    Modifier.fillMaxWidth(),
+                    horizontalArrangement = Arrangement.SpaceBetween
+                ) {
+                    Text("Image Quality", style = MaterialTheme.typography.bodyLarge)
+                    Text(
+                        "${(state.imageQuality * 100).roundToInt()}%",
+                        style = MaterialTheme.typography.bodyLarge,
+                        color = MaterialTheme.colorScheme.primary
+                    )
+                }
                 Slider(
                     value = state.imageQuality,
                     onValueChange = { viewModel.onEvent(PdfConfigEvent.OnImageQualityChanged(it)) },
                     valueRange = 0.4f..1.0f
                 )
                 Text(
-                    "Higher = better quality, larger file size.",
+                    "Higher = better quality + larger file size",
                     style = MaterialTheme.typography.bodySmall,
                     color = MaterialTheme.colorScheme.onSurfaceVariant
                 )
@@ -151,15 +162,17 @@ fun PdfConfigurationScreen(
                         viewModel.onEvent(PdfConfigEvent.OnShowPageNumbersChanged(it))
                     }
                 )
+
                 HorizontalDivider(modifier = Modifier.padding(vertical = 8.dp))
+
                 SwitchRow(
                     text = "Remove watermark",
                     checked = state.removeWatermark,
-                    onCheckedChange = {
+                    onCheckedChange = { checked ->
                         if (isPro) {
-                            viewModel.onEvent(PdfConfigEvent.OnRemoveWatermarkChanged(it))
+                            viewModel.onEvent(PdfConfigEvent.OnRemoveWatermarkChanged(checked))
                         } else {
-                            navController.navigate(Screen.GoPro.route)
+                            Toast.makeText(context, "Pro feature only", Toast.LENGTH_SHORT).show()
                         }
                     },
                     isProFeature = true,
@@ -170,41 +183,67 @@ fun PdfConfigurationScreen(
     }
 }
 
+@Composable
+private fun SegmentedButtonToggle(
+    options: List<String>,
+    selectedIndex: Int,
+    onSelectedIndex: (Int) -> Unit,
+) {
+    Row(
+        modifier = Modifier
+            .fillMaxWidth()
+            .clip(RoundedCornerShape(12.dp))
+            .background(MaterialTheme.colorScheme.surfaceVariant)
+            .height(IntrinsicSize.Min)
+    ) {
+        options.forEachIndexed { index, text ->
+            val selected = index == selectedIndex
+            Button(
+                onClick = { onSelectedIndex(index) },
+                modifier = Modifier.weight(1f),
+                shape = RoundedCornerShape(0.dp),
+                colors = ButtonDefaults.buttonColors(
+                    containerColor = if (selected) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.surfaceVariant,
+                    contentColor = if (selected) MaterialTheme.colorScheme.onPrimary else MaterialTheme.colorScheme.onSurfaceVariant
+                ),
+                elevation = if (selected)
+                    ButtonDefaults.buttonElevation(defaultElevation = 2.dp)
+                else
+                    ButtonDefaults.buttonElevation(0.dp)
+            ) {
+                Text(text)
+            }
+        }
+    }
+}
+
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 private fun PageSizeSelector(
-    modifier: Modifier = Modifier,
     selected: PageSize,
     onSelected: (PageSize) -> Unit
 ) {
     var expanded by remember { mutableStateOf(false) }
 
-    Column(modifier = modifier) {
-        Text(
-            "Page Size",
-            style = MaterialTheme.typography.bodyLarge,
-            modifier = Modifier.padding(bottom = 8.dp)
-        )
+    Column {
+        Text("Page Size", style = MaterialTheme.typography.bodyLarge)
+
         ExposedDropdownMenuBox(
             expanded = expanded,
             onExpandedChange = { expanded = it }
         ) {
             OutlinedTextField(
+                readOnly = true,
                 value = selected.name,
                 onValueChange = {},
-                readOnly = true,
-                label = { Text("Select size") },
                 trailingIcon = {
-                    ExposedDropdownMenuDefaults.TrailingIcon(expanded = expanded)
+                    ExposedDropdownMenuDefaults.TrailingIcon(expanded)
                 },
                 modifier = Modifier
-                    .menuAnchor(
-                        ExposedDropdownMenuAnchorType.PrimaryEditable,
-                        enabled = true
-                    )
-                    .fillMaxWidth(),
-                shape = RoundedCornerShape(12.dp)
+                    .fillMaxWidth()
+                    .menuAnchor(ExposedDropdownMenuAnchorType.PrimaryNotEditable)
             )
+
             ExposedDropdownMenu(
                 expanded = expanded,
                 onDismissRequest = { expanded = false }
@@ -213,58 +252,12 @@ private fun PageSizeSelector(
                     DropdownMenuItem(
                         text = { Text(size.name) },
                         onClick = {
-                            onSelected(size)
                             expanded = false
-                        },
-                        contentPadding = ExposedDropdownMenuDefaults.ItemContentPadding
+                            onSelected(size)
+                        }
                     )
                 }
             }
-        }
-    }
-}
-
-@Composable
-private fun OrientationToggle(
-    selected: PageOrientation,
-    onSelected: (PageOrientation) -> Unit
-) {
-    val rotation by animateFloatAsState(
-        targetValue = if (selected == PageOrientation.PORTRAIT) 0f else 90f,
-        label = "OrientationRotation"
-    )
-
-    Column(horizontalAlignment = Alignment.CenterHorizontally) {
-        Text(
-            "Orientation",
-            style = MaterialTheme.typography.bodyLarge,
-            modifier = Modifier.padding(bottom = 8.dp)
-        )
-        Box(
-            modifier = Modifier
-                .size(72.dp)
-                .clip(RoundedCornerShape(12.dp))
-                .border(1.dp, MaterialTheme.colorScheme.outline, RoundedCornerShape(12.dp))
-                .clickable {
-                    val newOrientation =
-                        if (selected == PageOrientation.PORTRAIT)
-                            PageOrientation.LANDSCAPE
-                        else
-                            PageOrientation.PORTRAIT
-                    onSelected(newOrientation)
-                }
-                .padding(8.dp),
-            contentAlignment = Alignment.Center
-        ) {
-            Box(
-                modifier = Modifier
-                    .fillMaxSize()
-                    .rotate(rotation)
-                    .background(
-                        MaterialTheme.colorScheme.surfaceVariant,
-                        RoundedCornerShape(4.dp)
-                    )
-            )
         }
     }
 }
@@ -276,14 +269,12 @@ private fun ConfigSection(
 ) {
     Column {
         Text(
-            text = title,
+            title,
             style = MaterialTheme.typography.titleLarge,
             fontWeight = FontWeight.Bold,
-            modifier = Modifier.padding(bottom = 8.dp)
+            modifier = Modifier.padding(bottom = 12.dp)
         )
-        Card(
-            modifier = Modifier.fillMaxWidth()
-        ) {
+        Card {
             Column(
                 modifier = Modifier.padding(16.dp),
                 verticalArrangement = Arrangement.spacedBy(8.dp),
@@ -299,13 +290,13 @@ private fun SwitchRow(
     checked: Boolean,
     onCheckedChange: (Boolean) -> Unit,
     isProFeature: Boolean = false,
-    isProUser: Boolean = false
+    isProUser: Boolean = true
 ) {
     Column {
         Row(
-            modifier = Modifier.fillMaxWidth(),
-            verticalAlignment = Alignment.CenterVertically,
-            horizontalArrangement = Arrangement.SpaceBetween
+            Modifier.fillMaxWidth(),
+            horizontalArrangement = Arrangement.SpaceBetween,
+            verticalAlignment = Alignment.CenterVertically
         ) {
             Row(verticalAlignment = Alignment.CenterVertically) {
                 Text(text, style = MaterialTheme.typography.bodyLarge)
@@ -313,9 +304,8 @@ private fun SwitchRow(
                     Spacer(modifier = Modifier.width(8.dp))
                     Icon(
                         Icons.Default.WorkspacePremium,
-                        contentDescription = "Pro Feature",
-                        tint = MaterialTheme.colorScheme.tertiary,
-                        modifier = Modifier.size(20.dp)
+                        contentDescription = null,
+                        tint = MaterialTheme.colorScheme.tertiary
                     )
                 }
             }
@@ -325,9 +315,10 @@ private fun SwitchRow(
                 enabled = if (isProFeature) isProUser else true
             )
         }
+
         if (isProFeature && !isProUser) {
             Text(
-                "Available in Pro plan",
+                "Available in Pro version",
                 style = MaterialTheme.typography.bodySmall,
                 color = MaterialTheme.colorScheme.onSurfaceVariant
             )

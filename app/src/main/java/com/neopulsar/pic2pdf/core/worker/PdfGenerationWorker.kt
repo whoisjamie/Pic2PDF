@@ -36,6 +36,7 @@ class PdfGenerationWorker(
         const val KEY_APPLY_WATERMARK = "apply_watermark"
         const val KEY_ORIENTATION = "orientation"
         const val KEY_IMAGE_QUALITY = "image_quality"
+        const val KEY_PAGE_COUNT = "page_count"
 
         const val KEY_PROGRESS_CURRENT = "progress_current"
         const val KEY_PROGRESS_TOTAL = "progress_total"
@@ -44,31 +45,36 @@ class PdfGenerationWorker(
     }
 
     override suspend fun doWork(): Result {
+        lateinit var outputFileName: String
         val isProUser = billingClientWrapper.isProUser.first()
+        var pageCount = 0 // Variable to hold the page count
 
-        // 1. Fast-fail credit check
         if (!isProUser) {
             val credits = creditRepository.creditBalance.first()
-            if (credits <= 0) return Result.failure()
+            if (credits <= 0) {
+                return Result.failure()
+            }
         }
 
-        // 2. Extract inputs (fail outside runCatching)
-        val imageUris = inputData.getStringArray(KEY_IMAGE_URIS)?.map { it.toUri() }
-            ?: return Result.failure()
-        val pageSize = inputData.getString(KEY_PAGE_SIZE)?.let(PageSize::valueOf)
-            ?: return Result.failure()
-        val scaleMode = inputData.getString(KEY_SCALE_MODE)?.let(ScaleMode::valueOf)
-            ?: return Result.failure()
-        val outputFileName = inputData.getString(KEY_OUTPUT_FILENAME)
-            ?: return Result.failure()
-        val showPageNumbers = inputData.getBoolean(KEY_SHOW_PAGE_NUMBERS, true)
-        val applyWatermark = inputData.getBoolean(KEY_APPLY_WATERMARK, true)
-        val orientation = inputData.getString(KEY_ORIENTATION)?.let(PageOrientation::valueOf)
-            ?: PageOrientation.PORTRAIT
-        val imageQuality = inputData.getInt(KEY_IMAGE_QUALITY, 80)
-
-        // 3. Real execution
         return runCatching {
+            val imageUris = inputData.getStringArray(KEY_IMAGE_URIS)?.map { it.toUri() }
+                ?: error("Missing image URIs")
+
+            // --- Store page count from imageUris size ---
+            pageCount = imageUris.size
+
+            val pageSize = inputData.getString(KEY_PAGE_SIZE)?.let(PageSize::valueOf)
+                ?: error("Missing page size")
+            val scaleMode = inputData.getString(KEY_SCALE_MODE)?.let(ScaleMode::valueOf)
+                ?: error("Missing scale mode")
+            outputFileName = inputData.getString(KEY_OUTPUT_FILENAME)
+                ?: error("Missing output filename")
+            val showPageNumbers = inputData.getBoolean(KEY_SHOW_PAGE_NUMBERS, true)
+            val applyWatermark = inputData.getBoolean(KEY_APPLY_WATERMARK, true)
+            val orientation = inputData.getString(KEY_ORIENTATION)?.let(PageOrientation::valueOf)
+                ?: PageOrientation.PORTRAIT
+            val imageQuality = inputData.getInt(KEY_IMAGE_QUALITY, 80)
+
             pdfCreator.createPdf(
                 context = applicationContext,
                 imageUris = imageUris,
@@ -80,50 +86,34 @@ class PdfGenerationWorker(
                 showPageNumbers = showPageNumbers,
                 applyWatermark = applyWatermark,
                 onProgress = { current, total ->
-                    setProgressAsync(
-                        workDataOf(
-                            KEY_PROGRESS_CURRENT to current,
-                            KEY_PROGRESS_TOTAL to total
-                        )
+                    val progressData = workDataOf(
+                        KEY_PROGRESS_CURRENT to current,
+                        KEY_PROGRESS_TOTAL to total
                     )
+                    setProgressAsync(progressData)
                 }
             ).getOrThrow()
         }.fold(
             onSuccess = { createdUri ->
-
-                // Deduct credit AFTER real success
-                if (!isProUser) creditRepository.useCredit()
-
-                // Store in DB
-                val pdfId = savePdfRecordToDatabase(outputFileName, createdUri)
-
-                // If DB store failed: still SUCCESS
-                if (pdfId == -1L) {
-                    return Result.success(
-                        workDataOf(
-                            KEY_RESULT_PDF_ID to -1L,
-                            "file_uri" to createdUri.toString()
-                        )
-                    )
+                if (!isProUser) {
+                    creditRepository.useCredit()
                 }
-
-                // Normal success
-                Result.success(workDataOf(KEY_RESULT_PDF_ID to pdfId))
+                // --- Pass pageCount when saving to the database ---
+                val newPdfId = savePdfRecordToDatabase(outputFileName, createdUri, pageCount)
+                if (newPdfId != -1L) {
+                    Result.success(workDataOf(KEY_RESULT_PDF_ID to newPdfId))
+                } else {
+                    Result.failure()
+                }
             },
-            onFailure = { err ->
-                err.printStackTrace()
-                Result.failure(err.asWorkData())
+            onFailure = {
+                it.printStackTrace()
+                Result.failure()
             }
         )
     }
 
-    private fun Throwable.asWorkData() = workDataOf(
-        "error" to (message ?: this::class.java.simpleName),
-        "type" to this::class.java.simpleName
-    )
-
-
-    private suspend fun savePdfRecordToDatabase(fileName: String, uri: Uri): Long {
+    private suspend fun savePdfRecordToDatabase(fileName: String, uri: Uri, pageCount: Int): Long {
         return runCatching {
             val thumbnailPath = thumbnailGenerator.createThumbnail(applicationContext, uri)
             val fileSize = applicationContext.contentResolver
@@ -135,7 +125,8 @@ class PdfGenerationWorker(
                 fileUri = uri.toString(),
                 thumbnailPath = thumbnailPath,
                 creationTimestamp = System.currentTimeMillis(),
-                fileSizeInBytes = fileSize
+                fileSizeInBytes = fileSize,
+                pageCount = pageCount
             )
             pdfRepository.insertPdf(entity)
         }.onFailure { it.printStackTrace() }

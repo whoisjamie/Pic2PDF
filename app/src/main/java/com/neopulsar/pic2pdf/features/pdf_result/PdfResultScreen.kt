@@ -2,64 +2,37 @@ package com.neopulsar.pic2pdf.features.pdf_result
 
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
-import androidx.compose.foundation.layout.Arrangement
-import androidx.compose.foundation.layout.Box
-import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.Spacer
-import androidx.compose.foundation.layout.aspectRatio
-import androidx.compose.foundation.layout.fillMaxSize
-import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.height
-import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.layout.width
-import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
 import androidx.compose.material.icons.automirrored.filled.OpenInNew
-import androidx.compose.material.icons.filled.Delete
-import androidx.compose.material.icons.filled.Edit
+import androidx.compose.material.icons.filled.DeleteOutline
+import androidx.compose.material.icons.filled.DriveFileRenameOutline
 import androidx.compose.material.icons.filled.Share
-import androidx.compose.material3.AlertDialog
-import androidx.compose.material3.Button
-import androidx.compose.material3.ButtonDefaults
-import androidx.compose.material3.CircularProgressIndicator
-import androidx.compose.material3.ExperimentalMaterial3Api
-import androidx.compose.material3.Icon
-import androidx.compose.material3.IconButton
-import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.OutlinedButton
-import androidx.compose.material3.OutlinedTextField
-import androidx.compose.material3.Scaffold
-import androidx.compose.material3.Text
-import androidx.compose.material3.TextButton
-import androidx.compose.material3.TopAppBar
-import androidx.compose.runtime.Composable
-import androidx.compose.runtime.collectAsState
-import androidx.compose.runtime.getValue
-import androidx.compose.runtime.mutableStateOf
-import androidx.compose.runtime.remember
-import androidx.compose.runtime.setValue
+import androidx.compose.material3.*
+import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import androidx.navigation.NavController
 import androidx.navigation.NavGraph.Companion.findStartDestination
+import androidx.navigation.compose.rememberNavController
 import coil.compose.rememberAsyncImagePainter
 import com.neopulsar.pic2pdf.R
 import com.neopulsar.pic2pdf.core.data.database.entity.GeneratedPdfEntity
 import com.neopulsar.pic2pdf.ui.navigation.Screen
+import com.neopulsar.pic2pdf.ui.theme.Pic2PDFTheme
 import org.koin.androidx.compose.koinViewModel
 import java.text.SimpleDateFormat
-import java.util.Date
-import java.util.Locale
+import java.util.*
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -70,7 +43,6 @@ fun PdfResultScreen(
     val state by viewModel.state.collectAsState()
     val pdf = state.pdfDetails
 
-    // --- RENAME DIALOG ---
     if (state.isRenameDialogVisible && pdf != null) {
         RenameDialog(
             currentName = pdf.fileName,
@@ -82,23 +54,45 @@ fun PdfResultScreen(
     Scaffold(
         topBar = {
             TopAppBar(
-                title = { Text("PDF Ready") },
+                title = { Text("PDF Ready", fontWeight = FontWeight.Bold) },
                 navigationIcon = {
                     IconButton(onClick = {
-                        // More robust navigation back to home, clearing the creation flow
                         navController.navigate(Screen.Home.route) {
-                            popUpTo(navController.graph.findStartDestination().id) {
-                                inclusive = true
-                            }
+                            popUpTo(navController.graph.findStartDestination().id) { inclusive = true }
                         }
                     }) {
-                        Icon(
-                            Icons.AutoMirrored.Filled.ArrowBack,
-                            contentDescription = stringResource(id = R.string.cd_navigate_back)
-                        )
+                        Icon(Icons.AutoMirrored.Filled.ArrowBack, contentDescription = stringResource(R.string.cd_navigate_back))
                     }
                 }
             )
+        },
+        bottomBar = {
+            if (pdf != null) {
+                Surface(shadowElevation = 8.dp) {
+                    Row(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .padding(vertical = 12.dp, horizontal = 16.dp),
+                        horizontalArrangement = Arrangement.SpaceAround
+                    ) {
+                        ActionButton(
+                            text = "Rename",
+                            icon = Icons.Default.DriveFileRenameOutline,
+                            onClick = viewModel::onRenameClicked
+                        )
+                        ActionButton(
+                            text = "Delete",
+                            icon = Icons.Default.DeleteOutline,
+                            isDestructive = true,
+                            onClick = {
+                                viewModel.onDelete {
+                                    navController.popBackStack(Screen.Home.route, false)
+                                }
+                            }
+                        )
+                    }
+                }
+            }
         }
     ) { paddingValues ->
         if (pdf == null) {
@@ -106,106 +100,107 @@ fun PdfResultScreen(
                 CircularProgressIndicator()
             }
         } else {
-            Column(
-                modifier = Modifier
-                    .fillMaxSize()
-                    .padding(paddingValues)
-                    .verticalScroll(rememberScrollState())
-                    .padding(16.dp),
-                verticalArrangement = Arrangement.spacedBy(24.dp)
-            ) {
-                Image(
-                    painter = rememberAsyncImagePainter(
-                        model = pdf.thumbnailPath ?: R.drawable.ic_launcher_background
-                    ),
-                    contentDescription = "PDF Preview",
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .aspectRatio(3f / 4f)
-                        .clip(RoundedCornerShape(12.dp))
-                        .background(MaterialTheme.colorScheme.surfaceVariant),
-                    contentScale = ContentScale.Crop
-                )
-
-                // --- File Info ---
-                Column {
-                    Text(
-                        text = pdf.fileName,
-                        style = MaterialTheme.typography.headlineSmall,
-                        fontWeight = FontWeight.Bold
-                    )
-                    Text(
-                        text = formatPdfMetadata(pdf),
-                        style = MaterialTheme.typography.bodyMedium,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant
-                    )
-                }
-
-                // --- Main Actions ---
-                Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
-                    Button(
-                        onClick = { viewModel.onOpen() },
-                        modifier = Modifier
-                            .fillMaxWidth()
-                            .height(56.dp)
-                    ) {
-                        Icon(Icons.AutoMirrored.Filled.OpenInNew, contentDescription = null)
-                        Spacer(modifier = Modifier.width(8.dp))
-                        Text("Open PDF")
-                    }
-                    OutlinedButton(
-                        onClick = { viewModel.onShare() },
-                        modifier = Modifier
-                            .fillMaxWidth()
-                            .height(56.dp)
-                    ) {
-                        Icon(Icons.Default.Share, contentDescription = null)
-                        Spacer(modifier = Modifier.width(8.dp))
-                        Text("Share")
-                    }
-                }
-
-                // --- Secondary Actions ---
-                Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-                    Button(
-                        onClick = viewModel::onRenameClicked,
-                        modifier = Modifier.weight(1f)
-                    ) {
-                        Icon(
-                            Icons.Default.Edit,
-                            contentDescription = null,
-                            modifier = Modifier.size(ButtonDefaults.IconSize)
-                        )
-                        Spacer(modifier = Modifier.width(ButtonDefaults.IconSpacing))
-                        Text("Rename")
-                    }
-
-                    Button(
-                        onClick = {
-                            viewModel.onDelete {
-                                navController.popBackStack(Screen.Home.route, false)
-                            }
-                        },
-                        modifier = Modifier.weight(1f),
-                        colors = ButtonDefaults.buttonColors(
-                            containerColor = MaterialTheme.colorScheme.error
-                        )
-                    ) {
-                        Icon(
-                            Icons.Default.Delete,
-                            contentDescription = null,
-                            modifier = Modifier.size(ButtonDefaults.IconSize)
-                        )
-                        Spacer(modifier = Modifier.width(ButtonDefaults.IconSpacing))
-                        Text("Delete")
-                    }
-                }
-            }
+            PdfResultContent(
+                paddingValues = paddingValues,
+                pdf = pdf,
+                onOpen = viewModel::onOpen,
+                onShare = viewModel::onShare
+            )
         }
     }
 }
 
-// --- Rename Dialog ---
+@Composable
+private fun PdfResultContent(
+    paddingValues: PaddingValues,
+    pdf: GeneratedPdfEntity,
+    onOpen: () -> Unit,
+    onShare: () -> Unit,
+) {
+    Column(
+        modifier = Modifier
+            .fillMaxSize()
+            .padding(paddingValues)
+            .padding(horizontal = 24.dp),
+        horizontalAlignment = Alignment.CenterHorizontally,
+        verticalArrangement = Arrangement.Center
+    ) {
+        Spacer(modifier = Modifier.weight(0.5f))
+
+        Image(
+            painter = rememberAsyncImagePainter(
+                model = pdf.thumbnailPath ?: R.drawable.ic_launcher_background
+            ),
+            contentDescription = "PDF Preview",
+            modifier = Modifier
+                .fillMaxWidth(0.75f)
+                .aspectRatio(3f / 4f)
+                .clip(RoundedCornerShape(16.dp))
+                .background(MaterialTheme.colorScheme.surfaceVariant),
+            contentScale = ContentScale.Crop
+        )
+
+        Spacer(modifier = Modifier.height(32.dp))
+
+        Text(
+            text = pdf.fileName,
+            style = MaterialTheme.typography.titleLarge,
+            fontWeight = FontWeight.Bold,
+            textAlign = TextAlign.Center
+        )
+        Spacer(modifier = Modifier.height(4.dp))
+        Text(
+            text = formatPdfMetadata(pdf),
+            style = MaterialTheme.typography.bodyMedium,
+            color = MaterialTheme.colorScheme.onSurfaceVariant
+        )
+
+        Spacer(modifier = Modifier.weight(1f))
+
+        Column(
+            verticalArrangement = Arrangement.spacedBy(12.dp),
+            modifier = Modifier.fillMaxWidth()
+        ) {
+            Button(
+                onClick = onOpen,
+                modifier = Modifier.fillMaxWidth().height(56.dp)
+            ) {
+                Icon(Icons.AutoMirrored.Filled.OpenInNew, contentDescription = null)
+                Spacer(modifier = Modifier.width(8.dp))
+                Text("Open PDF", style = MaterialTheme.typography.titleSmall)
+            }
+            OutlinedButton(
+                onClick = onShare,
+                modifier = Modifier.fillMaxWidth().height(56.dp)
+            ) {
+                Icon(Icons.Default.Share, contentDescription = null)
+                Spacer(modifier = Modifier.width(8.dp))
+                Text("Share", style = MaterialTheme.typography.titleSmall)
+            }
+        }
+        Spacer(modifier = Modifier.height(24.dp))
+    }
+}
+
+
+@Composable
+fun ActionButton(
+    text: String,
+    icon: ImageVector,
+    onClick: () -> Unit,
+    isDestructive: Boolean = false
+) {
+    val contentColor = if (isDestructive) MaterialTheme.colorScheme.error else MaterialTheme.colorScheme.onSurfaceVariant
+    TextButton(onClick = onClick) {
+        Column(horizontalAlignment = Alignment.CenterHorizontally) {
+            Icon(imageVector = icon, contentDescription = text, tint = contentColor)
+            Spacer(modifier = Modifier.height(4.dp))
+            Text(text, color = contentColor)
+        }
+    }
+}
+
+
 @Composable
 private fun RenameDialog(
     currentName: String,
@@ -222,11 +217,15 @@ private fun RenameDialog(
                 value = text,
                 onValueChange = { text = it },
                 label = { Text("File name") },
-                singleLine = true
+                singleLine = true,
+                modifier = Modifier.fillMaxWidth()
             )
         },
         confirmButton = {
-            Button(onClick = { onConfirm(text) }) {
+            Button(
+                onClick = { onConfirm(text) },
+                enabled = text.isNotBlank()
+            ) {
                 Text("Rename")
             }
         },
@@ -238,12 +237,81 @@ private fun RenameDialog(
     )
 }
 
-// --- Helper ---
 @Composable
 private fun formatPdfMetadata(pdf: GeneratedPdfEntity): String {
     val date = Date(pdf.creationTimestamp)
     val formattedDate = SimpleDateFormat("MMM dd, HH:mm a", Locale.getDefault()).format(date)
+
     val sizeKb = pdf.fileSizeInBytes / 1024
-    val sizeStr = if (sizeKb > 1024) "${sizeKb / 1024} MB" else "$sizeKb KB"
-    return "$sizeStr • Created $formattedDate"
+    val sizeStr = if (sizeKb > 1024) {
+        // --- LOCALE FIX: Use Locale.US for consistent decimal formatting ---
+        String.format(Locale.US, "%.1f MB", sizeKb / 1024f)
+    } else {
+        "$sizeKb KB"
+    }
+
+    val pageStr = if (pdf.pageCount > 0) "${pdf.pageCount} Pages • " else ""
+
+    return "$pageStr$sizeStr • Created $formattedDate"
+}
+
+// --- PREVIEW COMPOSABLE ADDED ---
+@OptIn(ExperimentalMaterial3Api::class)
+@Preview(showBackground = true)
+@Composable
+fun PdfResultScreenPreview() {
+    Pic2PDFTheme {
+        val navController = rememberNavController()
+        val mockPdf = GeneratedPdfEntity(
+            id = 1,
+            fileName = "My_Awesome_Scan_2023.pdf",
+            fileUri = "",
+            thumbnailPath = null,
+            creationTimestamp = System.currentTimeMillis(),
+            fileSizeInBytes = 2_345_678, // ~2.3 MB
+            pageCount = 12
+        )
+
+        Scaffold(
+            topBar = {
+                TopAppBar(
+                    title = { Text("PDF Ready", fontWeight = FontWeight.Bold) },
+                    navigationIcon = {
+                        IconButton(onClick = {}) {
+                            Icon(Icons.AutoMirrored.Filled.ArrowBack, contentDescription = "Back")
+                        }
+                    }
+                )
+            },
+            bottomBar = {
+                Surface(shadowElevation = 8.dp) {
+                    Row(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .padding(vertical = 12.dp, horizontal = 16.dp),
+                        horizontalArrangement = Arrangement.SpaceAround
+                    ) {
+                        ActionButton(
+                            text = "Rename",
+                            icon = Icons.Default.DriveFileRenameOutline,
+                            onClick = {}
+                        )
+                        ActionButton(
+                            text = "Delete",
+                            icon = Icons.Default.DeleteOutline,
+                            isDestructive = true,
+                            onClick = {}
+                        )
+                    }
+                }
+            }
+        ) { paddingValues ->
+            PdfResultContent(
+                paddingValues = paddingValues,
+                pdf = mockPdf,
+                onOpen = {},
+                onShare = {}
+            )
+        }
+    }
 }

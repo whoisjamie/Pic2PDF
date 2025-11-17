@@ -15,8 +15,6 @@ enum class SortOrder {
     SIZE_DESC  // Largest first
 }
 
-// We can reuse the RecentPdfItem from the home feature if we move it to a common location,
-// but for now, we'll create a dedicated model for this screen.
 data class MyPdfItem(
     val id: Long,
     val name: String,
@@ -27,7 +25,6 @@ data class MyPdfItem(
     val creationTimestamp: Long,
     val fileSizeInBytes: Long
 ) {
-    // Helper function to convert back to an entity for deletion
     fun toEntity() = GeneratedPdfEntity(
         id = this.id,
         fileName = this.name,
@@ -52,12 +49,13 @@ class MyPdfsViewModel(
     private val _state = MutableStateFlow(MyPdfsState())
     val state = _state.asStateFlow()
 
+    // --- Temporarily holds the last deleted item for the Undo action ---
+    private var recentlyDeletedPdf: MyPdfItem? = null
+
     init {
-        // We combine the raw data with our sort order state to create a sorted list
         pdfRepository.getRecentPdfsStream()
             .combine(_state) { pdfs, currentState ->
                 val mappedPdfs = pdfs.map { it.toMyPdfItem() }
-                // Apply sorting
                 when (currentState.sortOrder) {
                     SortOrder.DATE_DESC -> mappedPdfs.sortedByDescending { it.creationTimestamp }
                     SortOrder.NAME_ASC -> mappedPdfs.sortedBy { it.name }
@@ -69,13 +67,26 @@ class MyPdfsViewModel(
             }
             .launchIn(viewModelScope)
     }
+
     fun onSearchQueryChanged(query: String) {
         _state.update { it.copy(searchQuery = query) }
     }
 
     fun onDelete(item: MyPdfItem) {
         viewModelScope.launch {
+            // Cache the item before deleting from the database
+            recentlyDeletedPdf = item
             pdfRepository.deletePdf(item.toEntity())
+        }
+    }
+
+    // --- New function to restore the cached item ---
+    fun onUndoDelete() {
+        viewModelScope.launch {
+            recentlyDeletedPdf?.let {
+                pdfRepository.insertPdf(it.toEntity())
+                recentlyDeletedPdf = null // Clear cache after restoring
+            }
         }
     }
 
