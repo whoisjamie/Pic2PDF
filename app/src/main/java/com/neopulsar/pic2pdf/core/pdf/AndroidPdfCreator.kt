@@ -16,10 +16,29 @@ import com.neopulsar.pic2pdf.core.model.PageOrientation
 import com.neopulsar.pic2pdf.core.model.PageSize
 import com.neopulsar.pic2pdf.core.model.ScaleMode
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.isActive
 import kotlinx.coroutines.withContext
 import java.io.ByteArrayOutputStream
+import java.io.File
+import java.io.FileOutputStream
 
 class AndroidPdfCreator : PdfCreator {
+
+    // Optimized: Re-usable paint objects to avoid recreation on every page
+    private val watermarkPaint = TextPaint().apply {
+        color = Color.BLACK
+        alpha = 60
+        textSize = 20f
+        typeface = Typeface.create(Typeface.SANS_SERIF, Typeface.ITALIC)
+        textAlign = Paint.Align.RIGHT
+    }
+
+    private val pageNumberPaint = TextPaint().apply {
+        color = Color.BLACK
+        textSize = 24f
+        typeface = Typeface.DEFAULT
+        textAlign = Paint.Align.CENTER
+    }
 
     override suspend fun createPdf(
         context: Context,
@@ -33,186 +52,202 @@ class AndroidPdfCreator : PdfCreator {
         applyWatermark: Boolean,
         onProgress: (current: Int, total: Int) -> Unit
     ): Result<Uri> = withContext(Dispatchers.IO) {
-        Log.d("AndroidPdfCreator", "Starting PDF creation")
-        try {
-            val pdfDocument = PdfDocument()
+        // Robust: Catch any exception during the complex PDF creation process.
+        runCatching {
+            Log.d("AndroidPdfCreator", "Starting PDF creation")
+
             val totalPages = imageUris.size
+            val (pageW, pageH) = resolvePdfPageSize(pageSize, orientation)
 
-            val a4Height = 1123
-            val a4Width = 794
-            val letterHeight = 1008
-            val letterWidth = 792
+            val pdfDocument = PdfDocument()
 
-            val baseHeight = if (pageSize == PageSize.A4) a4Height else letterHeight
-            val baseWidth = if (pageSize == PageSize.A4) a4Width else letterWidth
+            try {
+                imageUris.forEachIndexed { index, uri ->
 
-            val pageHeight = if (orientation == PageOrientation.PORTRAIT) baseHeight else baseWidth
-            val pageWidth = if (orientation == PageOrientation.PORTRAIT) baseWidth else baseHeight
+                    // Support for cancellation from the worker
+                    if (!isActive) return@forEachIndexed
 
-            for ((index, uri) in imageUris.withIndex()) {
-                onProgress(index + 1, totalPages)
-                Log.d("AndroidPdfCreator", "Processing page ${index + 1} of $totalPages")
+                    // Step 1: Decode a sampled (not full-res) bitmap to start with.
+                    val sourceBitmap = decodeSampledBitmap(context, uri, pageW, pageH)
+                        ?: return@forEachIndexed // Skip if bitmap can't be decoded
 
-                val decodedBitmap = decodeSampledBitmapFromUri(context, uri, pageWidth, pageHeight)
-                    ?: continue
+                    // Step 2 (FIX): Apply user-defined image quality by re-compressing.
+                    val stream = ByteArrayOutputStream()
+                    sourceBitmap.compress(Bitmap.CompressFormat.JPEG, imageQuality, stream)
+                    val compressedByteArray = stream.toByteArray()
+                    sourceBitmap.recycle() // Recycle the initial large bitmap immediately.
 
-                // 1. Re-compress the decoded bitmap to a byte array using the desired quality.
-                val stream = ByteArrayOutputStream()
-                decodedBitmap.compress(Bitmap.CompressFormat.JPEG, imageQuality, stream)
-                val byteArray = stream.toByteArray()
-                decodedBitmap.recycle() // Recycle the large decoded bitmap immediately.
+                    // Step 3: Decode the compressed byte array into the final bitmap to be processed.
+                    val bitmapToProcess = BitmapFactory.decodeByteArray(compressedByteArray, 0, compressedByteArray.size)
 
-                // 2. Decode the compressed byte array into the final bitmap to be drawn.
-                val finalBitmap = BitmapFactory.decodeByteArray(byteArray, 0, byteArray.size)
+                    // Step 4: Rotate if needed. This handles recycling of bitmapToProcess correctly.
+                    val finalBitmap = rotateIfNeeded(context, uri, bitmapToProcess)
 
+                    // Step 5: Draw onto the PDF page.
+                    val pageInfo = PdfDocument.PageInfo.Builder(pageW, pageH, index + 1).create()
+                    val page = pdfDocument.startPage(pageInfo)
 
-                val rotatedBitmap = rotateBitmapIfRequired(context, uri, finalBitmap)
-                val pageInfo = PdfDocument.PageInfo.Builder(pageWidth, pageHeight, index + 1).create()
-                val page = pdfDocument.startPage(pageInfo)
-                val canvas = page.canvas
+                    drawBitmapOnCanvas(page.canvas, finalBitmap, scaleMode)
+                    if (showPageNumbers) drawPageNumber(page.canvas, index + 1, totalPages)
+                    if (applyWatermark) drawWatermark(context, page.canvas)
 
-                drawBitmapOnCanvas(canvas, rotatedBitmap, scaleMode)
-                if (showPageNumbers) drawPageNumber(canvas, index + 1, totalPages)
-                if (applyWatermark) drawWatermark(context, canvas)
+                    pdfDocument.finishPage(page)
 
-                pdfDocument.finishPage(page)
+                    // Step 6: Clean up the final bitmap for this page.
+                    finalBitmap.recycle()
 
-                // Clean up the bitmaps for this page
-                if (finalBitmap != rotatedBitmap) finalBitmap.recycle()
-                rotatedBitmap.recycle()
+                    onProgress(index + 1, totalPages)
+                }
+
+                savePdf(context, pdfDocument, outputFileName)
+            } finally {
+                // Robust: Ensure the document is always closed, even if errors occur.
+                pdfDocument.close()
             }
-
-            val fileUri = savePdfToFile(context, pdfDocument, outputFileName)
-            pdfDocument.close()
-            Log.d("AndroidPdfCreator", "PDF creation successful: $fileUri")
-            Result.success(fileUri)
-        } catch (e: Exception) {
-            e.printStackTrace()
-            Log.e("AndroidPdfCreator", "PDF creation failed", e)
-            Result.failure(e)
         }
     }
 
-    private fun drawWatermark(context: Context, canvas: Canvas) {
-        val text = context.getString(R.string.pdf_watermark)
-        val textPaint = TextPaint().apply {
-            color = Color.BLACK
-            alpha = 60
-            textSize = 20f
-            typeface = Typeface.create(Typeface.SANS_SERIF, Typeface.ITALIC)
-            textAlign = Paint.Align.RIGHT
+    private fun resolvePdfPageSize(size: PageSize, orientation: PageOrientation): Pair<Int, Int> {
+        val dims = when (size) {
+            PageSize.A4 -> 794 to 1123    // Standard A4 dimensions in points (at 72 dpi)
+            PageSize.LETTER -> 792 to 1008  // Standard Letter dimensions
         }
 
-        val x = (canvas.width - 20).toFloat()
-        val y = (canvas.height - 20).toFloat()
-        canvas.drawText(text, x, y, textPaint)
+        return if (orientation == PageOrientation.PORTRAIT) dims else dims.second to dims.first
     }
 
-    private fun drawPageNumber(canvas: Canvas, currentPage: Int, totalPages: Int) {
-        val text = "Page $currentPage of $totalPages"
-        val textPaint = TextPaint().apply {
-            color = Color.BLACK
-            textSize = 24f
-            typeface = Typeface.create(Typeface.DEFAULT, Typeface.NORMAL)
-            textAlign = Paint.Align.CENTER
+    private fun decodeSampledBitmap(
+        context: Context,
+        uri: Uri,
+        reqW: Int,
+        reqH: Int
+    ): Bitmap? {
+        return context.contentResolver.openInputStream(uri)?.use { input ->
+            val opts = BitmapFactory.Options().apply { inJustDecodeBounds = true }
+            BitmapFactory.decodeStream(input, null, opts)
+
+            opts.inJustDecodeBounds = false
+            opts.inSampleSize = calculateInSampleSize(opts, reqW, reqH)
+            // Memory Optimization: Use RGB_565 as it uses half the memory of ARGB_8888 and we don't need alpha.
+            opts.inPreferredConfig = Bitmap.Config.RGB_565
+
+            context.contentResolver.openInputStream(uri)?.use { final ->
+                BitmapFactory.decodeStream(final, null, opts)
+            }
+        }
+    }
+
+    private fun rotateIfNeeded(context: Context, uri: Uri, bmp: Bitmap): Bitmap {
+        val input = context.contentResolver.openInputStream(uri) ?: return bmp
+        val exif = ExifInterface(input)
+        input.close()
+
+        val rotation = when (exif.getAttributeInt(ExifInterface.TAG_ORIENTATION, ExifInterface.ORIENTATION_NORMAL)) {
+            ExifInterface.ORIENTATION_ROTATE_90 -> 90f
+            ExifInterface.ORIENTATION_ROTATE_180 -> 180f
+            ExifInterface.ORIENTATION_ROTATE_270 -> 270f
+            else -> return bmp // No rotation needed, return the original bitmap.
         }
 
-        val x = (canvas.width / 2).toFloat()
-        val y = (canvas.height - 30).toFloat()
-        canvas.drawText(text, x, y, textPaint)
+        val matrix = Matrix().apply { postRotate(rotation) }
+        val rotated = Bitmap.createBitmap(bmp, 0, 0, bmp.width, bmp.height, matrix, true)
+
+        // If a new bitmap was created, recycle the old one.
+        bmp.recycle()
+        return rotated
     }
 
-    private fun rotateBitmapIfRequired(context: Context, uri: Uri, bitmap: Bitmap): Bitmap {
-        val inputStream = context.contentResolver.openInputStream(uri) ?: return bitmap
-        val exif = ExifInterface(inputStream)
-        val orientation = exif.getAttributeInt(ExifInterface.TAG_ORIENTATION, ExifInterface.ORIENTATION_NORMAL)
-        inputStream.close() // Close the stream after reading EXIF data
-
-        val matrix = Matrix()
-        when (orientation) {
-            ExifInterface.ORIENTATION_ROTATE_90 -> matrix.postRotate(90f)
-            ExifInterface.ORIENTATION_ROTATE_180 -> matrix.postRotate(180f)
-            ExifInterface.ORIENTATION_ROTATE_270 -> matrix.postRotate(270f)
-            else -> return bitmap
-        }
-        return Bitmap.createBitmap(bitmap, 0, 0, bitmap.width, bitmap.height, matrix, true)
-    }
-
-    private fun drawBitmapOnCanvas(canvas: Canvas, bitmap: Bitmap, scaleMode: ScaleMode) {
+    private fun drawBitmapOnCanvas(canvas: Canvas, bmp: Bitmap, mode: ScaleMode) {
         val cw = canvas.width
         val ch = canvas.height
-        val bw = bitmap.width
-        val bh = bitmap.height
+        val bw = bmp.width
+        val bh = bmp.height
 
-        val destRect = if (scaleMode == ScaleMode.FIT) {
+        val dest = if (mode == ScaleMode.FIT) {
             val aspect = bw.toFloat() / bh
             val scaledW: Int
             val scaledH: Int
+
             if (cw / aspect <= ch) {
                 scaledW = cw
-                scaledH = (scaledW / aspect).toInt()
+                scaledH = (cw / aspect).toInt()
             } else {
                 scaledH = ch
-                scaledW = (scaledH * aspect).toInt()
+                scaledW = (ch * aspect).toInt()
             }
+
             val left = (cw - scaledW) / 2
             val top = (ch - scaledH) / 2
             Rect(left, top, left + scaledW, top + scaledH)
         } else {
             Rect(0, 0, cw, ch)
         }
-        canvas.drawBitmap(bitmap, null, destRect, null)
+
+        canvas.drawBitmap(bmp, null, dest, null)
     }
 
-    private fun savePdfToFile(context: Context, document: PdfDocument, fileName: String): Uri {
+    private fun drawWatermark(context: Context, canvas: Canvas) {
+        val text = context.getString(R.string.pdf_watermark)
+        canvas.drawText(text, canvas.width - 20f, canvas.height - 20f, watermarkPaint)
+    }
+
+    private fun drawPageNumber(canvas: Canvas, page: Int, total: Int) {
+        canvas.drawText(
+            "Page $page of $total",
+            (canvas.width / 2).toFloat(),
+            (canvas.height - 30).toFloat(),
+            pageNumberPaint
+        )
+    }
+
+    private fun savePdf(context: Context, doc: PdfDocument, name: String): Uri {
+        return if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q) {
+            savePdfAndroidQPlus(context, doc, name)
+        } else {
+            savePdfLegacy(context, doc, name)
+        }
+    }
+
+    private fun savePdfAndroidQPlus(context: Context, doc: PdfDocument, name: String): Uri {
         val resolver = context.contentResolver
         val values = ContentValues().apply {
-            put(MediaStore.MediaColumns.DISPLAY_NAME, "$fileName.pdf")
+            put(MediaStore.MediaColumns.DISPLAY_NAME, "$name.pdf")
             put(MediaStore.MediaColumns.MIME_TYPE, "application/pdf")
             put(MediaStore.MediaColumns.RELATIVE_PATH, Environment.DIRECTORY_DOWNLOADS)
         }
 
-        val uri = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q) {
-            resolver.insert(MediaStore.Downloads.EXTERNAL_CONTENT_URI, values)
-                ?: throw IllegalStateException("Failed to create new MediaStore entry.")
-        } else {
-            throw UnsupportedOperationException("Saving PDFs below Android Q is not supported.")
-        }
+        val uri = resolver.insert(
+            MediaStore.Downloads.EXTERNAL_CONTENT_URI,
+            values
+        ) ?: error("Cannot create MediaStore entry for PDF")
 
-        resolver.openOutputStream(uri)?.use { output ->
-            document.writeTo(output)
-        } ?: throw IllegalStateException("Failed to get output stream.")
+        resolver.openOutputStream(uri)?.use { outputStream ->
+            doc.writeTo(outputStream)
+        } ?: error("Could not open output stream for URI: $uri")
 
         return uri
     }
 
-    private fun decodeSampledBitmapFromUri(
-        context: Context,
-        uri: Uri,
-        reqWidth: Int,
-        reqHeight: Int
-    ): Bitmap? {
-        return context.contentResolver.openInputStream(uri)?.use { input ->
-            val options = BitmapFactory.Options().apply { inJustDecodeBounds = true }
-            BitmapFactory.decodeStream(input, null, options)
+    private fun savePdfLegacy(context: Context, doc: PdfDocument, name: String): Uri {
+        val dir = Environment.getExternalStoragePublicDirectory(Environment.DIRECTORY_DOWNLOADS)
+        if (!dir.exists()) dir.mkdirs()
 
-            options.inSampleSize = calculateInSampleSize(options, reqWidth, reqHeight)
-            options.inJustDecodeBounds = false
+        val file = File(dir, "$name.pdf")
 
-            context.contentResolver.openInputStream(uri)?.use { finalInput ->
-                BitmapFactory.decodeStream(finalInput, null, options)
-            }
+        FileOutputStream(file).use { output ->
+            doc.writeTo(output)
         }
+
+        return Uri.fromFile(file)
     }
 
-    private fun calculateInSampleSize(options: BitmapFactory.Options, reqWidth: Int, reqHeight: Int): Int {
-        val (height, width) = options.run { outHeight to outWidth }
+    private fun calculateInSampleSize(opts: BitmapFactory.Options, reqW: Int, reqH: Int): Int {
+        val (h, w) = opts.outHeight to opts.outWidth
         var inSampleSize = 1
-
-        if (height > reqHeight || width > reqWidth) {
-            val halfHeight = height / 2
-            val halfWidth = width / 2
-            while ((halfHeight / inSampleSize) >= reqHeight && (halfWidth / inSampleSize) >= reqWidth) {
+        if (h > reqH || w > reqW) {
+            val halfH = h / 2
+            val halfW = w / 2
+            while (halfH / inSampleSize >= reqH && halfW / inSampleSize >= reqW) {
                 inSampleSize *= 2
             }
         }
