@@ -57,7 +57,7 @@ class SettingsViewModel(
     }
 
     fun onPrivacyPolicyClicked() {
-        val intent = Intent(Intent.ACTION_VIEW, "https://your-privacy-policy-url.com".toUri()) // TODO: Replace URL
+        val intent = Intent(Intent.ACTION_VIEW, "https://sites.google.com/view/pic2pdf-privacy-policy/home".toUri())
         intent.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
         application.startActivity(intent)
     }

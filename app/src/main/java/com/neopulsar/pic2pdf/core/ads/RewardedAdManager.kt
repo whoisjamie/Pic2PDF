@@ -8,11 +8,9 @@ import com.google.android.gms.ads.FullScreenContentCallback
 import com.google.android.gms.ads.LoadAdError
 import com.google.android.gms.ads.rewarded.RewardedAd
 import com.google.android.gms.ads.rewarded.RewardedAdLoadCallback
+import com.neopulsar.pic2pdf.BuildConfig
 import javax.inject.Inject
 import javax.inject.Singleton
-
-// TODO: Before publishing, replace this with your real Rewarded Ad Unit ID from AdMob.
-private const val REWARDED_AD_UNIT_ID = "ca-app-pub-3940256099942544/5224354917"
 
 @Singleton
 class RewardedAdManager @Inject constructor(
@@ -24,7 +22,7 @@ class RewardedAdManager @Inject constructor(
         if (rewardedAd != null) return
 
         val adRequest = com.google.android.gms.ads.AdRequest.Builder().build()
-        RewardedAd.load(context, REWARDED_AD_UNIT_ID, adRequest, object : RewardedAdLoadCallback() {
+        RewardedAd.load(context, BuildConfig.REWARDED_AD_UNIT_ID, adRequest, object : RewardedAdLoadCallback() {
             override fun onAdLoaded(ad: RewardedAd) {
                 rewardedAd = ad
                 Log.d("RewardedAd", "Ad was loaded.")

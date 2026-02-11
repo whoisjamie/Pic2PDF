@@ -4,11 +4,9 @@ import android.app.Activity
 import android.content.Context
 import android.util.Log
 import com.android.billingclient.api.*
+import com.neopulsar.pic2pdf.BuildConfig
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.asStateFlow
-
-// TODO: Before publishing, replace this with your real One-Time Product ID from the Google Play Console.
-private const val PRO_PRODUCT_ID = "android.test.purchased"
 
 class BillingClientWrapper(
     context: Context
@@ -70,7 +68,7 @@ class BillingClientWrapper(
     private fun queryProductDetails() {
         val productList = listOf(
             QueryProductDetailsParams.Product.newBuilder()
-                .setProductId(PRO_PRODUCT_ID)
+                .setProductId(BuildConfig.PRO_PRODUCT_ID)
                 .setProductType(BillingClient.ProductType.INAPP)
                 .build()
         )
@@ -86,7 +84,7 @@ class BillingClientWrapper(
                     _proProductDetails.value = detailsList[0]
                     Log.d("BillingClient", "Product details queried: ${detailsList[0].title}")
                 } else {
-                    Log.e("BillingClient", "No product details found for ID: $PRO_PRODUCT_ID")
+                    Log.e("BillingClient", "No product details found for ID: ${BuildConfig.PRO_PRODUCT_ID}")
                 }
             } else {
                 Log.e("BillingClient", "Failed to query product details: ${billingResult.debugMessage}")

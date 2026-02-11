@@ -7,6 +7,7 @@ import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
+import androidx.core.splashscreen.SplashScreen.Companion.installSplashScreen
 import com.neopulsar.pic2pdf.ui.navigation.AppNavigation
 import com.neopulsar.pic2pdf.ui.theme.Pic2PDFTheme
 import org.koin.androidx.viewmodel.ext.android.viewModel
@@ -15,6 +16,7 @@ class MainActivity : ComponentActivity() {
     private val viewModel: MainViewModel by viewModel()
 
     override fun onCreate(savedInstanceState: Bundle?) {
+        installSplashScreen()
         super.onCreate(savedInstanceState)
         Log.d("MainActivity", "onCreate")
         enableEdgeToEdge()

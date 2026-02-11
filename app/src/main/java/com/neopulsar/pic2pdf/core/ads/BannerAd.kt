@@ -7,9 +7,7 @@ import androidx.compose.ui.viewinterop.AndroidView
 import com.google.android.gms.ads.AdRequest
 import com.google.android.gms.ads.AdSize
 import com.google.android.gms.ads.AdView
-
-// TODO: Before publishing, replace this with your real Banner Ad Unit ID from AdMob.
-private const val BANNER_AD_UNIT_ID = "ca-app-pub-3940256099942544/6300978111"
+import com.neopulsar.pic2pdf.BuildConfig
 
 /**
  * A reusable Composable for displaying a standard banner ad.
@@ -28,7 +26,7 @@ fun BannerAd(
             factory = { context ->
                 AdView(context).apply {
                     setAdSize(AdSize.BANNER)
-                    adUnitId = BANNER_AD_UNIT_ID
+                    adUnitId = BuildConfig.BANNER_AD_UNIT_ID
                     loadAd(AdRequest.Builder().build())
                 }
             }

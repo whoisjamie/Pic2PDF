@@ -19,3 +19,29 @@
 # If you keep the line number information, uncomment this to
 # hide the original source file name.
 #-renamesourcefileattribute SourceFile
+
+# Keep Room Database entities and DAOs
+-keep class androidx.room.RoomDatabase
+-keep class * extends androidx.room.RoomDatabase
+-keep class * extends androidx.room.RoomDatabase$Builder
+-keep interface * extends androidx.room.RoomDatabase
+-keep class * implements androidx.room.RoomDatabase
+
+# Keep Koin
+-keep class org.koin.** { *; }
+-keep interface org.koin.** { *; }
+
+# Keep Coil
+-keep class coil.** { *; }
+
+# Keep WorkManager
+-keep class androidx.work.** { *; }
+
+# Keep AndroidX Startup
+-keep class androidx.startup.** { *; }
+
+# Keep Google Mobile Ads
+-keep class com.google.android.gms.ads.** { *; }
+
+# Keep Billing
+-keep class com.android.billingclient.** { *; }
