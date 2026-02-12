@@ -1,6 +1,5 @@
 package com.neopulsar.pic2pdf.features.home
 
-import android.content.Intent
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
@@ -28,12 +27,12 @@ import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
-import androidx.core.net.toUri
 import androidx.navigation.NavController
 import coil.compose.rememberAsyncImagePainter
 import com.neopulsar.pic2pdf.R
 import com.neopulsar.pic2pdf.core.ads.BannerAd
 import com.neopulsar.pic2pdf.core.data.repository.DEFAULT_DAILY_CREDITS
+import com.neopulsar.pic2pdf.core.utils.PdfActions
 import com.neopulsar.pic2pdf.ui.navigation.Screen
 import org.koin.androidx.compose.koinViewModel
 
@@ -71,22 +70,7 @@ fun HomeScreen(navController: NavController, viewModel: HomeViewModel = koinView
                                 RecentFilesSection(
                                         recentPdfs = state.recentPdfs,
                                         onPdfClicked = { pdfItem ->
-                                                val openIntent =
-                                                        Intent(Intent.ACTION_VIEW).apply {
-                                                                setDataAndType(
-                                                                        pdfItem.uriString.toUri(),
-                                                                        "application/pdf"
-                                                                )
-                                                                addFlags(
-                                                                        Intent.FLAG_GRANT_READ_URI_PERMISSION
-                                                                )
-                                                        }
-                                                context.startActivity(
-                                                        Intent.createChooser(
-                                                                openIntent,
-                                                                "Open PDF with..."
-                                                        )
-                                                )
+                                                PdfActions.openPdf(context, pdfItem.uriString)
                                         }
                                 )
                         }

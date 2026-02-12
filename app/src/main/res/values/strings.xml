@@ -59,5 +59,10 @@
     <string name="status_processing_format">Processing image %1$d of %2$d</string>
     <string name="status_wait_msg">This may take a moment...</string>
     <string name="btn_view_pdf">View PDF</string>
+    <string name="open_pdf_chooser_title">Open PDF with...</string>
+    <string name="cd_next">Next Step</string>
+    <string name="cd_clear_all">Clear all images</string>
+    <string name="cd_remove_image">Remove image</string>
+    <string name="cd_expand_menu">Expand options</string>
 
 </resources>
