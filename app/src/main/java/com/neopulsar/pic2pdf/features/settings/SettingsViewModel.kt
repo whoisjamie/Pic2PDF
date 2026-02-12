@@ -18,24 +18,24 @@ import kotlinx.coroutines.launch
 
 // New state for showing the confirmation dialog
 data class SettingsState(
-    val showClearDataDialog: Boolean = false,
+        val showClearDataDialog: Boolean = false,
 )
 
 class SettingsViewModel(
-    private val preferencesRepository: UserPreferencesRepository,
-    private val pdfRepository: PdfRepository,
-    private val application: Application,
+        private val preferencesRepository: UserPreferencesRepository,
+        private val pdfRepository: PdfRepository,
+        private val application: Application,
 ) : ViewModel() {
 
     private val _state = MutableStateFlow(SettingsState())
     val state = _state.asStateFlow()
 
-    val currentTheme: StateFlow<Theme> = preferencesRepository.userTheme
-        .stateIn(
-            scope = viewModelScope,
-            started = SharingStarted.WhileSubscribed(5000),
-            initialValue = Theme.SYSTEM
-        )
+    val currentTheme: StateFlow<Theme> =
+            preferencesRepository.userTheme.stateIn(
+                    scope = viewModelScope,
+                    started = SharingStarted.WhileSubscribed(5000),
+                    initialValue = Theme.SYSTEM
+            )
 
     fun onThemeChanged(theme: Theme) {
         viewModelScope.launch { preferencesRepository.setTheme(theme) }
@@ -57,21 +57,28 @@ class SettingsViewModel(
     }
 
     fun onPrivacyPolicyClicked() {
-        val intent = Intent(Intent.ACTION_VIEW, "https://sites.google.com/view/pic2pdf-privacy-policy/home".toUri())
+        val intent =
+                Intent(
+                        Intent.ACTION_VIEW,
+                        "https://doc-hosting.flycricket.io/pic2pdf-privacy-policy/85abf473-c168-4716-be14-d5db52de9388/privacy".toUri()
+                )
         intent.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
         application.startActivity(intent)
     }
 
     fun onRateUsClicked() {
-        val intent = Intent(Intent.ACTION_VIEW,
-            "market://details?id=${application.packageName}".toUri())
+        val intent =
+                Intent(Intent.ACTION_VIEW, "market://details?id=${application.packageName}".toUri())
         intent.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
         try {
             application.startActivity(intent)
         } catch (_: Exception) {
             // Fallback to web browser if Play Store is not installed
-            val webIntent = Intent(Intent.ACTION_VIEW,
-                "https://play.google.com/store/apps/details?id=${application.packageName}".toUri())
+            val webIntent =
+                    Intent(
+                            Intent.ACTION_VIEW,
+                            "https://play.google.com/store/apps/details?id=${application.packageName}".toUri()
+                    )
             webIntent.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
             application.startActivity(webIntent)
         }
