@@ -18,19 +18,20 @@ import com.neopulsar.pic2pdf.core.pdf.PdfCreator
 import kotlinx.coroutines.flow.first
 
 class PdfGenerationWorker(
-    context: Context,
-    workerParams: WorkerParameters,
-    private val pdfCreator: PdfCreator,
-    private val pdfRepository: PdfRepository,
-    private val billingClientWrapper: BillingClientWrapper,
-    private val creditRepository: CreditRepository,
-    private val thumbnailGenerator: ThumbnailGenerator
+        context: Context,
+        workerParams: WorkerParameters,
+        private val pdfCreator: PdfCreator,
+        private val pdfRepository: PdfRepository,
+        private val billingClientWrapper: BillingClientWrapper,
+        private val creditRepository: CreditRepository,
+        private val thumbnailGenerator: ThumbnailGenerator
 ) : CoroutineWorker(context, workerParams) {
 
     companion object {
         const val KEY_IMAGE_URIS = "image_uris"
         const val KEY_PAGE_SIZE = "page_size"
         const val KEY_SCALE_MODE = "scale_mode"
+        const val KEY_MARGIN = "margin"
         const val KEY_OUTPUT_FILENAME = "output_filename"
         const val KEY_SHOW_PAGE_NUMBERS = "show_page_numbers"
         const val KEY_APPLY_WATERMARK = "apply_watermark"
@@ -57,79 +58,99 @@ class PdfGenerationWorker(
         }
 
         return runCatching {
-            val imageUris = inputData.getStringArray(KEY_IMAGE_URIS)?.map { it.toUri() }
-                ?: error("Missing image URIs")
+                    val imageUris =
+                            inputData.getStringArray(KEY_IMAGE_URIS)?.map { it.toUri() }
+                                    ?: error("Missing image URIs")
 
-            // --- Store page count from imageUris size ---
-            pageCount = imageUris.size
+                    // --- Store page count from imageUris size ---
+                    pageCount = imageUris.size
 
-            val pageSize = inputData.getString(KEY_PAGE_SIZE)?.let(PageSize::valueOf)
-                ?: error("Missing page size")
-            val scaleMode = inputData.getString(KEY_SCALE_MODE)?.let(ScaleMode::valueOf)
-                ?: error("Missing scale mode")
-            outputFileName = inputData.getString(KEY_OUTPUT_FILENAME)
-                ?: error("Missing output filename")
-            val showPageNumbers = inputData.getBoolean(KEY_SHOW_PAGE_NUMBERS, true)
-            val applyWatermark = inputData.getBoolean(KEY_APPLY_WATERMARK, true)
-            val orientation = inputData.getString(KEY_ORIENTATION)?.let(PageOrientation::valueOf)
-                ?: PageOrientation.PORTRAIT
-            val imageQuality = inputData.getInt(KEY_IMAGE_QUALITY, 80)
+                    val pageSize =
+                            inputData.getString(KEY_PAGE_SIZE)?.let(PageSize::valueOf)
+                                    ?: error("Missing page size")
+                    val scaleMode =
+                            inputData.getString(KEY_SCALE_MODE)?.let(ScaleMode::valueOf)
+                                    ?: error("Missing scale mode")
+                    val margin =
+                            inputData
+                                    .getString(KEY_MARGIN)
+                                    ?.let(com.neopulsar.pic2pdf.core.model.PdfMargin::valueOf)
+                                    ?: com.neopulsar.pic2pdf.core.model.PdfMargin.NONE
+                    outputFileName =
+                            inputData.getString(KEY_OUTPUT_FILENAME)
+                                    ?: error("Missing output filename")
+                    val showPageNumbers = inputData.getBoolean(KEY_SHOW_PAGE_NUMBERS, true)
+                    val applyWatermark = inputData.getBoolean(KEY_APPLY_WATERMARK, true)
+                    val orientation =
+                            inputData.getString(KEY_ORIENTATION)?.let(PageOrientation::valueOf)
+                                    ?: PageOrientation.PORTRAIT
+                    val imageQuality = inputData.getInt(KEY_IMAGE_QUALITY, 80)
 
-            pdfCreator.createPdf(
-                context = applicationContext,
-                imageUris = imageUris,
-                pageSize = pageSize,
-                orientation = orientation,
-                scaleMode = scaleMode,
-                imageQuality = imageQuality,
-                outputFileName = outputFileName,
-                showPageNumbers = showPageNumbers,
-                applyWatermark = applyWatermark,
-                onProgress = { current, total ->
-                    val progressData = workDataOf(
-                        KEY_PROGRESS_CURRENT to current,
-                        KEY_PROGRESS_TOTAL to total
-                    )
-                    setProgressAsync(progressData)
+                    pdfCreator
+                            .createPdf(
+                                    context = applicationContext,
+                                    imageUris = imageUris,
+                                    pageSize = pageSize,
+                                    orientation = orientation,
+                                    scaleMode = scaleMode,
+                                    margin = margin,
+                                    imageQuality = imageQuality,
+                                    outputFileName = outputFileName,
+                                    showPageNumbers = showPageNumbers,
+                                    applyWatermark = applyWatermark,
+                                    onProgress = { current, total ->
+                                        val progressData =
+                                                workDataOf(
+                                                        KEY_PROGRESS_CURRENT to current,
+                                                        KEY_PROGRESS_TOTAL to total
+                                                )
+                                        setProgressAsync(progressData)
+                                    }
+                            )
+                            .getOrThrow()
                 }
-            ).getOrThrow()
-        }.fold(
-            onSuccess = { createdUri ->
-                if (!isProUser) {
-                    creditRepository.useCredit()
-                }
-                // --- Pass pageCount when saving to the database ---
-                val newPdfId = savePdfRecordToDatabase(outputFileName, createdUri, pageCount)
-                if (newPdfId != -1L) {
-                    Result.success(workDataOf(KEY_RESULT_PDF_ID to newPdfId))
-                } else {
-                    Result.failure()
-                }
-            },
-            onFailure = {
-                it.printStackTrace()
-                Result.failure()
-            }
-        )
+                .fold(
+                        onSuccess = { createdUri ->
+                            if (!isProUser) {
+                                creditRepository.useCredit()
+                            }
+                            // --- Pass pageCount when saving to the database ---
+                            val newPdfId =
+                                    savePdfRecordToDatabase(outputFileName, createdUri, pageCount)
+                            if (newPdfId != -1L) {
+                                Result.success(workDataOf(KEY_RESULT_PDF_ID to newPdfId))
+                            } else {
+                                Result.failure()
+                            }
+                        },
+                        onFailure = {
+                            it.printStackTrace()
+                            Result.failure()
+                        }
+                )
     }
 
     private suspend fun savePdfRecordToDatabase(fileName: String, uri: Uri, pageCount: Int): Long {
         return runCatching {
-            val thumbnailPath = thumbnailGenerator.createThumbnail(applicationContext, uri)
-            val fileSize = applicationContext.contentResolver
-                .openFileDescriptor(uri, "r")
-                ?.use { it.statSize } ?: 0L
+                    val thumbnailPath = thumbnailGenerator.createThumbnail(applicationContext, uri)
+                    val fileSize =
+                            applicationContext.contentResolver.openFileDescriptor(uri, "r")?.use {
+                                it.statSize
+                            }
+                                    ?: 0L
 
-            val entity = GeneratedPdfEntity(
-                fileName = "$fileName.pdf",
-                fileUri = uri.toString(),
-                thumbnailPath = thumbnailPath,
-                creationTimestamp = System.currentTimeMillis(),
-                fileSizeInBytes = fileSize,
-                pageCount = pageCount
-            )
-            pdfRepository.insertPdf(entity)
-        }.onFailure { it.printStackTrace() }
-            .getOrDefault(-1L)
+                    val entity =
+                            GeneratedPdfEntity(
+                                    fileName = "$fileName.pdf",
+                                    fileUri = uri.toString(),
+                                    thumbnailPath = thumbnailPath,
+                                    creationTimestamp = System.currentTimeMillis(),
+                                    fileSizeInBytes = fileSize,
+                                    pageCount = pageCount
+                            )
+                    pdfRepository.insertPdf(entity)
+                }
+                .onFailure { it.printStackTrace() }
+                .getOrDefault(-1L)
     }
 }

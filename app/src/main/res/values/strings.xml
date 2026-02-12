@@ -45,6 +45,8 @@
     <string name="label_remove_watermark">Remove watermark</string>
     <string name="msg_pro_feature_only">Pro feature only</string>
     <string name="label_available_in_pro">Available in Pro version</string>
+    <string name="label_scale_mode">Scale Mode</string>
+    <string name="label_margins">Margins</string>
 
     <!-- Dialogs -->
     <string name="dialog_title_out_of_credits">Out of Credits</string>

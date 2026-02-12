@@ -11,6 +11,8 @@ sealed class PdfConfigEvent {
     data class OnImageQualityChanged(val quality: Float) : PdfConfigEvent()
     data class OnShowPageNumbersChanged(val show: Boolean) : PdfConfigEvent()
     data class OnRemoveWatermarkChanged(val remove: Boolean) : PdfConfigEvent()
+    data class OnMarginChanged(val margin: com.neopulsar.pic2pdf.core.model.PdfMargin) :
+            PdfConfigEvent()
     data object OnGeneratePdfClicked : PdfConfigEvent()
     data class PdfGenerationStarted(val workId: String) : PdfConfigEvent()
     data object ShowOutOfCreditsDialog : PdfConfigEvent()

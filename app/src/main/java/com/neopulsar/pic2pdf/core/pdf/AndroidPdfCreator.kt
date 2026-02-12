@@ -14,121 +14,177 @@ import androidx.exifinterface.media.ExifInterface
 import com.neopulsar.pic2pdf.R
 import com.neopulsar.pic2pdf.core.model.PageOrientation
 import com.neopulsar.pic2pdf.core.model.PageSize
+import com.neopulsar.pic2pdf.core.model.PdfMargin
 import com.neopulsar.pic2pdf.core.model.ScaleMode
-import kotlinx.coroutines.Dispatchers
-import kotlinx.coroutines.isActive
-import kotlinx.coroutines.withContext
 import java.io.ByteArrayOutputStream
 import java.io.File
 import java.io.FileOutputStream
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.isActive
+import kotlinx.coroutines.withContext
 
 class AndroidPdfCreator : PdfCreator {
 
     // Optimized: Re-usable paint objects to avoid recreation on every page
-    private val watermarkPaint = TextPaint().apply {
-        color = Color.BLACK
-        alpha = 60
-        textSize = 20f
-        typeface = Typeface.create(Typeface.SANS_SERIF, Typeface.ITALIC)
-        textAlign = Paint.Align.RIGHT
-    }
+    private val watermarkPaint =
+            TextPaint().apply {
+                color = Color.LTGRAY // Lighter color for watermark
+                alpha = 80
+                textSize = 40f
+                typeface = Typeface.create(Typeface.SANS_SERIF, Typeface.BOLD_ITALIC)
+                textAlign = Paint.Align.CENTER
+            }
 
-    private val pageNumberPaint = TextPaint().apply {
-        color = Color.BLACK
-        textSize = 24f
-        typeface = Typeface.DEFAULT
-        textAlign = Paint.Align.CENTER
-    }
+    private val pageNumberPaint =
+            TextPaint().apply {
+                color = Color.BLACK
+                textSize = 24f
+                typeface = Typeface.DEFAULT
+                textAlign = Paint.Align.CENTER
+            }
 
     override suspend fun createPdf(
-        context: Context,
-        imageUris: List<Uri>,
-        pageSize: PageSize,
-        orientation: PageOrientation,
-        scaleMode: ScaleMode,
-        imageQuality: Int,
-        outputFileName: String,
-        showPageNumbers: Boolean,
-        applyWatermark: Boolean,
-        onProgress: (current: Int, total: Int) -> Unit
-    ): Result<Uri> = withContext(Dispatchers.IO) {
-        // Robust: Catch any exception during the complex PDF creation process.
-        runCatching {
-            Log.d("AndroidPdfCreator", "Starting PDF creation")
+            context: Context,
+            imageUris: List<Uri>,
+            pageSize: PageSize,
+            orientation: PageOrientation,
+            scaleMode: ScaleMode,
+            margin: PdfMargin,
+            imageQuality: Int,
+            outputFileName: String,
+            showPageNumbers: Boolean,
+            applyWatermark: Boolean,
+            onProgress: (current: Int, total: Int) -> Unit
+    ): Result<Uri> =
+            withContext(Dispatchers.IO) {
+                // Robust: Catch any exception during the complex PDF creation process.
+                runCatching {
+                    Log.d(
+                            "AndroidPdfCreator",
+                            "Starting PDF creation with margin: $margin, scale: $scaleMode"
+                    )
 
-            val totalPages = imageUris.size
-            val (pageW, pageH) = resolvePdfPageSize(pageSize, orientation)
+                    val totalPages = imageUris.size
+                    val (pageW, pageH) = resolvePdfPageSize(pageSize, orientation)
 
-            val pdfDocument = PdfDocument()
+                    val pdfDocument = PdfDocument()
 
-            try {
-                imageUris.forEachIndexed { index, uri ->
+                    try {
+                        imageUris.forEachIndexed { index, uri ->
 
-                    // Support for cancellation from the worker
-                    if (!isActive) return@forEachIndexed
+                            // Support for cancellation from the worker
+                            if (!isActive) return@forEachIndexed
 
-                    // Step 1: Decode a sampled (not full-res) bitmap to start with.
-                    val sourceBitmap = decodeSampledBitmap(context, uri, pageW, pageH)
-                        ?: return@forEachIndexed // Skip if bitmap can't be decoded
+                            // Step 1: Decode a sampled (not full-res) bitmap to start with.
+                            var sourceBitmap =
+                                    decodeSampledBitmap(context, uri, pageW, pageH)
+                                            ?: return@forEachIndexed // Skip if bitmap can't be
+                            // decoded
 
-                    // Step 2 (FIX): Apply user-defined image quality by re-compressing.
-                    val stream = ByteArrayOutputStream()
-                    sourceBitmap.compress(Bitmap.CompressFormat.JPEG, imageQuality, stream)
-                    val compressedByteArray = stream.toByteArray()
-                    sourceBitmap.recycle() // Recycle the initial large bitmap immediately.
+                            // Step 2 (Quality Optimization): Only re-compress if quality < 100.
+                            // If quality is 100, we skip the compression step to preserve original
+                            // sharpness,
+                            // unless the bitmap is huge and we want to ensure it fits memory/PDF
+                            // safely.
+                            // For consistency, we'll skipped re-compression logic if quality is 100
+                            // to avoid artifacts.
+                            if (imageQuality < 100) {
+                                val stream = ByteArrayOutputStream()
+                                sourceBitmap.compress(
+                                        Bitmap.CompressFormat.JPEG,
+                                        imageQuality,
+                                        stream
+                                )
+                                val compressedByteArray = stream.toByteArray()
+                                sourceBitmap
+                                        .recycle() // Recycle the initial large bitmap immediately.
+                                sourceBitmap =
+                                        BitmapFactory.decodeByteArray(
+                                                compressedByteArray,
+                                                0,
+                                                compressedByteArray.size
+                                        )
+                            }
 
-                    // Step 3: Decode the compressed byte array into the final bitmap to be processed.
-                    val bitmapToProcess = BitmapFactory.decodeByteArray(compressedByteArray, 0, compressedByteArray.size)
+                            // Step 4: Rotate if needed.
+                            val finalBitmap = rotateIfNeeded(context, uri, sourceBitmap)
 
-                    // Step 4: Rotate if needed. This handles recycling of bitmapToProcess correctly.
-                    val finalBitmap = rotateIfNeeded(context, uri, bitmapToProcess)
+                            // Step 5: Draw onto the PDF page.
+                            val pageInfo =
+                                    PdfDocument.PageInfo.Builder(pageW, pageH, index + 1).create()
+                            val page = pdfDocument.startPage(pageInfo)
 
-                    // Step 5: Draw onto the PDF page.
-                    val pageInfo = PdfDocument.PageInfo.Builder(pageW, pageH, index + 1).create()
-                    val page = pdfDocument.startPage(pageInfo)
+                            val marginPx = resolveMargin(margin, pageW, pageH)
+                            val drawRect =
+                                    Rect(marginPx, marginPx, pageW - marginPx, pageH - marginPx)
 
-                    drawBitmapOnCanvas(page.canvas, finalBitmap, scaleMode)
-                    if (showPageNumbers) drawPageNumber(page.canvas, index + 1, totalPages)
-                    if (applyWatermark) drawWatermark(context, page.canvas)
+                            drawBitmapOnCanvas(page.canvas, finalBitmap, scaleMode, drawRect)
 
-                    pdfDocument.finishPage(page)
+                            if (showPageNumbers) {
+                                // Draw page number below the bottom margin if possible, or overlay
+                                // at bottom
+                                val pageNumY =
+                                        if (margin == PdfMargin.NONE) pageH - 30f
+                                        else pageH - (marginPx / 2f)
+                                drawPageNumber(page.canvas, index + 1, totalPages, pageW, pageNumY)
+                            }
 
-                    // Step 6: Clean up the final bitmap for this page.
-                    finalBitmap.recycle()
+                            if (applyWatermark) {
+                                // Draw watermark in center or bottom corner
+                                drawWatermark(context, page.canvas, pageW, pageH)
+                            }
 
-                    onProgress(index + 1, totalPages)
+                            pdfDocument.finishPage(page)
+
+                            // Step 6: Clean up the final bitmap for this page.
+                            finalBitmap.recycle()
+
+                            onProgress(index + 1, totalPages)
+                        }
+
+                        savePdf(context, pdfDocument, outputFileName)
+                    } finally {
+                        // Robust: Ensure the document is always closed, even if errors occur.
+                        pdfDocument.close()
+                    }
                 }
-
-                savePdf(context, pdfDocument, outputFileName)
-            } finally {
-                // Robust: Ensure the document is always closed, even if errors occur.
-                pdfDocument.close()
             }
-        }
-    }
 
     private fun resolvePdfPageSize(size: PageSize, orientation: PageOrientation): Pair<Int, Int> {
-        val dims = when (size) {
-            PageSize.A4 -> 794 to 1123    // Standard A4 dimensions in points (at 72 dpi)
-            PageSize.LETTER -> 792 to 1008  // Standard Letter dimensions
-        }
+        val dims =
+                when (size) {
+                    PageSize.A4 -> 595 to 842 // Standard A4 dimensions in points (at 72 dpi)
+                    PageSize.LETTER -> 612 to 792 // Standard Letter dimensions
+                }
+        // Note: scaling up definition to improve quality for modern screens, typically
+        // devs use higher resolution for "virtual" canvas.
+        // Let's use 2x standard point size for better raster quality.
+        val scaleFactor = 2
+        val scaledDims = dims.first * scaleFactor to dims.second * scaleFactor
 
-        return if (orientation == PageOrientation.PORTRAIT) dims else dims.second to dims.first
+        return if (orientation == PageOrientation.PORTRAIT) scaledDims
+        else scaledDims.second to scaledDims.first
     }
 
-    private fun decodeSampledBitmap(
-        context: Context,
-        uri: Uri,
-        reqW: Int,
-        reqH: Int
-    ): Bitmap? {
+    private fun resolveMargin(margin: PdfMargin, pageW: Int, pageH: Int): Int {
+        // Defined as percentage of the smaller dimension to be responsive
+        val minDim = minOf(pageW, pageH)
+        return when (margin) {
+            PdfMargin.NONE -> 0
+            PdfMargin.SMALL -> (minDim * 0.05f).toInt() // 5%
+            PdfMargin.STANDARD -> (minDim * 0.10f).toInt() // 10%
+        }
+    }
+
+    private fun decodeSampledBitmap(context: Context, uri: Uri, reqW: Int, reqH: Int): Bitmap? {
         return context.contentResolver.openInputStream(uri)?.use { input ->
             val opts = BitmapFactory.Options().apply { inJustDecodeBounds = true }
             BitmapFactory.decodeStream(input, null, opts)
 
             opts.inJustDecodeBounds = false
             opts.inSampleSize = calculateInSampleSize(opts, reqW, reqH)
-            // Memory Optimization: Use RGB_565 as it uses half the memory of ARGB_8888 and we don't need alpha.
+            // Memory Optimization: Use RGB_565 as it uses half the memory of ARGB_8888 and we don't
+            // need alpha.
             opts.inPreferredConfig = Bitmap.Config.RGB_565
 
             context.contentResolver.openInputStream(uri)?.use { final ->
@@ -142,62 +198,105 @@ class AndroidPdfCreator : PdfCreator {
         val exif = ExifInterface(input)
         input.close()
 
-        val rotation = when (exif.getAttributeInt(ExifInterface.TAG_ORIENTATION, ExifInterface.ORIENTATION_NORMAL)) {
-            ExifInterface.ORIENTATION_ROTATE_90 -> 90f
-            ExifInterface.ORIENTATION_ROTATE_180 -> 180f
-            ExifInterface.ORIENTATION_ROTATE_270 -> 270f
-            else -> return bmp // No rotation needed, return the original bitmap.
-        }
+        val rotation =
+                when (exif.getAttributeInt(
+                                ExifInterface.TAG_ORIENTATION,
+                                ExifInterface.ORIENTATION_NORMAL
+                        )
+                ) {
+                    ExifInterface.ORIENTATION_ROTATE_90 -> 90f
+                    ExifInterface.ORIENTATION_ROTATE_180 -> 180f
+                    ExifInterface.ORIENTATION_ROTATE_270 -> 270f
+                    else -> return bmp // No rotation needed, return the original bitmap.
+                }
 
         val matrix = Matrix().apply { postRotate(rotation) }
         val rotated = Bitmap.createBitmap(bmp, 0, 0, bmp.width, bmp.height, matrix, true)
 
         // If a new bitmap was created, recycle the old one.
-        bmp.recycle()
+        if (rotated != bmp) {
+            bmp.recycle()
+        }
         return rotated
     }
 
-    private fun drawBitmapOnCanvas(canvas: Canvas, bmp: Bitmap, mode: ScaleMode) {
-        val cw = canvas.width
-        val ch = canvas.height
+    private fun drawBitmapOnCanvas(canvas: Canvas, bmp: Bitmap, mode: ScaleMode, drawBounds: Rect) {
         val bw = bmp.width
         val bh = bmp.height
+        val rw = drawBounds.width()
+        val rh = drawBounds.height()
 
-        val dest = if (mode == ScaleMode.FIT) {
-            val aspect = bw.toFloat() / bh
-            val scaledW: Int
-            val scaledH: Int
+        val destRect: Rect =
+                when (mode) {
+                    ScaleMode.STRETCH -> {
+                        // Fill the bounds completely (potentially distorting)
+                        drawBounds
+                    }
+                    ScaleMode.FIT -> {
+                        // Fit whole image inside bounds, maintaining aspect ratio (letterboxing)
+                        val aspectBmp = bw.toFloat() / bh
+                        val aspectBounds = rw.toFloat() / rh
 
-            if (cw / aspect <= ch) {
-                scaledW = cw
-                scaledH = (cw / aspect).toInt()
-            } else {
-                scaledH = ch
-                scaledW = (ch * aspect).toInt()
-            }
+                        val (w, h) =
+                                if (aspectBmp > aspectBounds) {
+                                    // Bitmap is wider than bounds: fit to width
+                                    rw to (rw / aspectBmp).toInt()
+                                } else {
+                                    // Bitmap is taller than bounds: fit to height
+                                    (rh * aspectBmp).toInt() to rh
+                                }
 
-            val left = (cw - scaledW) / 2
-            val top = (ch - scaledH) / 2
-            Rect(left, top, left + scaledW, top + scaledH)
-        } else {
-            Rect(0, 0, cw, ch)
-        }
+                        val left = drawBounds.left + (rw - w) / 2
+                        val top = drawBounds.top + (rh - h) / 2
+                        Rect(left, top, left + w, top + h)
+                    }
+                    ScaleMode.CROP -> {
+                        // Fill bounds completely, maintaining aspect ratio (cropping excess)
+                        // This is "Center Crop"
+                        val aspectBmp = bw.toFloat() / bh
+                        val aspectBounds = rw.toFloat() / rh
 
-        canvas.drawBitmap(bmp, null, dest, null)
+                        val scale: Float
+                        var dx = 0f
+                        var dy = 0f
+
+                        if (aspectBmp > aspectBounds) {
+                            // Bitmap is wider: scale by height, crop width
+                            scale = rh.toFloat() / bh
+                            dx = (rw - bw * scale) * 0.5f
+                        } else {
+                            // Bitmap is taller: scale by width, crop height
+                            scale = rw.toFloat() / bw
+                            dy = (rh - bh * scale) * 0.5f
+                        }
+
+                        // We use a matrix for crop scaling to avoid complex Rect calculations
+                        val matrix = Matrix()
+                        matrix.setScale(scale, scale)
+                        matrix.postTranslate(dx + drawBounds.left, dy + drawBounds.top)
+
+                        canvas.save()
+                        canvas.clipRect(drawBounds) // Clip to the drawing bounds
+                        canvas.drawBitmap(bmp, matrix, null)
+                        canvas.restore()
+                        return // we drew with matrix, so return
+                    }
+                }
+
+        canvas.drawBitmap(bmp, null, destRect, null)
     }
 
-    private fun drawWatermark(context: Context, canvas: Canvas) {
+    private fun drawWatermark(context: Context, canvas: Canvas, pageW: Int, pageH: Int) {
         val text = context.getString(R.string.pdf_watermark)
-        canvas.drawText(text, canvas.width - 20f, canvas.height - 20f, watermarkPaint)
+        // Center of page, rotated 45 degrees
+        canvas.save()
+        canvas.rotate(-45f, pageW / 2f, pageH / 2f)
+        canvas.drawText(text, pageW / 2f, pageH / 2f, watermarkPaint)
+        canvas.restore()
     }
 
-    private fun drawPageNumber(canvas: Canvas, page: Int, total: Int) {
-        canvas.drawText(
-            "Page $page of $total",
-            (canvas.width / 2).toFloat(),
-            (canvas.height - 30).toFloat(),
-            pageNumberPaint
-        )
+    private fun drawPageNumber(canvas: Canvas, page: Int, total: Int, pageW: Int, yPos: Float) {
+        canvas.drawText("Page $page of $total", (pageW / 2).toFloat(), yPos, pageNumberPaint)
     }
 
     private fun savePdf(context: Context, doc: PdfDocument, name: String): Uri {
@@ -210,20 +309,19 @@ class AndroidPdfCreator : PdfCreator {
 
     private fun savePdfAndroidQPlus(context: Context, doc: PdfDocument, name: String): Uri {
         val resolver = context.contentResolver
-        val values = ContentValues().apply {
-            put(MediaStore.MediaColumns.DISPLAY_NAME, "$name.pdf")
-            put(MediaStore.MediaColumns.MIME_TYPE, "application/pdf")
-            put(MediaStore.MediaColumns.RELATIVE_PATH, Environment.DIRECTORY_DOWNLOADS)
-        }
+        val values =
+                ContentValues().apply {
+                    put(MediaStore.MediaColumns.DISPLAY_NAME, "$name.pdf")
+                    put(MediaStore.MediaColumns.MIME_TYPE, "application/pdf")
+                    put(MediaStore.MediaColumns.RELATIVE_PATH, Environment.DIRECTORY_DOWNLOADS)
+                }
 
-        val uri = resolver.insert(
-            MediaStore.Downloads.EXTERNAL_CONTENT_URI,
-            values
-        ) ?: error("Cannot create MediaStore entry for PDF")
+        val uri =
+                resolver.insert(MediaStore.Downloads.EXTERNAL_CONTENT_URI, values)
+                        ?: error("Cannot create MediaStore entry for PDF")
 
-        resolver.openOutputStream(uri)?.use { outputStream ->
-            doc.writeTo(outputStream)
-        } ?: error("Could not open output stream for URI: $uri")
+        resolver.openOutputStream(uri)?.use { outputStream -> doc.writeTo(outputStream) }
+                ?: error("Could not open output stream for URI: $uri")
 
         return uri
     }
@@ -234,9 +332,7 @@ class AndroidPdfCreator : PdfCreator {
 
         val file = File(dir, "$name.pdf")
 
-        FileOutputStream(file).use { output ->
-            doc.writeTo(output)
-        }
+        FileOutputStream(file).use { output -> doc.writeTo(output) }
 
         return Uri.fromFile(file)
     }

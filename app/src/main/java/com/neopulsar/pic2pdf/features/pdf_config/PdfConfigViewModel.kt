@@ -11,6 +11,7 @@ import com.neopulsar.pic2pdf.core.billing.BillingClientWrapper
 import com.neopulsar.pic2pdf.core.data.CreationRepository
 import com.neopulsar.pic2pdf.core.data.repository.CreditRepository
 import com.neopulsar.pic2pdf.core.worker.PdfGenerationWorker
+import kotlin.math.roundToInt
 import kotlinx.coroutines.flow.MutableSharedFlow
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.asSharedFlow
@@ -18,13 +19,12 @@ import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
-import kotlin.math.roundToInt
 
 class PdfConfigViewModel(
-    private val creationRepository: CreationRepository,
-    billingClientWrapper: BillingClientWrapper,
-    private val creditRepository: CreditRepository,
-    private val application: Application
+        private val creationRepository: CreationRepository,
+        billingClientWrapper: BillingClientWrapper,
+        private val creditRepository: CreditRepository,
+        private val application: Application
 ) : ViewModel() {
 
     private val _state = MutableStateFlow(PdfConfigState())
@@ -41,12 +41,19 @@ class PdfConfigViewModel(
     fun onEvent(event: PdfConfigEvent) {
         Log.d("PdfConfigViewModel", "onEvent: $event")
         when (event) {
-            is PdfConfigEvent.OnPageSizeChanged -> _state.update { it.copy(pageSize = event.pageSize) }
-            is PdfConfigEvent.OnOrientationChanged -> _state.update { it.copy(orientation = event.orientation) }
-            is PdfConfigEvent.OnScaleModeChanged -> _state.update { it.copy(scaleMode = event.scaleMode) }
-            is PdfConfigEvent.OnImageQualityChanged -> _state.update { it.copy(imageQuality = event.quality) }
-            is PdfConfigEvent.OnShowPageNumbersChanged -> _state.update { it.copy(showPageNumbers = event.show) }
-            is PdfConfigEvent.OnRemoveWatermarkChanged -> _state.update { it.copy(removeWatermark = event.remove) }
+            is PdfConfigEvent.OnPageSizeChanged ->
+                    _state.update { it.copy(pageSize = event.pageSize) }
+            is PdfConfigEvent.OnOrientationChanged ->
+                    _state.update { it.copy(orientation = event.orientation) }
+            is PdfConfigEvent.OnScaleModeChanged ->
+                    _state.update { it.copy(scaleMode = event.scaleMode) }
+            is PdfConfigEvent.OnImageQualityChanged ->
+                    _state.update { it.copy(imageQuality = event.quality) }
+            is PdfConfigEvent.OnShowPageNumbersChanged ->
+                    _state.update { it.copy(showPageNumbers = event.show) }
+            is PdfConfigEvent.OnRemoveWatermarkChanged ->
+                    _state.update { it.copy(removeWatermark = event.remove) }
+            is PdfConfigEvent.OnMarginChanged -> _state.update { it.copy(margin = event.margin) }
             PdfConfigEvent.OnGeneratePdfClicked -> enqueuePdfGeneration()
             else -> {}
         }
@@ -71,24 +78,43 @@ class PdfConfigViewModel(
             val applyWatermark = !isProUser.value && !currentState.removeWatermark
             val imageQualityInt = (currentState.imageQuality * 100).roundToInt()
 
-            val inputData = Data.Builder()
-                .putStringArray(PdfGenerationWorker.KEY_IMAGE_URIS, imageUriStrings)
-                .putInt(PdfGenerationWorker.KEY_PAGE_COUNT, imageUris.size)
-                .putString(PdfGenerationWorker.KEY_PAGE_SIZE, currentState.pageSize.name)
-                .putString(PdfGenerationWorker.KEY_ORIENTATION, currentState.orientation.name)
-                .putInt(PdfGenerationWorker.KEY_IMAGE_QUALITY, imageQualityInt)
-                .putString(PdfGenerationWorker.KEY_SCALE_MODE, currentState.scaleMode.name)
-                .putBoolean(PdfGenerationWorker.KEY_SHOW_PAGE_NUMBERS, currentState.showPageNumbers)
-                .putBoolean(PdfGenerationWorker.KEY_APPLY_WATERMARK, applyWatermark)
-                .putString(PdfGenerationWorker.KEY_OUTPUT_FILENAME, "Pic2PDF_${System.currentTimeMillis()}")
-                .build()
+            val inputData =
+                    Data.Builder()
+                            .putStringArray(PdfGenerationWorker.KEY_IMAGE_URIS, imageUriStrings)
+                            .putInt(PdfGenerationWorker.KEY_PAGE_COUNT, imageUris.size)
+                            .putString(
+                                    PdfGenerationWorker.KEY_PAGE_SIZE,
+                                    currentState.pageSize.name
+                            )
+                            .putString(
+                                    PdfGenerationWorker.KEY_ORIENTATION,
+                                    currentState.orientation.name
+                            )
+                            .putInt(PdfGenerationWorker.KEY_IMAGE_QUALITY, imageQualityInt)
+                            .putString(
+                                    PdfGenerationWorker.KEY_SCALE_MODE,
+                                    currentState.scaleMode.name
+                            )
+                            .putString(PdfGenerationWorker.KEY_MARGIN, currentState.margin.name)
+                            .putBoolean(
+                                    PdfGenerationWorker.KEY_SHOW_PAGE_NUMBERS,
+                                    currentState.showPageNumbers
+                            )
+                            .putBoolean(PdfGenerationWorker.KEY_APPLY_WATERMARK, applyWatermark)
+                            .putString(
+                                    PdfGenerationWorker.KEY_OUTPUT_FILENAME,
+                                    "Pic2PDF_${System.currentTimeMillis()}"
+                            )
+                            .build()
 
-            val pdfWorkRequest = OneTimeWorkRequestBuilder<PdfGenerationWorker>()
-                .setInputData(inputData)
-                .build()
+            val pdfWorkRequest =
+                    OneTimeWorkRequestBuilder<PdfGenerationWorker>().setInputData(inputData).build()
 
             WorkManager.getInstance(application).enqueue(pdfWorkRequest)
-            Log.d("PdfConfigViewModel", "Enqueued PDF generation worker with ID: ${pdfWorkRequest.id}")
+            Log.d(
+                    "PdfConfigViewModel",
+                    "Enqueued PDF generation worker with ID: ${pdfWorkRequest.id}"
+            )
 
             _events.emit(PdfConfigEvent.PdfGenerationStarted(pdfWorkRequest.id.toString()))
             creationRepository.clear()
