@@ -3,47 +3,66 @@ package com.neopulsar.pic2pdf.features.credits
 import androidx.activity.compose.LocalActivity
 import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.core.tween
+import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.filled.*
+import androidx.compose.material.icons.filled.Check
+import androidx.compose.material.icons.filled.History
+import androidx.compose.material.icons.filled.SmartDisplay
+import androidx.compose.material.icons.filled.WorkspacePremium
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.Brush
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.StrokeCap
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
-import com.neopulsar.pic2pdf.core.data.repository.DEFAULT_DAILY_CREDITS
 import androidx.navigation.NavController
+import com.neopulsar.pic2pdf.core.data.repository.DEFAULT_DAILY_CREDITS
 import com.neopulsar.pic2pdf.ui.navigation.Screen
+import com.neopulsar.pic2pdf.ui.theme.AppPrimary
+import com.neopulsar.pic2pdf.ui.theme.AppSecondary
 import org.koin.androidx.compose.koinViewModel
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
-fun CreditsScreen(
-    navController: NavController,
-    viewModel: CreditsViewModel = koinViewModel()
-) {
+fun CreditsScreen(navController: NavController, viewModel: CreditsViewModel = koinViewModel()) {
     val state by viewModel.state.collectAsState()
-    val activity = LocalActivity.current  // ✅ safer than casting LocalContext.current
+    val activity = LocalActivity.current
 
     Scaffold(
-        topBar = {
-            TopAppBar(
-                title = { Text("Credits & Pro", fontWeight = FontWeight.Bold) }
-            )
-        }
+            topBar = {
+                CenterAlignedTopAppBar(
+                        title = {
+                            Text(
+                                    "Credits & Pro",
+                                    style =
+                                            MaterialTheme.typography.titleMedium.copy(
+                                                    fontWeight = FontWeight.Bold
+                                            )
+                            )
+                        },
+                        colors =
+                                TopAppBarDefaults.centerAlignedTopAppBarColors(
+                                        containerColor = MaterialTheme.colorScheme.background
+                                )
+                )
+            }
     ) { paddingValues ->
         Column(
-            modifier = Modifier
-                .fillMaxSize()
-                .padding(paddingValues)
-                .verticalScroll(rememberScrollState())
-                .padding(16.dp),
-            horizontalAlignment = Alignment.CenterHorizontally,
-            verticalArrangement = Arrangement.spacedBy(24.dp)
+                modifier =
+                        Modifier.fillMaxSize()
+                                .padding(paddingValues)
+                                .verticalScroll(rememberScrollState())
+                                .padding(horizontal = 20.dp, vertical = 10.dp),
+                horizontalAlignment = Alignment.CenterHorizontally,
+                verticalArrangement = Arrangement.spacedBy(24.dp)
         ) {
             DailyCreditsCard(currentCredits = state.currentCredits)
 
@@ -51,7 +70,8 @@ fun CreditsScreen(
 
             UnlockProCard(onClick = { navController.navigate(Screen.GoPro.route) })
 
-            HistorySection()
+            // Temporary Placeholder for History
+            Spacer(modifier = Modifier.height(16.dp))
         }
     }
 }
@@ -59,142 +79,223 @@ fun CreditsScreen(
 @Composable
 private fun DailyCreditsCard(currentCredits: Int) {
     val progressFraction = currentCredits.toFloat() / DEFAULT_DAILY_CREDITS
-    val animatedProgress by animateFloatAsState(
-        targetValue = progressFraction,
-        animationSpec = tween(1000),
-        label = "CreditsProgress"
-    )
+    val animatedProgress by
+            animateFloatAsState(
+                    targetValue = progressFraction,
+                    animationSpec = tween(1000),
+                    label = "CreditsProgress"
+            )
 
-    Card(modifier = Modifier.fillMaxWidth()) {
+    Card(
+            modifier = Modifier.fillMaxWidth(),
+            shape = RoundedCornerShape(24.dp),
+            colors =
+                    CardDefaults.cardColors(
+                            containerColor = MaterialTheme.colorScheme.surfaceContainer
+                    ),
+            elevation = CardDefaults.cardElevation(2.dp)
+    ) {
         Column(
-            modifier = Modifier.padding(16.dp),
-            horizontalAlignment = Alignment.CenterHorizontally
+                modifier = Modifier.padding(24.dp),
+                horizontalAlignment = Alignment.CenterHorizontally
         ) {
-            Text("Daily Credits", style = MaterialTheme.typography.titleMedium)
-            Spacer(modifier = Modifier.height(16.dp))
-            Box(
-                modifier = Modifier.size(144.dp),
-                contentAlignment = Alignment.Center
-            ) {
+            Text(
+                    "Daily Credits",
+                    style = MaterialTheme.typography.titleMedium,
+                    fontWeight = FontWeight.Bold
+            )
+            Spacer(modifier = Modifier.height(24.dp))
+            Box(modifier = Modifier.size(160.dp), contentAlignment = Alignment.Center) {
+                // Background Track
                 CircularProgressIndicator(
-                    progress = { animatedProgress },
-                    modifier = Modifier.fillMaxSize(),
-                    strokeWidth = 10.dp,
-                    trackColor = MaterialTheme.colorScheme.surfaceVariant,
-                    strokeCap = StrokeCap.Round
+                        progress = { 1f },
+                        modifier = Modifier.fillMaxSize(),
+                        strokeWidth = 12.dp,
+                        color = MaterialTheme.colorScheme.surfaceVariant,
+                        strokeCap = StrokeCap.Round
                 )
-                Row(
-                    verticalAlignment = Alignment.CenterVertically
-                ) {
+                // Active Progress
+                CircularProgressIndicator(
+                        progress = { animatedProgress },
+                        modifier = Modifier.fillMaxSize(),
+                        strokeWidth = 12.dp,
+                        color = AppPrimary,
+                        strokeCap = StrokeCap.Round
+                )
+
+                Column(horizontalAlignment = Alignment.CenterHorizontally) {
                     Text(
-                        text = "$currentCredits",
-                        style = MaterialTheme.typography.displayMedium,
-                        fontWeight = FontWeight.Bold
+                            text = "$currentCredits",
+                            style = MaterialTheme.typography.displayLarge,
+                            fontWeight = FontWeight.Bold,
+                            color = AppPrimary
                     )
                     Text(
-                        text = "/$DEFAULT_DAILY_CREDITS",
-                        style = MaterialTheme.typography.bodyLarge,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant
+                            text = "/$DEFAULT_DAILY_CREDITS",
+                            style = MaterialTheme.typography.titleMedium,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant
                     )
                 }
             }
-            Spacer(modifier = Modifier.height(16.dp))
-            Text("Resets daily", style = MaterialTheme.typography.bodyMedium)
-            Text(
-                "Next reset in 08:15", // Static placeholder
-                style = MaterialTheme.typography.bodySmall,
-                color = MaterialTheme.colorScheme.onSurfaceVariant
-            )
+            Spacer(modifier = Modifier.height(24.dp))
+
+            Row(
+                    modifier =
+                            Modifier.background(
+                                            MaterialTheme.colorScheme.surfaceVariant,
+                                            RoundedCornerShape(8.dp)
+                                    )
+                                    .padding(horizontal = 12.dp, vertical = 6.dp),
+                    verticalAlignment = Alignment.CenterVertically
+            ) {
+                Icon(
+                        Icons.Default.History,
+                        contentDescription = null,
+                        modifier = Modifier.size(14.dp),
+                        tint = MaterialTheme.colorScheme.onSurfaceVariant
+                )
+                Spacer(modifier = Modifier.width(4.dp))
+                Text(
+                        text = "Resets in 08:15", // Static info for now
+                        style = MaterialTheme.typography.labelSmall,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant
+                )
+            }
         }
     }
 }
 
 @Composable
 private fun WatchAdCard(onClick: () -> Unit) {
-    Column(horizontalAlignment = Alignment.CenterHorizontally) {
-        Button(
+    Button(
             onClick = onClick,
-            modifier = Modifier
-                .fillMaxWidth()
-                .height(56.dp)
-        ) {
-            Icon(Icons.Default.SmartDisplay, contentDescription = null)
-            Spacer(modifier = Modifier.width(8.dp))
-            Text("Watch Ad for +2 Credits")
+            modifier = Modifier.fillMaxWidth().height(64.dp),
+            shape = RoundedCornerShape(16.dp),
+            colors =
+                    ButtonDefaults.buttonColors(
+                            containerColor = AppPrimary, // Use AppPrimary for main action
+                            contentColor = Color.White
+                    ),
+            elevation = ButtonDefaults.buttonElevation(defaultElevation = 4.dp)
+    ) {
+        Row(verticalAlignment = Alignment.CenterVertically) {
+            Icon(
+                    Icons.Default.SmartDisplay,
+                    contentDescription = null,
+                    modifier = Modifier.size(28.dp)
+            )
+            Spacer(modifier = Modifier.width(12.dp))
+            Column {
+                Text(
+                        "Watch Ad for +2 Credits",
+                        style =
+                                MaterialTheme.typography.titleMedium.copy(
+                                        fontWeight = FontWeight.Bold
+                                )
+                )
+                Text(
+                        "Video ads require internet",
+                        style =
+                                MaterialTheme.typography.labelSmall.copy(
+                                        fontWeight = FontWeight.Normal
+                                ),
+                        color = Color.White.copy(alpha = 0.8f)
+                )
+            }
         }
-        Text(
-            "Internet required",
-            style = MaterialTheme.typography.bodySmall,
-            color = MaterialTheme.colorScheme.onSurfaceVariant,
-            modifier = Modifier.padding(top = 4.dp)
-        )
     }
 }
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 private fun UnlockProCard(onClick: () -> Unit) {
+    val proGradient =
+            Brush.linearGradient(
+                    colors =
+                            listOf(
+                                    Color(0xFF1E293B), // Slate 800
+                                    Color(0xFF0F172A) // Slate 900
+                            )
+            )
+
     Card(
-        modifier = Modifier.fillMaxWidth(),
-        colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.secondaryContainer),
-        onClick = onClick
+            modifier = Modifier.fillMaxWidth(),
+            shape = RoundedCornerShape(24.dp),
+            onClick = onClick,
+            elevation = CardDefaults.cardElevation(4.dp)
     ) {
-        Column(modifier = Modifier.padding(16.dp)) {
-            Text(
-                "PIC2PDF PRO",
-                style = MaterialTheme.typography.labelSmall,
-                color = MaterialTheme.colorScheme.primary
-            )
-            Text(
-                "Unlock Pro Features",
-                style = MaterialTheme.typography.titleLarge,
-                fontWeight = FontWeight.Bold,
-                modifier = Modifier.padding(vertical = 8.dp)
-            )
-            listOf(
-                "Unlimited PDFs",
-                "No Watermark",
-                "Highest Quality Export"
-            ).forEach { feature ->
+        Box(modifier = Modifier.background(proGradient)) {
+            Column(modifier = Modifier.padding(24.dp)) {
                 Row(verticalAlignment = Alignment.CenterVertically) {
                     Icon(
-                        Icons.Default.Check,
-                        contentDescription = null,
-                        modifier = Modifier.size(16.dp)
+                            Icons.Default.WorkspacePremium,
+                            contentDescription = null,
+                            tint = AppSecondary, // Amber
+                            modifier = Modifier.size(20.dp)
                     )
                     Spacer(modifier = Modifier.width(8.dp))
-                    Text(feature, style = MaterialTheme.typography.bodyMedium)
+                    Text(
+                            "PIC2PDF PRO",
+                            style = MaterialTheme.typography.labelMedium,
+                            color = AppSecondary,
+                            fontWeight = FontWeight.Bold
+                    )
                 }
-            }
-            Spacer(modifier = Modifier.height(16.dp))
-            Button(
-                onClick = onClick,
-                colors = ButtonDefaults.buttonColors(
-                    containerColor = MaterialTheme.colorScheme.tertiary,
-                    contentColor = MaterialTheme.colorScheme.onTertiary
+                Spacer(modifier = Modifier.height(8.dp))
+
+                Text(
+                        "Unlock Unlimited Access",
+                        style = MaterialTheme.typography.headlineSmall,
+                        fontWeight = FontWeight.Bold,
+                        color = Color.White
                 )
-            ) {
-                Text("Upgrade Now")
+
+                Spacer(modifier = Modifier.height(16.dp))
+
+                Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                    ProFeatureRow("Unlimited PDF Conversions")
+                    ProFeatureRow("No Watermark on Exports")
+                    ProFeatureRow("Highest Quality Images")
+                }
+
+                Spacer(modifier = Modifier.height(24.dp))
+
+                Button(
+                        onClick = onClick,
+                        modifier = Modifier.fillMaxWidth(),
+                        colors =
+                                ButtonDefaults.buttonColors(
+                                        containerColor = AppSecondary,
+                                        contentColor = Color.Black
+                                )
+                ) { Text("Upgrade Now", fontWeight = FontWeight.Bold) }
             }
         }
     }
 }
 
 @Composable
-private fun HistorySection() {
-    Column(modifier = Modifier.fillMaxWidth()) {
-        Row(
-            modifier = Modifier.fillMaxWidth(),
-            horizontalArrangement = Arrangement.SpaceBetween,
-            verticalAlignment = Alignment.CenterVertically
+fun ProFeatureRow(text: String) {
+    Row(verticalAlignment = Alignment.CenterVertically) {
+        Box(
+                modifier =
+                        Modifier.size(20.dp)
+                                .background(Color.White.copy(alpha = 0.2f), CircleShape)
+                                .padding(2.dp),
+                contentAlignment = Alignment.Center
         ) {
-            Text("History", style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold)
-            Text("View All", style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.primary)
+            Icon(
+                    Icons.Default.Check,
+                    contentDescription = null,
+                    tint = AppSecondary,
+                    modifier = Modifier.size(12.dp)
+            )
         }
-        Spacer(modifier = Modifier.height(8.dp))
+        Spacer(modifier = Modifier.width(12.dp))
         Text(
-            "History list will be implemented later.",
-            color = MaterialTheme.colorScheme.onSurfaceVariant
+                text,
+                style = MaterialTheme.typography.bodyMedium,
+                color = Color.White.copy(alpha = 0.9f)
         )
     }
 }
