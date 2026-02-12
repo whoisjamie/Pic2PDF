@@ -1,5 +1,9 @@
 package com.neopulsar.pic2pdf.ui.navigation
 
+import androidx.compose.animation.fadeIn
+import androidx.compose.animation.fadeOut
+import androidx.compose.animation.slideInHorizontally
+import androidx.compose.animation.slideOutHorizontally
 import androidx.compose.foundation.layout.padding
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.CreditCard
@@ -29,48 +33,54 @@ import com.neopulsar.pic2pdf.features.pdf_result.PdfResultScreen
 import com.neopulsar.pic2pdf.features.pro.GoProScreen
 import com.neopulsar.pic2pdf.features.settings.SettingsScreen
 
-data class BottomNavItem(
-    val label: String,
-    val icon: ImageVector,
-    val route: String
-)
+data class BottomNavItem(val label: String, val icon: ImageVector, val route: String)
 
 @Composable
 fun AppNavigation() {
     val navController = rememberNavController()
-    val bottomNavItems = listOf(
-        BottomNavItem("Home", Icons.Default.Home, Screen.HomeNav.route),
-        BottomNavItem("My PDFs", Icons.Default.Folder, Screen.MyPdfsNav.route),
-        BottomNavItem("Credits", Icons.Default.CreditCard, Screen.CreditsNav.route),
-        BottomNavItem("Settings", Icons.Default.Settings, Screen.SettingsNav.route)
-    )
+    val bottomNavItems =
+            listOf(
+                    BottomNavItem("Home", Icons.Default.Home, Screen.HomeNav.route),
+                    BottomNavItem("My PDFs", Icons.Default.Folder, Screen.MyPdfsNav.route),
+                    BottomNavItem("Credits", Icons.Default.CreditCard, Screen.CreditsNav.route),
+                    BottomNavItem("Settings", Icons.Default.Settings, Screen.SettingsNav.route)
+            )
 
     Scaffold(
-        bottomBar = {
-            NavigationBar {
-                val navBackStackEntry by navController.currentBackStackEntryAsState()
-                val currentDestination = navBackStackEntry?.destination
-                bottomNavItems.forEach { item ->
-                    NavigationBarItem(
-                        selected = currentDestination?.hierarchy?.any { it.route == item.route } == true,
-                        onClick = {
-                            navController.navigate(item.route) {
-                                popUpTo(navController.graph.findStartDestination().id) { saveState = true }
-                                launchSingleTop = true
-                                restoreState = true
-                            }
-                        },
-                        icon = { Icon(item.icon, contentDescription = item.label) },
-                        label = { Text(item.label) }
-                    )
+            bottomBar = {
+                NavigationBar {
+                    val navBackStackEntry by navController.currentBackStackEntryAsState()
+                    val currentDestination = navBackStackEntry?.destination
+                    bottomNavItems.forEach { item ->
+                        NavigationBarItem(
+                                selected =
+                                        currentDestination?.hierarchy?.any {
+                                            it.route == item.route
+                                        } == true,
+                                onClick = {
+                                    navController.navigate(item.route) {
+                                        popUpTo(navController.graph.findStartDestination().id) {
+                                            saveState = true
+                                        }
+                                        launchSingleTop = true
+                                        restoreState = true
+                                    }
+                                },
+                                icon = { Icon(item.icon, contentDescription = item.label) },
+                                label = { Text(item.label) }
+                        )
+                    }
                 }
             }
-        }
     ) { innerPadding ->
         NavHost(
-            navController = navController,
-            startDestination = Screen.HomeNav.route,
-            modifier = Modifier.padding(innerPadding)
+                navController = navController,
+                startDestination = Screen.HomeNav.route,
+                modifier = Modifier.padding(innerPadding),
+                enterTransition = { slideInHorizontally(initialOffsetX = { 1000 }) + fadeIn() },
+                exitTransition = { slideOutHorizontally(targetOffsetX = { -1000 }) + fadeOut() },
+                popEnterTransition = { slideInHorizontally(initialOffsetX = { -1000 }) + fadeIn() },
+                popExitTransition = { slideOutHorizontally(targetOffsetX = { 1000 }) + fadeOut() }
         ) {
             // Home Tab's Navigation Graph
             navigation(startDestination = Screen.Home.route, route = Screen.HomeNav.route) {
@@ -79,12 +89,12 @@ fun AppNavigation() {
                 composable(Screen.PdfBuilder.route) { ImagePreviewScreen(navController) }
                 composable(Screen.PdfConfig.route) { PdfConfigurationScreen(navController) }
                 composable(
-                    route = Screen.PdfProgress.route,
-                    arguments = listOf(navArgument("workId") { type = NavType.StringType })
+                        route = Screen.PdfProgress.route,
+                        arguments = listOf(navArgument("workId") { type = NavType.StringType })
                 ) { PdfProgressScreen(navController) }
                 composable(
-                    route = Screen.PdfResult.route,
-                    arguments = listOf(navArgument("pdfId") { type = NavType.LongType })
+                        route = Screen.PdfResult.route,
+                        arguments = listOf(navArgument("pdfId") { type = NavType.LongType })
                 ) { PdfResultScreen(navController) }
             }
 
@@ -105,9 +115,6 @@ fun AppNavigation() {
                 composable(Screen.Help.route) { HelpScreen(navController) }
                 composable(Screen.FeedbackSuccess.route) { FeedbackSuccessScreen(navController) }
             }
-
-            // Top-level destinations reachable from anywhere
-            composable(Screen.GoPro.route) { GoProScreen(navController) }
         }
     }
 }

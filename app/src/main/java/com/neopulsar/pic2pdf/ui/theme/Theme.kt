@@ -19,56 +19,68 @@ import androidx.compose.ui.platform.LocalView
 import androidx.core.view.WindowCompat
 import com.neopulsar.pic2pdf.core.model.Theme
 
-private val DarkColorScheme = darkColorScheme(
-    primary = AppPrimary,
-    onPrimary = Color.White,
-    background = BackgroundDark,
-    onBackground = TextPrimaryDark,
-    surface = CardDark,
-    onSurface = TextPrimaryDark,
-    surfaceVariant = ChipDark,
-    onSurfaceVariant = TextSecondaryDark,
-    outline = OutlineDark,
-    error = Destructive,
-    onError = Color.White
-)
+private val DarkColorScheme =
+        darkColorScheme(
+                primary = AppPrimary,
+                onPrimary = Color.White,
+                secondary = AppSecondary,
+                onSecondary = Color.Black,
+                tertiary = AppSecondary,
+                onTertiary = Color.Black,
+                background = BackgroundDark,
+                onBackground = TextPrimaryDark,
+                surface = CardDark,
+                onSurface = TextPrimaryDark,
+                surfaceVariant = ChipDark,
+                onSurfaceVariant = TextSecondaryDark,
+                outline = OutlineDark,
+                error = Destructive,
+                onError = Color.White
+        )
 
-private val LightColorScheme = lightColorScheme(
-    primary = AppPrimary,
-    onPrimary = Color.White,
-    background = BackgroundLight,
-    onBackground = TextPrimaryLight,
-    surface = CardLight,
-    onSurface = TextPrimaryLight,
-    surfaceVariant = ChipLight,
-    onSurfaceVariant = TextSecondaryLight,
-    outline = OutlineLight,
-    error = Destructive,
-    onError = Color.White
-)
+private val LightColorScheme =
+        lightColorScheme(
+                primary = AppPrimary,
+                onPrimary = Color.White,
+                secondary = AppSecondary,
+                onSecondary = Color.Black,
+                tertiary = AppSecondary,
+                onTertiary = Color.Black,
+                background = BackgroundLight,
+                onBackground = TextPrimaryLight,
+                surface = CardLight,
+                onSurface = TextPrimaryLight,
+                surfaceVariant = ChipLight,
+                onSurfaceVariant = TextSecondaryLight,
+                outline = OutlineLight,
+                error = Destructive,
+                onError = Color.White
+        )
 
 @Composable
 fun Pic2PDFTheme(
-    userTheme: Theme = Theme.SYSTEM,
-    dynamicColor: Boolean = true,
-    content: @Composable () -> Unit
+        userTheme: Theme = Theme.SYSTEM,
+        dynamicColor: Boolean = true,
+        content: @Composable () -> Unit
 ) {
 
-    val darkTheme = when (userTheme) {
-        Theme.LIGHT -> false
-        Theme.DARK -> true
-        Theme.SYSTEM -> isSystemInDarkTheme()
-    }
+    val darkTheme =
+            when (userTheme) {
+                Theme.LIGHT -> false
+                Theme.DARK -> true
+                Theme.SYSTEM -> isSystemInDarkTheme()
+            }
 
-    val colorScheme = when {
-        dynamicColor && Build.VERSION.SDK_INT >= Build.VERSION_CODES.S -> {
-            val context = LocalContext.current
-            if (darkTheme) dynamicDarkColorScheme(context) else dynamicLightColorScheme(context)
-        }
-
-        darkTheme -> DarkColorScheme
-        else -> LightColorScheme
-    }
+    val colorScheme =
+            when {
+                dynamicColor && Build.VERSION.SDK_INT >= Build.VERSION_CODES.S -> {
+                    val context = LocalContext.current
+                    if (darkTheme) dynamicDarkColorScheme(context)
+                    else dynamicLightColorScheme(context)
+                }
+                darkTheme -> DarkColorScheme
+                else -> LightColorScheme
+            }
 
     val view = LocalView.current
     if (!view.isInEditMode) {
@@ -94,9 +106,5 @@ fun Pic2PDFTheme(
         }
     }
 
-    MaterialTheme(
-        colorScheme = colorScheme,
-        typography = Typography,
-        content = content
-    )
+    MaterialTheme(colorScheme = colorScheme, typography = Typography, content = content)
 }

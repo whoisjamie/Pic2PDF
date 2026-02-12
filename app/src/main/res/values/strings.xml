@@ -18,4 +18,46 @@
     <string name="label_image">Image</string>
     <string name="pdf_watermark">Made with Pic2PDF</string>
 
+    <!-- Home Screen -->
+    <string name="app_logo_desc">App Logo</string>
+    <string name="pro_badge">Pro ✨</string>
+    <string name="credits_format">Credits: %1$d/%2$d</string>
+    <string name="get_more_credits">Get more</string>
+    <string name="plus_icon">➕</string>
+    <string name="recent_files_title">Recent Files</string>
+    <string name="thumbnail_desc_format">Thumbnail for %1$s</string>
+    <string name="empty_recent_pdfs">Your recent PDFs will appear here.</string>
+
+    <!-- Image Preview Screen -->
+    <string name="screen_title_reorder_images">Reorder Images</string>
+
+    <!-- PDF Config Screen -->
+    <string name="screen_title_customize_pdf">Customize PDF</string>
+    <string name="cd_back">Back</string>
+    <string name="section_layout">Layout</string>
+    <string name="label_page_size">Page Size</string>
+    <string name="label_orientation">Orientation</string>
+    <string name="section_quality">Quality</string>
+    <string name="label_image_quality">Image Quality</string>
+    <string name="quality_hint">Higher = better quality + larger file size</string>
+    <string name="section_content">Content</string>
+    <string name="label_add_page_numbers">Add page numbers</string>
+    <string name="label_remove_watermark">Remove watermark</string>
+    <string name="msg_pro_feature_only">Pro feature only</string>
+    <string name="label_available_in_pro">Available in Pro version</string>
+
+    <!-- Dialogs -->
+    <string name="dialog_title_out_of_credits">Out of Credits</string>
+    <string name="dialog_msg_out_of_credits">You’re out of daily credits. Watch an ad or upgrade to Pro.</string>
+    <string name="btn_get_credits">Get Credits</string>
+    <string name="btn_cancel">Cancel</string>
+
+    <!-- PDF Progress Screen -->
+    <string name="status_creating_pdf">Creating PDF</string>
+    <string name="status_complete">Complete</string>
+    <string name="status_pdf_ready">PDF Ready!</string>
+    <string name="status_processing_format">Processing image %1$d of %2$d</string>
+    <string name="status_wait_msg">This may take a moment...</string>
+    <string name="btn_view_pdf">View PDF</string>
+
 </resources>
