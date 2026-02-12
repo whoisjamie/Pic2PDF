@@ -263,6 +263,7 @@ private fun GenerateButton(onClick: () -> Unit) {
 @Composable
 private fun PageSizeSelector(selected: PageSize, onSelected: (PageSize) -> Unit) {
         var expanded by remember { mutableStateOf(false) }
+        val haptic = androidx.compose.ui.platform.LocalHapticFeedback.current
 
         Column {
                 Text(
@@ -301,6 +302,11 @@ private fun PageSizeSelector(selected: PageSize, onSelected: (PageSize) -> Unit)
                                         DropdownMenuItem(
                                                 text = { Text(size.name) },
                                                 onClick = {
+                                                        haptic.performHapticFeedback(
+                                                                androidx.compose.ui.hapticfeedback
+                                                                        .HapticFeedbackType
+                                                                        .LongPress
+                                                        )
                                                         expanded = false
                                                         onSelected(size)
                                                 },
@@ -384,7 +390,9 @@ private fun MarginSelector(
                                                 margin.name.lowercase().replaceFirstChar {
                                                         it.uppercase()
                                                 },
-                                        icon = Icons.AutoMirrored.Filled.BrandingWatermark, // Placeholder icon
+                                        icon =
+                                                Icons.AutoMirrored.Filled
+                                                        .BrandingWatermark, // Placeholder icon
                                         selected = selected == margin,
                                         onClick = { onSelected(margin) }
                                 )
@@ -447,11 +455,20 @@ private fun OptionCard(
                         label = "BackgroundColor"
                 )
 
+        val haptic = androidx.compose.ui.platform.LocalHapticFeedback.current
         Surface(
                 modifier =
                         modifier.height(80.dp)
                                 .clip(RoundedCornerShape(12.dp))
-                                .clickable(onClick = onClick)
+                                .clickable(
+                                        onClick = {
+                                                haptic.performHapticFeedback(
+                                                        androidx.compose.ui.hapticfeedback
+                                                                .HapticFeedbackType.LongPress
+                                                )
+                                                onClick()
+                                        }
+                                )
                                 .border(2.dp, borderColor, RoundedCornerShape(12.dp)),
                 color = backgroundColor,
                 tonalElevation = if (selected) 4.dp else 0.dp
@@ -538,6 +555,7 @@ private fun ConfigOptionRow(
         isProFeature: Boolean = false,
         isProUser: Boolean = false
 ) {
+        val haptic = androidx.compose.ui.platform.LocalHapticFeedback.current
         Row(
                 modifier =
                         Modifier.fillMaxWidth()
@@ -546,6 +564,10 @@ private fun ConfigOptionRow(
                                         MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.5f)
                                 )
                                 .clickable(enabled = !isProFeature || isProUser) {
+                                        haptic.performHapticFeedback(
+                                                androidx.compose.ui.hapticfeedback
+                                                        .HapticFeedbackType.LongPress
+                                        )
                                         onCheckedChange(!checked)
                                 }
                                 .padding(16.dp),

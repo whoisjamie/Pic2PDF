@@ -28,17 +28,18 @@ import com.neopulsar.pic2pdf.features.pdf_progress.PdfProgressViewModel
 import com.neopulsar.pic2pdf.features.pdf_result.PdfResultViewModel
 import com.neopulsar.pic2pdf.features.pro.GoProViewModel
 import com.neopulsar.pic2pdf.features.settings.SettingsViewModel
+import java.util.concurrent.TimeUnit
 import org.koin.android.ext.koin.androidContext
 import org.koin.androidx.workmanager.dsl.worker
 import org.koin.core.module.dsl.viewModel
 import org.koin.dsl.module
-import java.util.concurrent.TimeUnit
 
 @OptIn(ExperimentalRoomApi::class)
 val appModule = module {
     single {
-        val builder = Room.databaseBuilder(androidContext(), AppDatabase::class.java, "pic2pdf_database")
-            .setAutoCloseTimeout(30_000, TimeUnit.MILLISECONDS)
+        val builder =
+                Room.databaseBuilder(androidContext(), AppDatabase::class.java, "pic2pdf_database")
+                        .setAutoCloseTimeout(30_000, TimeUnit.MILLISECONDS)
 
         if (BuildConfig.DEBUG) {
             builder.fallbackToDestructiveMigration(true)
@@ -61,25 +62,24 @@ val appModule = module {
     viewModel { SettingsViewModel(get(), get(), get()) }
     viewModel { ImagePreviewViewModel(get()) }
     viewModel { GoProViewModel(get()) }
-    viewModel { params -> PdfProgressViewModel(params.get(), get()) }
+    viewModel { params -> PdfProgressViewModel(params.get(), get(), get()) }
     viewModel { params -> PdfResultViewModel(params.get(), get(), get()) }
     viewModel { MyPdfsViewModel(get()) }
     viewModel { CreditsViewModel(get(), get()) }
     viewModel { PdfConfigViewModel(get(), get(), get(), get()) }
-
 
     single { RewardedAdManager(androidContext()) }
     single { BillingClientWrapper(androidContext()) }
 
     worker {
         PdfGenerationWorker(
-            context = get(),
-            workerParams = get(),
-            pdfCreator = get(),
-            pdfRepository = get(),
-            billingClientWrapper = get(),
-            creditRepository = get(),
-            thumbnailGenerator = get()
+                context = get(),
+                workerParams = get(),
+                pdfCreator = get(),
+                pdfRepository = get(),
+                billingClientWrapper = get(),
+                creditRepository = get(),
+                thumbnailGenerator = get()
         )
     }
 }
