@@ -191,16 +191,29 @@ fun PdfProgressScreen(
 
                                                         // Simple metadata
                                                         val sizeKb = pdf.fileSizeInBytes / 1024
+                                                        val mbSuffix =
+                                                                stringResource(R.string.label_mb)
+                                                        val kbSuffix =
+                                                                stringResource(R.string.label_kb)
                                                         val sizeStr =
                                                                 if (sizeKb > 1024)
                                                                         String.format(
-                                                                                "%.1f MB",
-                                                                                sizeKb / 1024f
+                                                                                java.util.Locale.US,
+                                                                                "%.1f %s",
+                                                                                sizeKb / 1024f,
+                                                                                mbSuffix
                                                                         )
-                                                                else "$sizeKb KB"
+                                                                else "$sizeKb $kbSuffix"
+                                                        val dotBullet =
+                                                                stringResource(
+                                                                        R.string.label_dot_bullet
+                                                                )
+                                                        val pagesRes =
+                                                                stringResource(R.string.label_pages)
+                                                                        .replace(" • ", "")
                                                         Text(
                                                                 text =
-                                                                        "$sizeStr • ${pdf.pageCount} Pages",
+                                                                        "$sizeStr$dotBullet${pdf.pageCount} $pagesRes",
                                                                 style =
                                                                         MaterialTheme.typography
                                                                                 .bodyMedium,
@@ -407,24 +420,24 @@ private fun RenameDialog(currentName: String, onDismiss: () -> Unit, onConfirm: 
 
         androidx.compose.material3.AlertDialog(
                 onDismissRequest = onDismiss,
-                title = { Text("Rename PDF") },
+                title = { Text(stringResource(R.string.dialog_title_rename_pdf)) },
                 text = {
                         androidx.compose.material3.OutlinedTextField(
                                 value = text,
                                 onValueChange = { text = it },
-                                label = { Text("File name") },
+                                label = { Text(stringResource(R.string.label_file_name)) },
                                 singleLine = true,
                                 modifier = Modifier.fillMaxWidth()
                         )
                 },
                 confirmButton = {
                         Button(onClick = { onConfirm(text) }, enabled = text.isNotBlank()) {
-                                Text("Rename")
+                                Text(stringResource(R.string.action_rename))
                         }
                 },
                 dismissButton = {
                         androidx.compose.material3.TextButton(onClick = onDismiss) {
-                                Text("Cancel")
+                                Text(stringResource(R.string.btn_cancel))
                         }
                 }
         )

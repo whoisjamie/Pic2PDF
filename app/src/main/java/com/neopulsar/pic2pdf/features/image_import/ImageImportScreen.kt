@@ -80,8 +80,8 @@ fun ImageImportScreen(
     if (showClearDialog) {
         AlertDialog(
                 onDismissRequest = { showClearDialog = false },
-                title = { Text("Clear Selection?") },
-                text = { Text("Are you sure you want to remove all selected images?") },
+                title = { Text(stringResource(R.string.dialog_title_clear_selection)) },
+                text = { Text(stringResource(R.string.dialog_msg_clear_selection)) },
                 confirmButton = {
                     Button(
                             onClick = {
@@ -92,10 +92,12 @@ fun ImageImportScreen(
                                     ButtonDefaults.buttonColors(
                                             containerColor = MaterialTheme.colorScheme.error
                                     )
-                    ) { Text("Clear All") }
+                    ) { Text(stringResource(R.string.action_clear_all)) }
                 },
                 dismissButton = {
-                    TextButton(onClick = { showClearDialog = false }) { Text("Cancel") }
+                    TextButton(onClick = { showClearDialog = false }) {
+                        Text(stringResource(R.string.btn_cancel))
+                    }
                 }
         )
     }
@@ -125,7 +127,7 @@ fun ImageImportScreen(
     Scaffold(
             topBar = {
                 TopAppBar(
-                        title = { Text("Select Images") },
+                        title = { Text(stringResource(R.string.screen_title_select_images)) },
                         navigationIcon = {
                             IconButton(onClick = { navController.popBackStack() }) {
                                 Icon(
@@ -152,7 +154,7 @@ fun ImageImportScreen(
             floatingActionButton = {
                 if (images.isNotEmpty()) {
                     ExtendedFloatingActionButton(
-                            text = { Text("Next") },
+                            text = { Text(stringResource(R.string.btn_next)) },
                             icon = {
                                 Icon(
                                         Icons.AutoMirrored.Filled.ArrowForward,
@@ -173,13 +175,13 @@ fun ImageImportScreen(
         ) {
             Box {
                 Button(onClick = { showAddMenu = true }, modifier = Modifier.fillMaxWidth()) {
-                    Text("Add Images")
+                    Text(stringResource(R.string.btn_add_images))
                     Icon(Icons.Default.ExpandMore, contentDescription = null)
                 }
 
                 DropdownMenu(expanded = showAddMenu, onDismissRequest = { showAddMenu = false }) {
                     DropdownMenuItem(
-                            text = { Text("From Gallery") },
+                            text = { Text(stringResource(R.string.menu_from_gallery)) },
                             onClick = {
                                 showAddMenu = false
                                 galleryLauncher.launch(
@@ -196,7 +198,7 @@ fun ImageImportScreen(
                     HorizontalDivider()
 
                     DropdownMenuItem(
-                            text = { Text("Take a Photo") },
+                            text = { Text(stringResource(R.string.menu_take_photo)) },
                             onClick = {
                                 showAddMenu = false
                                 val uri = viewModel.getUriForCameraPhoto(context)
@@ -208,7 +210,7 @@ fun ImageImportScreen(
                     )
 
                     DropdownMenuItem(
-                            text = { Text("From Files") },
+                            text = { Text(stringResource(R.string.menu_from_files)) },
                             onClick = {
                                 showAddMenu = false
                                 filesLauncher.launch(arrayOf("image/*"))
@@ -241,8 +243,9 @@ private fun EmptyState() {
             )
             Spacer(modifier = Modifier.height(16.dp))
             Text(
-                    text = "No images added yet.\nTap 'Add Images' to start.",
-                    color = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.7f)
+                    text = stringResource(R.string.empty_msg_no_images),
+                    color = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.7f),
+                    textAlign = androidx.compose.ui.text.style.TextAlign.Center
             )
         }
     }

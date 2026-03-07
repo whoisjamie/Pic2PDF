@@ -2,7 +2,9 @@ package com.neopulsar.pic2pdf.features.settings
 
 import android.app.Application
 import android.content.Intent
+import androidx.appcompat.app.AppCompatDelegate
 import androidx.core.net.toUri
+import androidx.core.os.LocaleListCompat
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.neopulsar.pic2pdf.core.data.repository.PdfRepository
@@ -37,8 +39,43 @@ class SettingsViewModel(
                     initialValue = Theme.SYSTEM
             )
 
+    val currentLanguage: StateFlow<String> =
+            preferencesRepository.userLanguage.stateIn(
+                    scope = viewModelScope,
+                    started = SharingStarted.WhileSubscribed(5000),
+                    initialValue = ""
+            )
+
+    init {
+        // Apply the saved language when ViewModel is created
+        viewModelScope.launch {
+            preferencesRepository.userLanguage.collect { language ->
+                val localeList =
+                        if (language.isEmpty()) {
+                            LocaleListCompat.getEmptyLocaleList()
+                        } else {
+                            LocaleListCompat.forLanguageTags(language)
+                        }
+                AppCompatDelegate.setApplicationLocales(localeList)
+            }
+        }
+    }
+
     fun onThemeChanged(theme: Theme) {
         viewModelScope.launch { preferencesRepository.setTheme(theme) }
+    }
+
+    fun onLanguageChanged(language: String) {
+        viewModelScope.launch {
+            preferencesRepository.setLanguage(language)
+            val localeList =
+                    if (language.isEmpty()) {
+                        LocaleListCompat.getEmptyLocaleList()
+                    } else {
+                        LocaleListCompat.forLanguageTags(language)
+                    }
+            AppCompatDelegate.setApplicationLocales(localeList)
+        }
     }
 
     fun onClearDataClicked() {

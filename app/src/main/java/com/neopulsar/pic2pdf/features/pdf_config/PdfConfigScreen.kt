@@ -124,7 +124,7 @@ fun PdfConfigurationScreen(
                         ConfigSection(title = stringResource(R.string.section_layout)) {
                                 PageSizeSelector(
                                         selected = state.pageSize,
-                                        onSelected = {
+                                        onSelect = {
                                                 viewModel.onEvent(
                                                         PdfConfigEvent.OnPageSizeChanged(it)
                                                 )
@@ -157,7 +157,7 @@ fun PdfConfigurationScreen(
 
                                 MarginSelector(
                                         selected = state.margin,
-                                        onSelected = {
+                                        onSelect = {
                                                 viewModel.onEvent(
                                                         PdfConfigEvent.OnMarginChanged(it)
                                                 )
@@ -169,7 +169,7 @@ fun PdfConfigurationScreen(
                         ConfigSection(title = stringResource(R.string.section_quality)) {
                                 QualitySlider(
                                         quality = state.imageQuality,
-                                        onQualityChanged = {
+                                        onValueChange = {
                                                 viewModel.onEvent(
                                                         PdfConfigEvent.OnImageQualityChanged(it)
                                                 )
@@ -261,7 +261,7 @@ private fun GenerateButton(onClick: () -> Unit) {
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
-private fun PageSizeSelector(selected: PageSize, onSelected: (PageSize) -> Unit) {
+private fun PageSizeSelector(selected: PageSize, onSelect: (PageSize) -> Unit) {
         var expanded by remember { mutableStateOf(false) }
         val haptic = androidx.compose.ui.platform.LocalHapticFeedback.current
 
@@ -308,7 +308,7 @@ private fun PageSizeSelector(selected: PageSize, onSelected: (PageSize) -> Unit)
                                                                         .LongPress
                                                         )
                                                         expanded = false
-                                                        onSelected(size)
+                                                        onSelect(size)
                                                 },
                                                 contentPadding =
                                                         ExposedDropdownMenuDefaults
@@ -370,7 +370,7 @@ private fun ScaleModeSelector(
 @Composable
 private fun MarginSelector(
         selected: com.neopulsar.pic2pdf.core.model.PdfMargin,
-        onSelected: (com.neopulsar.pic2pdf.core.model.PdfMargin) -> Unit
+        onSelect: (com.neopulsar.pic2pdf.core.model.PdfMargin) -> Unit
 ) {
         Column {
                 Text(
@@ -394,7 +394,7 @@ private fun MarginSelector(
                                                 Icons.AutoMirrored.Filled
                                                         .BrandingWatermark, // Placeholder icon
                                         selected = selected == margin,
-                                        onClick = { onSelected(margin) }
+                                        onClick = { onSelect(margin) }
                                 )
                         }
                 }
@@ -500,7 +500,7 @@ private fun OptionCard(
 }
 
 @Composable
-private fun QualitySlider(quality: Float, onQualityChanged: (Float) -> Unit) {
+private fun QualitySlider(quality: Float, onValueChange: (Float) -> Unit) {
         val percentage = (quality * 100).roundToInt()
         val color =
                 when {
@@ -529,7 +529,7 @@ private fun QualitySlider(quality: Float, onQualityChanged: (Float) -> Unit) {
                 }
                 Slider(
                         value = quality,
-                        onValueChange = onQualityChanged,
+                        onValueChange = onValueChange,
                         valueRange = 0.1f..1.0f, // Allowed a bit lower quality if needed
                         colors =
                                 SliderDefaults.colors(

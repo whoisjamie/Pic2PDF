@@ -1,0 +1,178 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="app_name">Pic2PDF</string>
+    <string name="create_new_pdf">Yangi PDF yaratish</string>
+    <string name="no_recent_pdfs">So\'nggi PDF\'lar yo\'q. Yaratish uchun + tugmasini bosing.</string>
+    <string name="screen_title_pdf_builder">PDF yaratish</string>
+    <string name="cd_navigate_back">Orqaga qaytish</string>
+    <string name="cd_selected_image">Tanlangan rasm</string>
+    <string name="generate_pdf">PDF yaratish</string>
+    <string name="cd_delete_pdf">PDF ni o\'chirish</string>
+    <string name="screen_title_edit_image">Rasmni tahrirlash</string>
+    <string name="cd_save_changes">O\'zgarishlarni saqlash</string>
+    <string name="cd_crop_image">Rasmni qirqish</string>
+    <string name="cd_perspective_crop">Perspektiv qirqish</string>
+    <string name="cd_image_preview">Rasmni ko\'rish</string>
+    <string name="screen_title_reorder_edit">Tartiblash va tahrirlash</string>
+    <string name="action_next">Keyingi</string>
+    <string name="cd_reorder_image">Tartiblash uchun torting</string>
+    <string name="label_image">Rasm</string>
+    <string name="pdf_watermark">Pic2PDF yordamida yaratildi</string>
+
+    <!-- Home Screen -->
+    <string name="app_logo_desc">Ilova logotipi</string>
+    <string name="pro_badge">Pro ✨</string>
+    <string name="credits_format">Kreditlar: %1$d/%2$d</string>
+    <string name="get_more_credits">Ko\'proq olish</string>
+    <string name="plus_icon">➕</string>
+    <string name="recent_files_title">So\'nggi fayllar</string>
+    <string name="thumbnail_desc_format">%1$s uchun eskiz</string>
+    <string name="empty_recent_pdfs">Sizning so\'nggi PDF fayllaringiz shu yerda paydo bo\'ladi.</string>
+    <string name="label_credits">Kreditlar:</string>
+    <string name="create_new_pdf_desc">Boshlash uchun rasmlarni tanlang</string>
+    <string name="pro_badge_text">PRO</string>
+
+    <!-- Image Preview Screen -->
+    <string name="screen_title_reorder_images">Rasmlarni tartiblash</string>
+
+    <!-- PDF Config Screen -->
+    <string name="screen_title_customize_pdf">PDF ni moslashtirish</string>
+    <string name="cd_back">Orqaga</string>
+    <string name="section_layout">Maket</string>
+    <string name="label_page_size">Sahifa o\'lchami</string>
+    <string name="label_orientation">Yo\'nalish</string>
+    <string name="section_quality">Sifat</string>
+    <string name="label_image_quality">Rasm sifati</string>
+    <string name="quality_hint">Yuqori = yaxshi sifat + kattaroq fayl hajmi</string>
+    <string name="section_content">Tarkib</string>
+    <string name="label_add_page_numbers">Sahifa raqamlarini qo\'shish</string>
+    <string name="label_remove_watermark">Suv belgisini olib tashlash</string>
+    <string name="msg_pro_feature_only">Faqat Pro xususiyati</string>
+    <string name="label_available_in_pro">Pro versiyasida mavjud</string>
+    <string name="label_scale_mode">Masshtab rejimi</string>
+    <string name="label_margins">Hoshiyalar</string>
+    <string name="orientation_portrait">Portret</string>
+    <string name="orientation_landscape">Albom</string>
+
+    <!-- Dialogs -->
+    <string name="dialog_title_out_of_credits">Kreditlar tugadi</string>
+    <string name="dialog_msg_out_of_credits">Kunlik kreditlaringiz tugadi. Reklama ko\'ring yoki Pro versiyasiga o\'ting.</string>
+    <string name="btn_get_credits">Kredit olish</string>
+    <string name="btn_cancel">Bekor qilish</string>
+    <string name="dialog_title_rename_pdf">PDF nomini o\'zgartirish</string>
+    <string name="label_file_name">Fayl nomi</string>
+
+    <!-- PDF Progress Screen -->
+    <string name="status_creating_pdf">PDF yaratilmoqda</string>
+    <string name="status_complete">Tugallandi</string>
+    <string name="status_pdf_ready">PDF tayyor!</string>
+    <string name="status_processing_format">Rasm ishlanmoqda %1$d / %2$d</string>
+    <string name="status_wait_msg">Bu biroz vaqt olishi mumkin...</string>
+    <string name="btn_view_pdf">PDF ni ko\'rish</string>
+    <string name="open_pdf_chooser_title">PDF ni ochish...</string>
+    <string name="cd_next">Keyingi qadam</string>
+    <string name="cd_clear_all">Barcha rasmlarni tozalash</string>
+    <string name="cd_remove_image">Rasmni o\'chirish</string>
+    <string name="cd_expand_menu">Variantlarni kengaytirish</string>
+    <string name="btn_open_pdf">PDF ni ochish</string>
+    <string name="btn_share_pdf">PDF ni ulashish</string>
+    <string name="cd_home">Bosh sahifaga</string>
+    <string name="action_rename">Nomini o\'zgartirish</string>
+    <string name="action_delete">O\'chirish</string>
+
+    <!-- Settings Screen -->
+    <string name="dialog_title_clear_data">Ishonchingiz komilmi?</string>
+    <string name="dialog_msg_clear_data">Bu dastur keshi va konvertatsiya tarixini butunlay o\'chirib tashlaydi. Saqlangan PDF\'laringizga ta\'sir qilmaydi.</string>
+    <string name="btn_clear_data">Ma\'lumotlarni tozalash</string>
+    <string name="screen_title_settings">Sozlamalar</string>
+    <string name="section_appearance">Tashqi ko\'rinish</string>
+    <string name="section_support">Qo\'llab-quvvatlash</string>
+    <string name="action_upgrade_to_pro">Pro versiyasiga o\'tish</string>
+    <string name="section_about">Ilova haqida</string>
+    <string name="action_help_feedback">Yordam va Fikr-mulahaza</string>
+    <string name="action_privacy_policy">Maxfiylik siyosati</string>
+    <string name="action_rate_us">Bizni baholang</string>
+    <string name="section_storage">Xotira</string>
+    <string name="action_clear_cache_history">Kesh va tarixni tozalash</string>
+    <string name="made_with_love">Mehr bilan yaratildi ❤️</string>
+    <string name="theme_system">Tizim</string>
+    <string name="theme_light">Yorug\'</string>
+    <string name="theme_dark">Qorong\'i</string>
+    <string name="label_language">Til</string>
+    <string name="lang_system">Tizim</string>
+    <string name="lang_english">English</string>
+    <string name="lang_uzbek">O\'zbekcha</string>
+    <!-- PDF Result Screen -->
+    <string name="screen_title_pdf_ready">PDF tayyor</string>
+    <string name="cd_pdf_preview">PDF ko\'rinishi</string>
+    <string name="label_pages">Sahifalar • </string>
+    <string name="label_kb">KB</string>
+    <string name="label_mb">MB</string>
+    <string name="label_created">Yaratilgan </string>
+    <string name="label_dot_bullet"> • </string>
+
+    <!-- My PDFs Screen -->
+    <string name="screen_title_my_pdfs">Mening PDF\'larim</string>
+    <string name="cd_sort_pdfs">PDF\'larni saralash</string>
+    <string name="cd_create_new_pdf">Yangi PDF yaratish</string>
+    <string name="search_placeholder">Fayllaringizni izlang...</string>
+    <string name="msg_pdf_deleted">PDF o\'chirildi</string>
+    <string name="action_undo">Bekor qilish</string>
+    <string name="empty_search_title">Hech narsa topilmadi</string>
+    <string name="empty_search_msg">Qidiruvingizga mos PDF fayllari topilmadi.</string>
+    <string name="empty_pdfs_title">Hozircha PDF yo\'q</string>
+    <string name="empty_pdfs_msg">Pastdagi \u002b tugmasini bosib birinchi PDF\'ni yarating.</string>
+    <string name="dialog_title_sort_by">Saralash</string>
+    <string name="sort_date">Sana</string>
+    <string name="sort_name">Nom</string>
+    <string name="sort_size">Hajm</string>
+    <string name="cd_selected">Tanlangan</string>
+
+    <!-- Image Import Screen -->
+    <string name="dialog_title_clear_selection">Tanlov tozalanadimi?</string>
+    <string name="dialog_msg_clear_selection">Barcha tanlangan rasmlarni o\'chirishga ishonchingiz komilmi?</string>
+    <string name="btn_clear_all">Barchasini tozalash</string>
+    <string name="screen_title_select_images">Rasmlarni tanlash</string>
+    <string name="btn_add_images">Rasm qo\'shish</string>
+    <string name="action_from_gallery">Galereyadan</string>
+    <string name="action_take_photo">Rasmga olish</string>
+    <string name="action_from_files">Fayllardan</string>
+    <string name="empty_images_msg">Hali rasm qo\'shilmadi.\nBoshlash uchun \'Rasm qo\'shish\' tugmasini bosing.</string>
+
+    <!-- Pro & Credits -->
+    <string name="screen_title_pro">Pic2PDF Pro</string>
+    <string name="btn_upgrade_for">%1$s evaziga yangilash</string>
+    <string name="status_loading">Yuklanmoqda...</string>
+    <string name="msg_already_pro">Siz allaqachon Pro foydalanuvchisiz!</string>
+    <string name="title_unlock_pro">Pro xususiyatlarini ochish</string>
+    <string name="msg_support_app">Ilovani qo\'llab-quvvatlang va barcha premium xususiyatlardan abadiy foydalaning.</string>
+    <string name="feature_remove_watermarks">Suv belgilarini olib tashlash</string>
+    <string name="feature_unlimited_conversions">Cheksiz PDF konvertatsiyalari</string>
+    <string name="feature_higher_quality">Yuqori sifatli eksportlar</string>
+    <string name="feature_scanner_filters">Skaner filtrlari</string>
+
+    <string name="screen_title_credits_pro">Kreditlar va Pro</string>
+    <string name="title_daily_credits">Kunlik kreditlar</string>
+    <string name="msg_resets_in">08:15 dan so\'ng yangilanadi</string>
+    <string name="btn_watch_ad">+2 kredit uchun reklama ko\'ring</string>
+    <string name="msg_video_ads_require_internet">Video reklamalar uchun internet kerak</string>
+    <string name="label_pic2pdf_pro">PIC2PDF PRO</string>
+    <string name="title_unlock_unlimited">Cheksiz kirishni ochish</string>
+    <string name="feature_no_watermark">Eksportlarda suv belgisi yo\'q</string>
+    <string name="feature_highest_quality">Eng yuqori sifatda</string>
+    <string name="btn_upgrade_now">Hozir yangilash</string>
+
+    <!-- Missing Strings -->
+    <string name="action_clear_all">Barchasini tozalash</string>
+    <string name="btn_next">Keyingi</string>
+    <string name="menu_from_gallery">Galereyadan</string>
+    <string name="menu_take_photo">Rasmga olish</string>
+    <string name="menu_from_files">Fayllardan</string>
+    <string name="empty_msg_no_images">Hali rasm qo\'shilmadi.\nBoshlash uchun \'Rasm qo\'shish\' tugmasini bosing.</string>
+    <string name="action_open_pdf_with">PDF ni ochish...</string>
+    <string name="empty_title_no_results">Hech narsa topilmadi</string>
+    <string name="empty_title_no_pdfs">Hozircha PDF yo\'q</string>
+    <string name="empty_msg_no_results">Qidiruvingizga mos PDF fayllari topilmadi.</string>
+    <string name="empty_msg_no_pdfs">Pastdagi \u002b tugmasini bosib birinchi PDF\'ni yarating.</string>
+    <string name="sheet_title_sort_by">Saralash</string>
+</resources>

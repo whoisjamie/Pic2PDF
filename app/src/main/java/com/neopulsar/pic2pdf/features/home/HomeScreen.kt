@@ -137,7 +137,7 @@ private fun HomeTopBar(isPro: Boolean, onProClicked: () -> Unit) {
                                         verticalAlignment = Alignment.CenterVertically
                                 ) {
                                         Text(
-                                                text = "PRO",
+                                                text = stringResource(R.string.pro_badge_text),
                                                 style = MaterialTheme.typography.labelMedium,
                                                 fontWeight = FontWeight.Black,
                                                 color = com.neopulsar.pic2pdf.ui.theme.AppSecondary
@@ -198,7 +198,7 @@ private fun CreditsBar(currentCredits: Int, onGetMoreClicked: () -> Unit) {
                                         verticalAlignment = Alignment.CenterVertically
                                 ) {
                                         Text(
-                                                text = "Credits:",
+                                                text = stringResource(R.string.label_credits),
                                                 style = MaterialTheme.typography.bodyMedium,
                                                 color = MaterialTheme.colorScheme.onSurfaceVariant
                                         )
@@ -307,7 +307,7 @@ private fun CreateNewPdfButton(onClick: () -> Unit) {
                                         color = Color.White
                                 )
                                 Text(
-                                        "Select images to start",
+                                        stringResource(R.string.create_new_pdf_desc),
                                         style = MaterialTheme.typography.bodyMedium,
                                         color = Color.White.copy(alpha = 0.8f)
                                 )
