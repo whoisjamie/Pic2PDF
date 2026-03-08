@@ -1,5 +1,6 @@
 package com.neopulsar.pic2pdf.ui.navigation
 
+import androidx.annotation.StringRes
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
 import androidx.compose.animation.slideInHorizontally
@@ -15,11 +16,13 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.compose.ui.res.stringResource
 import androidx.navigation.NavDestination.Companion.hierarchy
 import androidx.navigation.NavGraph.Companion.findStartDestination
 import androidx.navigation.NavType
 import androidx.navigation.compose.*
 import androidx.navigation.navArgument
+import com.neopulsar.pic2pdf.R
 import com.neopulsar.pic2pdf.features.credits.CreditsScreen
 import com.neopulsar.pic2pdf.features.help.FeedbackSuccessScreen
 import com.neopulsar.pic2pdf.features.help.HelpScreen
@@ -33,17 +36,29 @@ import com.neopulsar.pic2pdf.features.pdf_result.PdfResultScreen
 import com.neopulsar.pic2pdf.features.pro.GoProScreen
 import com.neopulsar.pic2pdf.features.settings.SettingsScreen
 
-data class BottomNavItem(val label: String, val icon: ImageVector, val route: String)
+data class BottomNavItem(@StringRes val labelResId: Int, val icon: ImageVector, val route: String)
 
 @Composable
 fun AppNavigation() {
     val navController = rememberNavController()
     val bottomNavItems =
             listOf(
-                    BottomNavItem("Home", Icons.Default.Home, Screen.HomeNav.route),
-                    BottomNavItem("My PDFs", Icons.Default.Folder, Screen.MyPdfsNav.route),
-                    BottomNavItem("Credits", Icons.Default.CreditCard, Screen.CreditsNav.route),
-                    BottomNavItem("Settings", Icons.Default.Settings, Screen.SettingsNav.route)
+                    BottomNavItem(R.string.nav_home, Icons.Default.Home, Screen.HomeNav.route),
+                    BottomNavItem(
+                            R.string.nav_my_pdfs,
+                            Icons.Default.Folder,
+                            Screen.MyPdfsNav.route
+                    ),
+                    BottomNavItem(
+                            R.string.nav_credits,
+                            Icons.Default.CreditCard,
+                            Screen.CreditsNav.route
+                    ),
+                    BottomNavItem(
+                            R.string.nav_settings,
+                            Icons.Default.Settings,
+                            Screen.SettingsNav.route
+                    )
             )
 
     Scaffold(
@@ -66,8 +81,13 @@ fun AppNavigation() {
                                         restoreState = true
                                     }
                                 },
-                                icon = { Icon(item.icon, contentDescription = item.label) },
-                                label = { Text(item.label) }
+                                icon = {
+                                    Icon(
+                                            item.icon,
+                                            contentDescription = stringResource(item.labelResId)
+                                    )
+                                },
+                                label = { Text(stringResource(item.labelResId)) }
                         )
                     }
                 }

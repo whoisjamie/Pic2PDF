@@ -9,6 +9,7 @@ import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import androidx.work.WorkInfo
 import androidx.work.WorkManager
+import com.neopulsar.pic2pdf.R
 import com.neopulsar.pic2pdf.core.data.repository.PdfRepository
 import com.neopulsar.pic2pdf.core.worker.PdfGenerationWorker
 import java.util.UUID
@@ -119,7 +120,10 @@ class PdfProgressViewModel(
                         )
                     }
             application.startActivity(
-                    Intent.createChooser(openIntent, "Open PDF with...")
+                    Intent.createChooser(
+                                    openIntent,
+                                    application.getString(R.string.action_open_pdf_with)
+                            )
                             .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
             )
         }
@@ -135,7 +139,7 @@ class PdfProgressViewModel(
                         addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION)
                     }
             application.startActivity(
-                    Intent.createChooser(shareIntent, "Share PDF...")
+                    Intent.createChooser(shareIntent, application.getString(R.string.btn_share_pdf))
                             .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
             )
         }

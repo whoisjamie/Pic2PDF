@@ -16,6 +16,7 @@ import androidx.compose.material3.*
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
@@ -37,6 +38,10 @@ import com.neopulsar.pic2pdf.core.ads.BannerAd
 import com.neopulsar.pic2pdf.core.data.repository.DEFAULT_DAILY_CREDITS
 import com.neopulsar.pic2pdf.core.utils.PdfActions
 import com.neopulsar.pic2pdf.ui.navigation.Screen
+import java.text.SimpleDateFormat
+import java.util.Date
+import java.util.Locale
+import java.util.concurrent.TimeUnit
 import org.koin.androidx.compose.koinViewModel
 
 @Composable
@@ -393,7 +398,7 @@ private fun RecentPdfCard(item: RecentPdfItem, onClick: () -> Unit) {
                                 Spacer(modifier = Modifier.height(4.dp))
                                 Row(verticalAlignment = Alignment.CenterVertically) {
                                         Text(
-                                                text = item.creationDate,
+                                                text = formatRelativeDate(item.creationTimestamp),
                                                 style = MaterialTheme.typography.labelSmall,
                                                 color = MaterialTheme.colorScheme.onSurfaceVariant
                                         )
@@ -444,6 +449,23 @@ private fun EmptyRecentsState() {
                                 color = MaterialTheme.colorScheme.onSurfaceVariant,
                                 textAlign = TextAlign.Center
                         )
+                }
+        }
+}
+
+@Composable
+fun formatRelativeDate(timestamp: Long): String {
+        val creationDate = Date(timestamp)
+        val now = Date()
+        val diff = now.time - creationDate.time
+        return when {
+                TimeUnit.MILLISECONDS.toDays(diff) == 0L -> stringResource(R.string.date_today)
+                TimeUnit.MILLISECONDS.toDays(diff) == 1L -> stringResource(R.string.date_yesterday)
+                else -> {
+                        val dateFormat = remember {
+                                SimpleDateFormat("MMM dd, yyyy", Locale.getDefault())
+                        }
+                        remember(timestamp) { dateFormat.format(creationDate) }
                 }
         }
 }

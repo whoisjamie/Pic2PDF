@@ -175,4 +175,18 @@
     <string name="empty_msg_no_results">Qidiruvingizga mos PDF fayllari topilmadi.</string>
     <string name="empty_msg_no_pdfs">Pastdagi \u002b tugmasini bosib birinchi PDF\'ni yarating.</string>
     <string name="sheet_title_sort_by">Saralash</string>
+
+    <!-- Missing DPI and navigation strings -->
+    <string name="label_dpi">PDF aniqligi (DPI)</string>
+    <string name="dpi_72">72 DPI (Kichik)</string>
+    <string name="dpi_150">150 DPI (O\'rtacha)</string>
+    <string name="dpi_300">300 DPI (Yuqori/Pro)</string>
+    <string name="nav_home">Bosh sahifa</string>
+    <string name="nav_my_pdfs">Mening PDF\'larim</string>
+    <string name="nav_credits">Kreditlar</string>
+    <string name="nav_settings">Sozlamalar</string>
+    <string name="msg_select_images_first">Iltimos, avval rasm tanlang</string>
+    <string name="msg_no_images_selected">PDF yaratish uchun rasm tanlanmadi</string>
+    <string name="date_today">Bugun</string>
+    <string name="date_yesterday">Kecha</string>
 </resources>

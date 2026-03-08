@@ -32,6 +32,9 @@ import androidx.navigation.NavController
 import com.neopulsar.pic2pdf.R
 import com.neopulsar.pic2pdf.ui.navigation.Screen
 import com.neopulsar.pic2pdf.ui.theme.AppPrimary
+import java.text.SimpleDateFormat
+import java.util.Date
+import java.util.Locale
 import kotlinx.coroutines.launch
 import org.koin.androidx.compose.koinViewModel
 
@@ -324,8 +327,21 @@ private fun PdfListItem(item: MyPdfItem, onClick: () -> Unit) {
                                                 tint = MaterialTheme.colorScheme.onSurfaceVariant
                                         )
                                         Spacer(modifier = Modifier.width(4.dp))
+                                        val dateFormat = remember {
+                                                SimpleDateFormat(
+                                                        "MMM dd, yyyy",
+                                                        Locale.getDefault()
+                                                )
+                                        }
+                                        val dateStr =
+                                                remember(item.creationTimestamp) {
+                                                        dateFormat.format(
+                                                                Date(item.creationTimestamp)
+                                                        )
+                                                }
                                         Text(
-                                                text = item.formattedDate,
+                                                text =
+                                                        "${stringResource(R.string.label_created)}$dateStr",
                                                 style = MaterialTheme.typography.bodySmall,
                                                 color = MaterialTheme.colorScheme.onSurfaceVariant
                                         )

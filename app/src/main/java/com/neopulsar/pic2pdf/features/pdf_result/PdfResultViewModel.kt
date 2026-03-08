@@ -7,21 +7,22 @@ import androidx.core.net.toUri
 import androidx.lifecycle.SavedStateHandle
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
+import com.neopulsar.pic2pdf.R
 import com.neopulsar.pic2pdf.core.data.database.entity.GeneratedPdfEntity
 import com.neopulsar.pic2pdf.core.data.repository.PdfRepository
 import kotlinx.coroutines.flow.*
-import kotlinx.coroutines.launch
 import kotlinx.coroutines.flow.update
+import kotlinx.coroutines.launch
 
 data class PdfResultState(
-    val pdfDetails: GeneratedPdfEntity? = null,
-    val isRenameDialogVisible: Boolean = false
+        val pdfDetails: GeneratedPdfEntity? = null,
+        val isRenameDialogVisible: Boolean = false
 )
 
 class PdfResultViewModel(
-    savedStateHandle: SavedStateHandle,
-    private val pdfRepository: PdfRepository,
-    private val application: Application
+        savedStateHandle: SavedStateHandle,
+        private val pdfRepository: PdfRepository,
+        private val application: Application
 ) : ViewModel() {
 
     private val pdfId: Long = checkNotNull(savedStateHandle["pdfId"])
@@ -32,11 +33,10 @@ class PdfResultViewModel(
     init {
         Log.d("PdfResultViewModel", "init with pdfId: $pdfId")
         viewModelScope.launch {
-            pdfRepository.getPdfStream(pdfId)
-                .collect { pdf ->
-                    Log.d("PdfResultViewModel", "PDF details updated: $pdf")
-                    _state.update { it.copy(pdfDetails = pdf) }
-                }
+            pdfRepository.getPdfStream(pdfId).collect { pdf ->
+                Log.d("PdfResultViewModel", "PDF details updated: $pdf")
+                _state.update { it.copy(pdfDetails = pdf) }
+            }
         }
     }
 
@@ -66,13 +66,20 @@ class PdfResultViewModel(
     fun onOpen() {
         Log.d("PdfResultViewModel", "Open clicked")
         state.value.pdfDetails?.let { pdf ->
-            val openIntent = Intent(Intent.ACTION_VIEW).apply {
-                setDataAndType(pdf.fileUri.toUri(), "application/pdf")
-                addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION or Intent.FLAG_ACTIVITY_NEW_TASK)
-            }
+            val openIntent =
+                    Intent(Intent.ACTION_VIEW).apply {
+                        setDataAndType(pdf.fileUri.toUri(), "application/pdf")
+                        addFlags(
+                                Intent.FLAG_GRANT_READ_URI_PERMISSION or
+                                        Intent.FLAG_ACTIVITY_NEW_TASK
+                        )
+                    }
             application.startActivity(
-                Intent.createChooser(openIntent, "Open PDF with...")
-                    .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
+                    Intent.createChooser(
+                                    openIntent,
+                                    application.getString(R.string.action_open_pdf_with)
+                            )
+                            .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
             )
         }
     }
@@ -80,14 +87,15 @@ class PdfResultViewModel(
     fun onShare() {
         Log.d("PdfResultViewModel", "Share clicked")
         state.value.pdfDetails?.let { pdf ->
-            val shareIntent = Intent(Intent.ACTION_SEND).apply {
-                type = "application/pdf"
-                putExtra(Intent.EXTRA_STREAM, pdf.fileUri.toUri())
-                addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION)
-            }
+            val shareIntent =
+                    Intent(Intent.ACTION_SEND).apply {
+                        type = "application/pdf"
+                        putExtra(Intent.EXTRA_STREAM, pdf.fileUri.toUri())
+                        addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION)
+                    }
             application.startActivity(
-                Intent.createChooser(shareIntent, "Share PDF...")
-                    .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
+                    Intent.createChooser(shareIntent, application.getString(R.string.btn_share_pdf))
+                            .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
             )
         }
     }
