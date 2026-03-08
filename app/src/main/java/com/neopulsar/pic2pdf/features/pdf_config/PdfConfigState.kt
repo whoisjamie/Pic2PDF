@@ -23,5 +23,7 @@ data class PdfConfigState(
         val margin: PdfMargin = PdfMargin.NONE,
         val imageQuality: Float = 0.8f,
         val showPageNumbers: Boolean = true,
-        val removeWatermark: Boolean = false
+        val removeWatermark: Boolean = false,
+        val dpi: com.neopulsar.pic2pdf.core.model.PdfDpi =
+                com.neopulsar.pic2pdf.core.model.PdfDpi.DPI_150
 )

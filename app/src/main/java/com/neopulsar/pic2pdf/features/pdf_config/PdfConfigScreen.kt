@@ -18,6 +18,7 @@ import androidx.compose.material.icons.filled.CropFree
 import androidx.compose.material.icons.filled.CropLandscape
 import androidx.compose.material.icons.filled.CropPortrait
 import androidx.compose.material.icons.filled.FormatListNumbered
+import androidx.compose.material.icons.filled.HighQuality
 import androidx.compose.material.icons.filled.WorkspacePremium
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
@@ -34,6 +35,7 @@ import androidx.navigation.NavController
 import com.neopulsar.pic2pdf.R
 import com.neopulsar.pic2pdf.core.model.PageOrientation
 import com.neopulsar.pic2pdf.core.model.PageSize
+import com.neopulsar.pic2pdf.core.model.PdfDpi
 import com.neopulsar.pic2pdf.ui.navigation.Screen
 import com.neopulsar.pic2pdf.ui.theme.AppPrimary
 import com.neopulsar.pic2pdf.ui.theme.AppSecondary
@@ -173,6 +175,27 @@ fun PdfConfigurationScreen(
                                                 viewModel.onEvent(
                                                         PdfConfigEvent.OnImageQualityChanged(it)
                                                 )
+                                        }
+                                )
+
+                                Spacer(modifier = Modifier.height(24.dp))
+
+                                DpiSelector(
+                                        selected = state.dpi,
+                                        isProUser = isPro,
+                                        onSelect = {
+                                                viewModel.onEvent(PdfConfigEvent.OnDpiChanged(it))
+                                        },
+                                        onProRequired = {
+                                                Toast.makeText(
+                                                                context,
+                                                                context.getString(
+                                                                        R.string
+                                                                                .msg_pro_feature_only
+                                                                ),
+                                                                Toast.LENGTH_SHORT
+                                                        )
+                                                        .show()
                                         }
                                 )
                         }
@@ -654,4 +677,122 @@ fun OutOfCreditsDialog(onDismiss: () -> Unit, onGetCredits: () -> Unit) {
                         }
                 }
         )
+}
+
+@OptIn(ExperimentalMaterial3Api::class)
+@Composable
+fun DpiSelector(
+        selected: PdfDpi,
+        isProUser: Boolean,
+        onSelect: (PdfDpi) -> Unit,
+        onProRequired: () -> Unit
+) {
+        var expanded by remember { mutableStateOf(false) }
+        val haptic = androidx.compose.ui.platform.LocalHapticFeedback.current
+
+        Column {
+                Text(
+                        text = stringResource(R.string.label_dpi),
+                        style = MaterialTheme.typography.labelLarge,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                        modifier = Modifier.padding(bottom = 8.dp)
+                )
+
+                ExposedDropdownMenuBox(expanded = expanded, onExpandedChange = { expanded = it }) {
+                        OutlinedTextField(
+                                modifier = Modifier.fillMaxWidth().menuAnchor(),
+                                readOnly = true,
+                                value = getDpiLabel(selected),
+                                onValueChange = {},
+                                trailingIcon = {
+                                        ExposedDropdownMenuDefaults.TrailingIcon(
+                                                expanded = expanded
+                                        )
+                                },
+                                leadingIcon = {
+                                        Icon(
+                                                Icons.Default.HighQuality,
+                                                contentDescription = null,
+                                                tint = AppPrimary,
+                                                modifier = Modifier.size(24.dp)
+                                        )
+                                },
+                                shape = RoundedCornerShape(12.dp),
+                                colors =
+                                        OutlinedTextFieldDefaults.colors(
+                                                focusedBorderColor = AppPrimary,
+                                                unfocusedBorderColor =
+                                                        MaterialTheme.colorScheme.outline.copy(
+                                                                alpha = 0.5f
+                                                        )
+                                        )
+                        )
+                        ExposedDropdownMenu(
+                                expanded = expanded,
+                                onDismissRequest = { expanded = false }
+                        ) {
+                                PdfDpi.entries.forEach { dpi ->
+                                        val isProFeature = dpi == PdfDpi.DPI_300
+                                        DropdownMenuItem(
+                                                text = {
+                                                        Row(
+                                                                verticalAlignment =
+                                                                        Alignment.CenterVertically
+                                                        ) {
+                                                                Text(getDpiLabel(dpi))
+                                                                if (isProFeature) {
+                                                                        Spacer(
+                                                                                modifier =
+                                                                                        Modifier.width(
+                                                                                                8.dp
+                                                                                        )
+                                                                        )
+                                                                        Icon(
+                                                                                imageVector =
+                                                                                        Icons.Default
+                                                                                                .WorkspacePremium,
+                                                                                contentDescription =
+                                                                                        stringResource(
+                                                                                                R.string
+                                                                                                        .pro_badge
+                                                                                        ),
+                                                                                tint = AppSecondary,
+                                                                                modifier =
+                                                                                        Modifier.size(
+                                                                                                16.dp
+                                                                                        )
+                                                                        )
+                                                                }
+                                                        }
+                                                },
+                                                onClick = {
+                                                        haptic.performHapticFeedback(
+                                                                androidx.compose.ui.hapticfeedback
+                                                                        .HapticFeedbackType
+                                                                        .LongPress
+                                                        )
+                                                        expanded = false
+                                                        if (isProFeature && !isProUser) {
+                                                                onProRequired()
+                                                        } else {
+                                                                onSelect(dpi)
+                                                        }
+                                                },
+                                                contentPadding =
+                                                        ExposedDropdownMenuDefaults
+                                                                .ItemContentPadding
+                                        )
+                                }
+                        }
+                }
+        }
+}
+
+@Composable
+private fun getDpiLabel(dpi: PdfDpi): String {
+        return when (dpi) {
+                PdfDpi.DPI_72 -> stringResource(R.string.dpi_72)
+                PdfDpi.DPI_150 -> stringResource(R.string.dpi_150)
+                PdfDpi.DPI_300 -> stringResource(R.string.dpi_300)
+        }
 }

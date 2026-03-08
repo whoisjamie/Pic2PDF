@@ -43,6 +43,10 @@
     <string name="section_quality">Quality</string>
     <string name="label_image_quality">Image Quality</string>
     <string name="quality_hint">Higher = better quality + larger file size</string>
+    <string name="label_dpi">PDF Resolution (DPI)</string>
+    <string name="dpi_72">72 DPI (Web)</string>
+    <string name="dpi_150">150 DPI (Standard)</string>
+    <string name="dpi_300">300 DPI (Print/Pro)</string>
     <string name="section_content">Content</string>
     <string name="label_add_page_numbers">Add page numbers</string>
     <string name="label_remove_watermark">Remove watermark</string>

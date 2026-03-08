@@ -21,6 +21,7 @@ interface PdfCreator {
             context: Context,
             imageUris: List<Uri>,
             pageSize: PageSize,
+            dpi: com.neopulsar.pic2pdf.core.model.PdfDpi,
             orientation: PageOrientation,
             scaleMode: ScaleMode,
             margin: com.neopulsar.pic2pdf.core.model.PdfMargin,
