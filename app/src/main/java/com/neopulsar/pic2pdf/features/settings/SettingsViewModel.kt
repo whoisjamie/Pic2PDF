@@ -47,18 +47,7 @@ class SettingsViewModel(
             )
 
     init {
-        // Apply the saved language when ViewModel is created
-        viewModelScope.launch {
-            preferencesRepository.userLanguage.collect { language ->
-                val localeList =
-                        if (language.isEmpty()) {
-                            LocaleListCompat.getEmptyLocaleList()
-                        } else {
-                            LocaleListCompat.forLanguageTags(language)
-                        }
-                AppCompatDelegate.setApplicationLocales(localeList)
-            }
-        }
+        // App language loading has been moved to MainViewModel for earlier execution
     }
 
     fun onThemeChanged(theme: Theme) {
