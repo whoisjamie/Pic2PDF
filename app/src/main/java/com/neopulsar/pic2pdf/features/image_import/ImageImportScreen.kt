@@ -1,6 +1,8 @@
 package com.neopulsar.pic2pdf.features.image_import
 
+import android.app.Activity
 import androidx.activity.compose.rememberLauncherForActivityResult
+import androidx.activity.result.IntentSenderRequest
 import androidx.activity.result.PickVisualMediaRequest
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.Image
@@ -61,6 +63,9 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 import androidx.navigation.NavController
 import coil.compose.rememberAsyncImagePainter
+import com.google.mlkit.vision.documentscanner.GmsDocumentScannerOptions
+import com.google.mlkit.vision.documentscanner.GmsDocumentScanning
+import com.google.mlkit.vision.documentscanner.GmsDocumentScanningResult
 import com.neopulsar.pic2pdf.R
 import com.neopulsar.pic2pdf.ui.navigation.Screen
 import org.koin.androidx.compose.koinViewModel
@@ -108,15 +113,17 @@ fun ImageImportScreen(
                     onResult = { uris -> viewModel.onImagesAdded(uris) }
             )
 
-    val cameraLauncher =
+    val scannerLauncher =
             rememberLauncherForActivityResult(
-                    contract = ActivityResultContracts.TakePicture(),
-                    onResult = { success ->
-                        if (success) {
-                            viewModel.tempImageUri?.let { viewModel.onImagesAdded(listOf(it)) }
-                        }
+                    contract = ActivityResultContracts.StartIntentSenderForResult()
+            ) { result ->
+                if (result.resultCode == Activity.RESULT_OK) {
+                    val scanResult = GmsDocumentScanningResult.fromActivityResultIntent(result.data)
+                    scanResult?.pages?.let { pages ->
+                        viewModel.onImagesAdded(pages.map { it.imageUri })
                     }
-            )
+                }
+            }
 
     val filesLauncher =
             rememberLauncherForActivityResult(
@@ -201,8 +208,24 @@ fun ImageImportScreen(
                             text = { Text(stringResource(R.string.menu_take_photo)) },
                             onClick = {
                                 showAddMenu = false
-                                val uri = viewModel.getUriForCameraPhoto(context)
-                                cameraLauncher.launch(uri)
+                                val options =
+                                        GmsDocumentScannerOptions.Builder()
+                                                .setGalleryImportAllowed(false)
+                                                .setResultFormats(
+                                                        GmsDocumentScannerOptions.RESULT_FORMAT_JPEG
+                                                )
+                                                .build()
+
+                                val scanner = GmsDocumentScanning.getClient(options)
+                                val activity = context as? Activity
+                                activity?.let {
+                                    scanner.getStartScanIntent(it).addOnSuccessListener {
+                                            intentSender ->
+                                        scannerLauncher.launch(
+                                                IntentSenderRequest.Builder(intentSender).build()
+                                        )
+                                    }
+                                }
                             },
                             leadingIcon = {
                                 Icon(Icons.Default.PhotoCamera, contentDescription = null)

@@ -109,6 +109,7 @@ dependencies {
 
     implementation(libs.play.billing.ktx)
     implementation(libs.play.services.ads)
+    implementation(libs.play.services.mlkit.document.scanner)
 
     implementation(libs.guava)
     implementation(libs.reorderable)

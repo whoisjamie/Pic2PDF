@@ -18,6 +18,7 @@ reorderable = "3.0.0"
 koinBom = "4.1.1"
 playBilling = "8.0.0"
 playServicesAds = "24.7.0"
+playServicesMlkitDocumentScanner = "16.0.0-beta1"
 
 # Navigation
 navigationCompose = "2.9.5"
@@ -79,6 +80,7 @@ coil-compose = { module = "io.coil-kt:coil-compose", version.ref = "coil" }
 androidx-datastore-preferences = { group = "androidx.datastore", name = "datastore-preferences", version.ref = "datastore" }
 play-billing-ktx = { group = "com.android.billingclient", name = "billing-ktx", version.ref = "playBilling" }
 play-services-ads = { group = "com.google.android.gms", name = "play-services-ads", version.ref = "playServicesAds" }
+play-services-mlkit-document-scanner = { group = "com.google.android.gms", name = "play-services-mlkit-document-scanner", version.ref = "playServicesMlkitDocumentScanner" }
 
 
 # Testing
