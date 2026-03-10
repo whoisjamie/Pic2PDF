@@ -75,6 +75,10 @@
     <string name="open_pdf_chooser_title">Open PDF with...</string>
     <string name="cd_next">Next Step</string>
     <string name="cd_clear_all">Clear all images</string>
+    <!-- Basic Editor -->
+    <string name="action_rotate_90">Rotate 90°</string>
+    <string name="action_bw_filter">B&amp;W Filter</string>
+    <string name="cd_edit_image">Edit Image</string>
     <string name="cd_remove_image">Remove image</string>
     <string name="cd_expand_menu">Expand options</string>
     <string name="btn_open_pdf">Open PDF</string>

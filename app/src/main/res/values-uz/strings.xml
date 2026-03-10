@@ -72,7 +72,10 @@
     <string name="open_pdf_chooser_title">PDF ni ochish...</string>
     <string name="cd_next">Keyingi qadam</string>
     <string name="cd_clear_all">Barcha rasmlarni tozalash</string>
-    <string name="cd_remove_image">Rasmni o\'chirish</string>
+    <!-- Basic Editor -->
+    <string name="action_rotate_90">90° ga burish</string>
+    <string name="action_bw_filter">Oq-qora filtri</string>
+    <string name="cd_edit_image">Rasmni tahrirlash</string>
     <string name="cd_expand_menu">Variantlarni kengaytirish</string>
     <string name="btn_open_pdf">PDF ni ochish</string>
     <string name="btn_share_pdf">PDF ni ulashish</string>
