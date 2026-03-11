@@ -87,6 +87,9 @@ fun HomeScreen(navController: NavController, viewModel: HomeViewModel = koinView
                                         recentPdfs = state.recentPdfs,
                                         onPdfClicked = { pdfItem ->
                                                 PdfActions.openPdf(context, pdfItem.uriString)
+                                        },
+                                        onCreateFirstPdfClicked = {
+                                                navController.navigate(Screen.ImageImport.route)
                                         }
                                 )
                         }
@@ -332,7 +335,8 @@ private fun CreateNewPdfButton(onClick: () -> Unit) {
 @Composable
 private fun RecentFilesSection(
         recentPdfs: List<RecentPdfItem>,
-        onPdfClicked: (RecentPdfItem) -> Unit
+        onPdfClicked: (RecentPdfItem) -> Unit,
+        onCreateFirstPdfClicked: () -> Unit
 ) {
         Column {
                 Text(
@@ -342,7 +346,9 @@ private fun RecentFilesSection(
                         modifier = Modifier.padding(bottom = 16.dp)
                 )
                 if (recentPdfs.isEmpty()) {
-                        EmptyRecentsState()
+                        EmptyRecentsState(
+                                onCreatePdfClicked = onCreateFirstPdfClicked
+                        )
                 } else {
                         LazyRow(
                                 horizontalArrangement = Arrangement.spacedBy(16.dp),
@@ -423,40 +429,72 @@ private fun RecentPdfCard(item: RecentPdfItem, onClick: () -> Unit) {
 }
 
 @Composable
-private fun EmptyRecentsState() {
+private fun EmptyRecentsState(onCreatePdfClicked: () -> Unit) {
+        val gradientBrush = Brush.radialGradient(
+                colors = listOf(
+                        MaterialTheme.colorScheme.primary.copy(alpha = 0.15f),
+                        Color.Transparent
+                )
+        )
+
         Box(
-                modifier = Modifier.fillMaxWidth().padding(vertical = 32.dp), // Increased padding
+                modifier = Modifier.fillMaxWidth().padding(vertical = 48.dp),
                 contentAlignment = Alignment.Center
         ) {
                 Column(
                         horizontalAlignment = Alignment.CenterHorizontally,
                         verticalArrangement = Arrangement.Center
                 ) {
-                        // Icon with circular background
                         Box(
-                                modifier =
-                                        Modifier.size(80.dp)
-                                                .clip(CircleShape)
-                                                .background(
-                                                        MaterialTheme.colorScheme.primaryContainer
-                                                                .copy(alpha = 0.5f)
-                                                ),
+                                modifier = Modifier
+                                        .size(120.dp)
+                                        .background(gradientBrush),
                                 contentAlignment = Alignment.Center
                         ) {
                                 Icon(
                                         imageVector = Icons.Default.FileCopy,
                                         contentDescription = null,
-                                        modifier = Modifier.size(40.dp),
+                                        modifier = Modifier.size(56.dp),
                                         tint = MaterialTheme.colorScheme.primary
                                 )
                         }
-                        Spacer(modifier = Modifier.height(16.dp))
+                        Spacer(modifier = Modifier.height(24.dp))
                         Text(
                                 text = stringResource(R.string.empty_recent_pdfs),
-                                style = MaterialTheme.typography.bodyMedium,
-                                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                                style = MaterialTheme.typography.titleMedium,
+                                fontWeight = FontWeight.SemiBold,
+                                color = MaterialTheme.colorScheme.onSurface,
                                 textAlign = TextAlign.Center
                         )
+                        Spacer(modifier = Modifier.height(8.dp))
+                        Text(
+                                text = stringResource(R.string.empty_msg_no_pdfs),
+                                style = MaterialTheme.typography.bodyMedium,
+                                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                                textAlign = TextAlign.Center,
+                                modifier = Modifier.padding(horizontal = 32.dp)
+                        )
+                        Spacer(modifier = Modifier.height(24.dp))
+                        val haptic = androidx.compose.ui.platform.LocalHapticFeedback.current
+                        OutlinedButton(
+                                onClick = {
+                                        haptic.performHapticFeedback(androidx.compose.ui.hapticfeedback.HapticFeedbackType.LongPress)
+                                        onCreatePdfClicked()
+                                },
+                                shape = RoundedCornerShape(12.dp),
+                                colors = ButtonDefaults.outlinedButtonColors(
+                                        contentColor = MaterialTheme.colorScheme.primary
+                                ),
+                                border = androidx.compose.foundation.BorderStroke(
+                                        1.dp,
+                                        MaterialTheme.colorScheme.primary.copy(alpha = 0.5f)
+                                )
+                        ) {
+                                Text(
+                                        text = stringResource(R.string.btn_create_first_pdf),
+                                        fontWeight = FontWeight.Bold
+                                )
+                        }
                 }
         }
 }

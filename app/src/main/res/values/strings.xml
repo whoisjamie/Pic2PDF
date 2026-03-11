@@ -83,6 +83,7 @@
     <string name="cd_expand_menu">Expand options</string>
     <string name="btn_open_pdf">Open PDF</string>
     <string name="btn_share_pdf">Share PDF</string>
+    <string name="btn_create_first_pdf">Create Your First PDF</string>
     <string name="cd_home">Go Home</string>
     <string name="action_rename">Rename</string>
     <string name="action_delete">Delete</string>

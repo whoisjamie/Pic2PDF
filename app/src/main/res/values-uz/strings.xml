@@ -79,6 +79,7 @@
     <string name="cd_expand_menu">Variantlarni kengaytirish</string>
     <string name="btn_open_pdf">PDF ni ochish</string>
     <string name="btn_share_pdf">PDF ni ulashish</string>
+    <string name="btn_create_first_pdf">Birinchi PDFingizni yarating</string>
     <string name="cd_home">Bosh sahifaga</string>
     <string name="action_rename">Nomini o\'zgartirish</string>
     <string name="action_delete">O\'chirish</string>

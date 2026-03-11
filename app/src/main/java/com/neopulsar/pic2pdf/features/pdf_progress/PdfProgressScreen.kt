@@ -318,19 +318,26 @@ fun PdfProgressScreen(
                                         ) {
                                                 Spacer(modifier = Modifier.weight(1f))
 
-                                                Box(
-                                                        modifier = Modifier.size(200.dp),
-                                                        contentAlignment = Alignment.Center
+                                                Column(
+                                                        modifier = Modifier.fillMaxWidth(),
+                                                        horizontalAlignment = Alignment.CenterHorizontally
                                                 ) {
-                                                        CircularProgressIndicator(
-                                                                progress = { animatedProgress },
-                                                                modifier = Modifier.fillMaxSize(),
-                                                                strokeWidth = 12.dp,
-                                                                trackColor =
-                                                                        MaterialTheme.colorScheme
-                                                                                .surfaceVariant,
-                                                                strokeCap = StrokeCap.Round
+                                                        val composition by com.airbnb.lottie.compose.rememberLottieComposition(
+                                                                com.airbnb.lottie.compose.LottieCompositionSpec.RawRes(R.raw.pdf_loading_anim)
                                                         )
+                                                        val lottieProgress by com.airbnb.lottie.compose.animateLottieCompositionAsState(
+                                                                composition = composition,
+                                                                iterations = com.airbnb.lottie.compose.LottieConstants.IterateForever,
+                                                                isPlaying = !state.isComplete
+                                                        )
+                                                        
+                                                        com.airbnb.lottie.compose.LottieAnimation(
+                                                                composition = composition,
+                                                                progress = { lottieProgress },
+                                                                modifier = Modifier.size(200.dp)
+                                                        )
+
+                                                        Spacer(modifier = Modifier.height(16.dp))
 
                                                         val percent =
                                                                 (state.progressFraction * 100)

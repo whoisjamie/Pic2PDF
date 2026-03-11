@@ -147,7 +147,10 @@ fun MyPdfsScreen(navController: NavController, viewModel: MyPdfsViewModel = koin
                         Spacer(modifier = Modifier.height(8.dp))
 
                         if (filteredPdfs.isEmpty()) {
-                                EmptyState(state.searchQuery)
+                                EmptyState(
+                                        searchQuery = state.searchQuery,
+                                        onCreatePdfClicked = { navController.navigate(Screen.ImageImport.route) }
+                                )
                         } else {
                                 LazyColumn(
                                         verticalArrangement = Arrangement.spacedBy(16.dp),
@@ -364,7 +367,7 @@ private fun PdfListItem(item: MyPdfItem, onClick: () -> Unit) {
 }
 
 @Composable
-private fun EmptyState(searchQuery: String) {
+private fun EmptyState(searchQuery: String, onCreatePdfClicked: () -> Unit) {
         val isSearching = searchQuery.isNotBlank()
 
         val title =
@@ -374,6 +377,13 @@ private fun EmptyState(searchQuery: String) {
                 if (isSearching) stringResource(R.string.empty_msg_no_results)
                 else stringResource(R.string.empty_msg_no_pdfs)
         val icon = if (isSearching) Icons.Default.SearchOff else Icons.AutoMirrored.Filled.NoteAdd
+
+        val gradientBrush = androidx.compose.ui.graphics.Brush.radialGradient(
+                colors = listOf(
+                        MaterialTheme.colorScheme.primary.copy(alpha = 0.15f),
+                        Color.Transparent
+                )
+        )
 
         Box(
                 modifier = Modifier.fillMaxSize().padding(bottom = 80.dp),
@@ -385,27 +395,25 @@ private fun EmptyState(searchQuery: String) {
                         modifier = Modifier.padding(horizontal = 32.dp)
                 ) {
                         Box(
-                                modifier =
-                                        Modifier.size(100.dp)
-                                                .background(
-                                                        MaterialTheme.colorScheme
-                                                                .surfaceContainerHighest,
-                                                        CircleShape
-                                                ),
+                                modifier = Modifier
+                                        .size(120.dp)
+                                        .background(gradientBrush),
                                 contentAlignment = Alignment.Center
                         ) {
                                 Icon(
                                         imageVector = icon,
                                         contentDescription = null,
-                                        modifier = Modifier.size(48.dp),
-                                        tint = MaterialTheme.colorScheme.onSurfaceVariant
+                                        modifier = Modifier.size(56.dp),
+                                        tint = MaterialTheme.colorScheme.primary
                                 )
                         }
                         Spacer(modifier = Modifier.height(24.dp))
                         Text(
                                 text = title,
-                                style = MaterialTheme.typography.headlineSmall,
-                                fontWeight = FontWeight.Bold
+                                style = MaterialTheme.typography.titleMedium,
+                                fontWeight = FontWeight.SemiBold,
+                                color = MaterialTheme.colorScheme.onSurface,
+                                textAlign = TextAlign.Center
                         )
                         Spacer(modifier = Modifier.height(8.dp))
                         Text(
@@ -414,6 +422,29 @@ private fun EmptyState(searchQuery: String) {
                                 color = MaterialTheme.colorScheme.onSurfaceVariant,
                                 textAlign = TextAlign.Center
                         )
+                        if (!isSearching) {
+                                Spacer(modifier = Modifier.height(24.dp))
+                                val haptic = androidx.compose.ui.platform.LocalHapticFeedback.current
+                                OutlinedButton(
+                                        onClick = {
+                                                haptic.performHapticFeedback(androidx.compose.ui.hapticfeedback.HapticFeedbackType.LongPress)
+                                                onCreatePdfClicked()
+                                        },
+                                        shape = RoundedCornerShape(12.dp),
+                                        colors = ButtonDefaults.outlinedButtonColors(
+                                                contentColor = MaterialTheme.colorScheme.primary
+                                        ),
+                                        border = androidx.compose.foundation.BorderStroke(
+                                                1.dp,
+                                                MaterialTheme.colorScheme.primary.copy(alpha = 0.5f)
+                                        )
+                                ) {
+                                        Text(
+                                                text = stringResource(R.string.btn_create_first_pdf),
+                                                fontWeight = FontWeight.Bold
+                                        )
+                                }
+                        }
                 }
         }
 }
