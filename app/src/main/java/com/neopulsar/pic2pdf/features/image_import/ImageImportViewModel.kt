@@ -8,9 +8,12 @@ import com.neopulsar.pic2pdf.core.data.CreationRepository
 import kotlinx.coroutines.launch
 
 // Simple data class for the items in our grid
-data class ImageItem(val uri: Uri, val id: Long = System.nanoTime())
+data class ImageItem(val uri: Uri, val id: String = java.util.UUID.randomUUID().toString())
 
-class ImageImportViewModel(private val creationRepository: CreationRepository) : ViewModel() {
+class ImageImportViewModel(
+        private val creationRepository: CreationRepository,
+        private val application: android.app.Application
+) : ViewModel() {
 
     // Using a mutableStateListOf is great for lists that will be reordered in Compose
     var images = mutableStateListOf<ImageItem>()
@@ -19,6 +22,31 @@ class ImageImportViewModel(private val creationRepository: CreationRepository) :
     fun onImagesAdded(uris: List<Uri>) {
         // We filter out any potential null URIs that might come from the camera result
         images.addAll(uris.map { ImageItem(it) })
+    }
+
+    fun onScannerImagesReceived(uris: List<Uri>) {
+        viewModelScope.launch(kotlinx.coroutines.Dispatchers.IO) {
+            val copiedUris = uris.mapNotNull { uri ->
+                try {
+                    val tempFile = java.io.File(
+                            application.cacheDir,
+                            "scanned_${java.util.UUID.randomUUID()}.jpg"
+                    )
+                    application.contentResolver.openInputStream(uri)?.use { input ->
+                        tempFile.outputStream().use { output ->
+                            input.copyTo(output)
+                        }
+                    }
+                    android.net.Uri.fromFile(tempFile)
+                } catch (e: Exception) {
+                    null
+                }
+            }
+            
+            launch(kotlinx.coroutines.Dispatchers.Main) {
+                images.addAll(copiedUris.map { ImageItem(it) })
+            }
+        }
     }
 
     fun onImageRemoved(item: ImageItem) {

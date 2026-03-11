@@ -103,7 +103,7 @@ fun PdfConfigurationScreen(
                                         }
                                 },
                                 colors =
-                                        TopAppBarDefaults.centerAlignedTopAppBarColors(
+                                        TopAppBarDefaults.topAppBarColors(
                                                 containerColor =
                                                         MaterialTheme.colorScheme.background
                                         )
@@ -305,7 +305,9 @@ private fun PageSizeSelector(selected: PageSize, onSelect: (PageSize) -> Unit) {
 
                 ExposedDropdownMenuBox(expanded = expanded, onExpandedChange = { expanded = it }) {
                         OutlinedTextField(
-                                modifier = Modifier.fillMaxWidth().menuAnchor(),
+                                modifier = Modifier.fillMaxWidth().menuAnchor(
+                                        androidx.compose.material3.ExposedDropdownMenuAnchorType.PrimaryNotEditable
+                                ),
                                 readOnly = true,
                                 value = selected.name,
                                 onValueChange = {},
@@ -714,7 +716,9 @@ fun DpiSelector(
 
                 ExposedDropdownMenuBox(expanded = expanded, onExpandedChange = { expanded = it }) {
                         OutlinedTextField(
-                                modifier = Modifier.fillMaxWidth().menuAnchor(),
+                                modifier = Modifier.fillMaxWidth().menuAnchor(
+                                        androidx.compose.material3.MenuAnchorType.PrimaryNotEditable
+                                ),
                                 readOnly = true,
                                 value = getDpiLabel(selected),
                                 onValueChange = {},

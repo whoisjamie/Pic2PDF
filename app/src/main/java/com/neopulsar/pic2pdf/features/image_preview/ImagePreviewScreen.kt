@@ -10,9 +10,11 @@ import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
 import androidx.compose.material.icons.automirrored.filled.ArrowForward
+import androidx.compose.material.icons.automirrored.filled.RotateRight
 import androidx.compose.material.icons.filled.DragHandle
 import androidx.compose.material.icons.filled.FilterBAndW
-import androidx.compose.material.icons.filled.RotateRight
+import androidx.compose.material.icons.filled.DragHandle
+import androidx.compose.material.icons.filled.FilterBAndW
 import androidx.compose.material3.*
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.collectAsState
@@ -96,7 +98,7 @@ fun ImagePreviewScreen(
                                                 }
                                         ) {
                                                 Icon(
-                                                        imageVector = Icons.Default.RotateRight,
+                                                        imageVector = Icons.AutoMirrored.Filled.RotateRight,
                                                         contentDescription = null
                                                 )
                                                 Spacer(modifier = Modifier.width(8.dp))

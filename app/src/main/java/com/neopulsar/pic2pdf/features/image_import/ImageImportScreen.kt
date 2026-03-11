@@ -120,7 +120,7 @@ fun ImageImportScreen(
                 if (result.resultCode == Activity.RESULT_OK) {
                     val scanResult = GmsDocumentScanningResult.fromActivityResultIntent(result.data)
                     scanResult?.pages?.let { pages ->
-                        viewModel.onImagesAdded(pages.map { it.imageUri })
+                        viewModel.onScannerImagesReceived(pages.map { it.imageUri })
                     }
                 }
             }
