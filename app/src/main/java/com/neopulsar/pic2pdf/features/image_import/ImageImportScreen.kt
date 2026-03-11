@@ -290,6 +290,7 @@ private fun ImageGrid(images: List<ImageItem>, onRemoveClick: (ImageItem) -> Uni
 @Composable
 private fun ImageGridItem(item: ImageItem, onRemoveClick: () -> Unit) {
     Box(modifier = Modifier.clip(RoundedCornerShape(12.dp)).aspectRatio(1f)) {
+        val haptic = androidx.compose.ui.platform.LocalHapticFeedback.current
         Image(
                 painter = rememberAsyncImagePainter(model = item.uri),
                 contentDescription = stringResource(R.string.cd_selected_image),
@@ -298,7 +299,10 @@ private fun ImageGridItem(item: ImageItem, onRemoveClick: () -> Unit) {
         )
 
         IconButton(
-                onClick = onRemoveClick,
+                onClick = {
+                        haptic.performHapticFeedback(androidx.compose.ui.hapticfeedback.HapticFeedbackType.LongPress)
+                        onRemoveClick()
+                },
                 modifier =
                         Modifier.align(Alignment.TopEnd)
                                 .padding(4.dp)

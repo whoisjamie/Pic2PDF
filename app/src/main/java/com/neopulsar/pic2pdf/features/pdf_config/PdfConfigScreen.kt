@@ -252,6 +252,7 @@ fun PdfConfigurationScreen(
 
 @Composable
 private fun GenerateButton(onClick: () -> Unit) {
+        val haptic = androidx.compose.ui.platform.LocalHapticFeedback.current
         Box(
                 modifier =
                         Modifier.fillMaxWidth()
@@ -259,7 +260,13 @@ private fun GenerateButton(onClick: () -> Unit) {
                                 .padding(bottom = 16.dp) // Extra padding for navigation bar
         ) {
                 Button(
-                        onClick = onClick,
+                        onClick = {
+                                haptic.performHapticFeedback(
+                                        androidx.compose.ui.hapticfeedback.HapticFeedbackType
+                                                .LongPress
+                                )
+                                onClick()
+                        },
                         modifier =
                                 Modifier.fillMaxWidth()
                                         .height(56.dp)
@@ -550,9 +557,16 @@ private fun QualitySlider(quality: Float, onValueChange: (Float) -> Unit) {
                                 fontWeight = FontWeight.Bold
                         )
                 }
+                val haptic = androidx.compose.ui.platform.LocalHapticFeedback.current
                 Slider(
                         value = quality,
                         onValueChange = onValueChange,
+                        onValueChangeFinished = {
+                                haptic.performHapticFeedback(
+                                        androidx.compose.ui.hapticfeedback.HapticFeedbackType
+                                                .TextHandleMove
+                                )
+                        },
                         valueRange = 0.1f..1.0f, // Allowed a bit lower quality if needed
                         colors =
                                 SliderDefaults.colors(

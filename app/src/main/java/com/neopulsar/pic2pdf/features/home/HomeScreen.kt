@@ -155,8 +155,12 @@ private fun HomeTopBar(isPro: Boolean, onProClicked: () -> Unit) {
                                 }
                         }
                 } else {
+                        val haptic = androidx.compose.ui.platform.LocalHapticFeedback.current
                         Button(
-                                onClick = onProClicked,
+                                onClick = {
+                                        haptic.performHapticFeedback(androidx.compose.ui.hapticfeedback.HapticFeedbackType.TextHandleMove)
+                                        onProClicked()
+                                },
                                 shape = CircleShape,
                                 contentPadding = PaddingValues(horizontal = 16.dp, vertical = 0.dp),
                                 colors =
@@ -220,8 +224,12 @@ private fun CreditsBar(currentCredits: Int, onGetMoreClicked: () -> Unit) {
                         Spacer(modifier = Modifier.width(4.dp))
 
                         // Get More Button
+                        val haptic = androidx.compose.ui.platform.LocalHapticFeedback.current
                         Button(
-                                onClick = onGetMoreClicked,
+                                onClick = {
+                                        haptic.performHapticFeedback(androidx.compose.ui.hapticfeedback.HapticFeedbackType.TextHandleMove)
+                                        onGetMoreClicked()
+                                },
                                 modifier = Modifier.weight(1f),
                                 shape = RoundedCornerShape(12.dp),
                                 colors =
