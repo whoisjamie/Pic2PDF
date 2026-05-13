@@ -18,118 +18,169 @@ import com.neopulsar.pic2pdf.core.pdf.PdfCreator
 import kotlinx.coroutines.flow.first
 
 class PdfGenerationWorker(
-    context: Context,
-    workerParams: WorkerParameters,
-    private val pdfCreator: PdfCreator,
-    private val pdfRepository: PdfRepository,
-    private val billingClientWrapper: BillingClientWrapper,
-    private val creditRepository: CreditRepository,
-    private val thumbnailGenerator: ThumbnailGenerator
+        context: Context,
+        workerParams: WorkerParameters,
+        private val pdfCreator: PdfCreator,
+        private val pdfRepository: PdfRepository,
+        private val billingClientWrapper: BillingClientWrapper,
+        private val creditRepository: CreditRepository,
+        private val thumbnailGenerator: ThumbnailGenerator
 ) : CoroutineWorker(context, workerParams) {
 
-    companion object {
-        const val KEY_IMAGE_URIS = "image_uris"
-        const val KEY_PAGE_SIZE = "page_size"
-        const val KEY_SCALE_MODE = "scale_mode"
-        const val KEY_OUTPUT_FILENAME = "output_filename"
-        const val KEY_SHOW_PAGE_NUMBERS = "show_page_numbers"
-        const val KEY_APPLY_WATERMARK = "apply_watermark"
-        const val KEY_ORIENTATION = "orientation"
-        const val KEY_IMAGE_QUALITY = "image_quality"
-        const val KEY_PAGE_COUNT = "page_count"
+        companion object {
+                const val KEY_IMAGE_URIS = "image_uris"
+                const val KEY_PAGE_SIZE = "page_size"
+                const val KEY_SCALE_MODE = "scale_mode"
+                const val KEY_MARGIN = "margin"
+                const val KEY_OUTPUT_FILENAME = "output_filename"
+                const val KEY_SHOW_PAGE_NUMBERS = "show_page_numbers"
+                const val KEY_APPLY_WATERMARK = "apply_watermark"
+                const val KEY_ORIENTATION = "orientation"
+                const val KEY_IMAGE_QUALITY = "image_quality"
+                const val KEY_PAGE_COUNT = "page_count"
+                const val KEY_DPI = "dpi"
 
-        const val KEY_PROGRESS_CURRENT = "progress_current"
-        const val KEY_PROGRESS_TOTAL = "progress_total"
+                const val KEY_PROGRESS_CURRENT = "progress_current"
+                const val KEY_PROGRESS_TOTAL = "progress_total"
 
-        const val KEY_RESULT_PDF_ID = "result_pdf_id"
-    }
-
-    override suspend fun doWork(): Result {
-        lateinit var outputFileName: String
-        val isProUser = billingClientWrapper.isProUser.first()
-        var pageCount = 0 // Variable to hold the page count
-
-        if (!isProUser) {
-            val credits = creditRepository.creditBalance.first()
-            if (credits <= 0) {
-                return Result.failure()
-            }
+                const val KEY_RESULT_PDF_ID = "result_pdf_id"
         }
 
-        return runCatching {
-            val imageUris = inputData.getStringArray(KEY_IMAGE_URIS)?.map { it.toUri() }
-                ?: error("Missing image URIs")
+        override suspend fun doWork(): Result {
+                lateinit var outputFileName: String
+                val isProUser = billingClientWrapper.isProUser.first()
+                var pageCount = 0 // Variable to hold the page count
 
-            // --- Store page count from imageUris size ---
-            pageCount = imageUris.size
-
-            val pageSize = inputData.getString(KEY_PAGE_SIZE)?.let(PageSize::valueOf)
-                ?: error("Missing page size")
-            val scaleMode = inputData.getString(KEY_SCALE_MODE)?.let(ScaleMode::valueOf)
-                ?: error("Missing scale mode")
-            outputFileName = inputData.getString(KEY_OUTPUT_FILENAME)
-                ?: error("Missing output filename")
-            val showPageNumbers = inputData.getBoolean(KEY_SHOW_PAGE_NUMBERS, true)
-            val applyWatermark = inputData.getBoolean(KEY_APPLY_WATERMARK, true)
-            val orientation = inputData.getString(KEY_ORIENTATION)?.let(PageOrientation::valueOf)
-                ?: PageOrientation.PORTRAIT
-            val imageQuality = inputData.getInt(KEY_IMAGE_QUALITY, 80)
-
-            pdfCreator.createPdf(
-                context = applicationContext,
-                imageUris = imageUris,
-                pageSize = pageSize,
-                orientation = orientation,
-                scaleMode = scaleMode,
-                imageQuality = imageQuality,
-                outputFileName = outputFileName,
-                showPageNumbers = showPageNumbers,
-                applyWatermark = applyWatermark,
-                onProgress = { current, total ->
-                    val progressData = workDataOf(
-                        KEY_PROGRESS_CURRENT to current,
-                        KEY_PROGRESS_TOTAL to total
-                    )
-                    setProgressAsync(progressData)
-                }
-            ).getOrThrow()
-        }.fold(
-            onSuccess = { createdUri ->
                 if (!isProUser) {
-                    creditRepository.useCredit()
+                        val credits = creditRepository.creditBalance.first()
+                        if (credits <= 0) {
+                                return Result.failure()
+                        }
                 }
-                // --- Pass pageCount when saving to the database ---
-                val newPdfId = savePdfRecordToDatabase(outputFileName, createdUri, pageCount)
-                if (newPdfId != -1L) {
-                    Result.success(workDataOf(KEY_RESULT_PDF_ID to newPdfId))
-                } else {
-                    Result.failure()
-                }
-            },
-            onFailure = {
-                it.printStackTrace()
-                Result.failure()
-            }
-        )
-    }
 
-    private suspend fun savePdfRecordToDatabase(fileName: String, uri: Uri, pageCount: Int): Long {
-        return runCatching {
-            val thumbnailPath = thumbnailGenerator.createThumbnail(applicationContext, uri)
-            val fileSize = applicationContext.contentResolver
-                .openFileDescriptor(uri, "r")
-                ?.use { it.statSize } ?: 0L
+                return runCatching {
+                                val imageUris =
+                                        inputData.getStringArray(KEY_IMAGE_URIS)?.map { it.toUri() }
+                                                ?: error("Missing image URIs")
 
-            val entity = GeneratedPdfEntity(
-                fileName = "$fileName.pdf",
-                fileUri = uri.toString(),
-                thumbnailPath = thumbnailPath,
-                creationTimestamp = System.currentTimeMillis(),
-                fileSizeInBytes = fileSize,
-                pageCount = pageCount
-            )
-            pdfRepository.insertPdf(entity)
-        }.onFailure { it.printStackTrace() }
-            .getOrDefault(-1L)
-    }
+                                // --- Store page count from imageUris size ---
+                                pageCount = imageUris.size
+
+                                val pageSize =
+                                        inputData.getString(KEY_PAGE_SIZE)?.let(PageSize::valueOf)
+                                                ?: error("Missing page size")
+                                val scaleMode =
+                                        inputData.getString(KEY_SCALE_MODE)?.let(ScaleMode::valueOf)
+                                                ?: error("Missing scale mode")
+                                val margin =
+                                        inputData
+                                                .getString(KEY_MARGIN)
+                                                ?.let(
+                                                        com.neopulsar.pic2pdf.core.model
+                                                                .PdfMargin::valueOf
+                                                )
+                                                ?: com.neopulsar.pic2pdf.core.model.PdfMargin.NONE
+                                outputFileName =
+                                        inputData.getString(KEY_OUTPUT_FILENAME)
+                                                ?: error("Missing output filename")
+                                val showPageNumbers =
+                                        inputData.getBoolean(KEY_SHOW_PAGE_NUMBERS, true)
+                                val applyWatermark = inputData.getBoolean(KEY_APPLY_WATERMARK, true)
+                                val orientation =
+                                        inputData
+                                                .getString(KEY_ORIENTATION)
+                                                ?.let(PageOrientation::valueOf)
+                                                ?: PageOrientation.PORTRAIT
+                                val imageQuality = inputData.getInt(KEY_IMAGE_QUALITY, 80)
+                                val dpi =
+                                        inputData
+                                                .getString(KEY_DPI)
+                                                ?.let(
+                                                        com.neopulsar.pic2pdf.core.model
+                                                                .PdfDpi::valueOf
+                                                )
+                                                ?: com.neopulsar.pic2pdf.core.model.PdfDpi.DPI_150
+
+                                pdfCreator
+                                        .createPdf(
+                                                context = applicationContext,
+                                                imageUris = imageUris,
+                                                pageSize = pageSize,
+                                                dpi = dpi,
+                                                orientation = orientation,
+                                                scaleMode = scaleMode,
+                                                margin = margin,
+                                                imageQuality = imageQuality,
+                                                outputFileName = outputFileName,
+                                                showPageNumbers = showPageNumbers,
+                                                applyWatermark = applyWatermark,
+                                                onProgress = { current, total ->
+                                                        val progressData =
+                                                                workDataOf(
+                                                                        KEY_PROGRESS_CURRENT to
+                                                                                current,
+                                                                        KEY_PROGRESS_TOTAL to total
+                                                                )
+                                                        setProgressAsync(progressData)
+                                                }
+                                        )
+                                        .getOrThrow()
+                        }
+                        .fold(
+                                onSuccess = { createdUri ->
+                                        if (!isProUser) {
+                                                creditRepository.useCredit()
+                                        }
+                                        // --- Pass pageCount when saving to the database ---
+                                        val newPdfId =
+                                                savePdfRecordToDatabase(
+                                                        outputFileName,
+                                                        createdUri,
+                                                        pageCount
+                                                )
+                                        if (newPdfId != -1L) {
+                                                Result.success(
+                                                        workDataOf(KEY_RESULT_PDF_ID to newPdfId)
+                                                )
+                                        } else {
+                                                Result.failure()
+                                        }
+                                },
+                                onFailure = {
+                                        it.printStackTrace()
+                                        Result.failure()
+                                }
+                        )
+        }
+
+        private suspend fun savePdfRecordToDatabase(
+                fileName: String,
+                uri: Uri,
+                pageCount: Int
+        ): Long {
+                return runCatching {
+                                val thumbnailPath =
+                                        thumbnailGenerator.createThumbnail(applicationContext, uri)
+                                val fileSize =
+                                        applicationContext.contentResolver.openFileDescriptor(
+                                                        uri,
+                                                        "r"
+                                                )
+                                                ?.use { it.statSize }
+                                                ?: 0L
+
+                                val entity =
+                                        GeneratedPdfEntity(
+                                                fileName = "$fileName.pdf",
+                                                fileUri = uri.toString(),
+                                                thumbnailPath = thumbnailPath,
+                                                creationTimestamp = System.currentTimeMillis(),
+                                                fileSizeInBytes = fileSize,
+                                                pageCount = pageCount
+                                        )
+                                pdfRepository.insertPdf(entity)
+                        }
+                        .onFailure { it.printStackTrace() }
+                        .getOrDefault(-1L)
+        }
 }

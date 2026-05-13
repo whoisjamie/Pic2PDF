@@ -1,6 +1,8 @@
 package com.neopulsar.pic2pdf.features.image_import
 
+import android.app.Activity
 import androidx.activity.compose.rememberLauncherForActivityResult
+import androidx.activity.result.IntentSenderRequest
 import androidx.activity.result.PickVisualMediaRequest
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.Image
@@ -61,6 +63,9 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 import androidx.navigation.NavController
 import coil.compose.rememberAsyncImagePainter
+import com.google.mlkit.vision.documentscanner.GmsDocumentScannerOptions
+import com.google.mlkit.vision.documentscanner.GmsDocumentScanning
+import com.google.mlkit.vision.documentscanner.GmsDocumentScanningResult
 import com.neopulsar.pic2pdf.R
 import com.neopulsar.pic2pdf.ui.navigation.Screen
 import org.koin.androidx.compose.koinViewModel
@@ -68,8 +73,8 @@ import org.koin.androidx.compose.koinViewModel
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun ImageImportScreen(
-    navController: NavController,
-    viewModel: ImageImportViewModel = koinViewModel()
+        navController: NavController,
+        viewModel: ImageImportViewModel = koinViewModel()
 ) {
     val images = viewModel.images
     var showAddMenu by remember { mutableStateOf(false) }
@@ -79,139 +84,161 @@ fun ImageImportScreen(
 
     if (showClearDialog) {
         AlertDialog(
-            onDismissRequest = { showClearDialog = false },
-            title = { Text("Clear Selection?") },
-            text = { Text("Are you sure you want to remove all selected images?") },
-            confirmButton = {
-                Button(
-                    onClick = {
-                        viewModel.onClearAll()
-                        showClearDialog = false
-                    },
-                    colors = ButtonDefaults.buttonColors(containerColor = MaterialTheme.colorScheme.error)
-                ) {
-                    Text("Clear All")
+                onDismissRequest = { showClearDialog = false },
+                title = { Text(stringResource(R.string.dialog_title_clear_selection)) },
+                text = { Text(stringResource(R.string.dialog_msg_clear_selection)) },
+                confirmButton = {
+                    Button(
+                            onClick = {
+                                viewModel.onClearAll()
+                                showClearDialog = false
+                            },
+                            colors =
+                                    ButtonDefaults.buttonColors(
+                                            containerColor = MaterialTheme.colorScheme.error
+                                    )
+                    ) { Text(stringResource(R.string.action_clear_all)) }
+                },
+                dismissButton = {
+                    TextButton(onClick = { showClearDialog = false }) {
+                        Text(stringResource(R.string.btn_cancel))
+                    }
                 }
-            },
-            dismissButton = {
-                TextButton(onClick = { showClearDialog = false }) {
-                    Text("Cancel")
-                }
-            }
         )
     }
 
-    val galleryLauncher = rememberLauncherForActivityResult(
-        contract = ActivityResultContracts.PickMultipleVisualMedia(),
-        onResult = { uris -> viewModel.onImagesAdded(uris) }
-    )
+    val galleryLauncher =
+            rememberLauncherForActivityResult(
+                    contract = ActivityResultContracts.PickMultipleVisualMedia(),
+                    onResult = { uris -> viewModel.onImagesAdded(uris) }
+            )
 
-    val cameraLauncher = rememberLauncherForActivityResult(
-        contract = ActivityResultContracts.TakePicture(),
-        onResult = { success ->
-            if (success) {
-                viewModel.tempImageUri?.let { viewModel.onImagesAdded(listOf(it)) }
-            }
-        }
-    )
-
-    val filesLauncher = rememberLauncherForActivityResult(
-        contract = ActivityResultContracts.OpenMultipleDocuments(),
-        onResult = { uris -> viewModel.onImagesAdded(uris) }
-    )
-
-    Scaffold(
-        topBar = {
-            TopAppBar(
-                title = { Text("Select Images") },
-                navigationIcon = {
-                    IconButton(onClick = { navController.popBackStack() }) {
-                        Icon(
-                            Icons.AutoMirrored.Filled.ArrowBack,
-                            contentDescription = stringResource(id = R.string.cd_navigate_back)
-                        )
-                    }
-                },
-                actions = {
-                    if (images.isNotEmpty()) {
-                        IconButton(onClick = { showClearDialog = true }) {
-                            Icon(
-                                Icons.Default.DeleteSweep,
-                                contentDescription = "Clear All",
-                                tint = MaterialTheme.colorScheme.error
-                            )
-                        }
+    val scannerLauncher =
+            rememberLauncherForActivityResult(
+                    contract = ActivityResultContracts.StartIntentSenderForResult()
+            ) { result ->
+                if (result.resultCode == Activity.RESULT_OK) {
+                    val scanResult = GmsDocumentScanningResult.fromActivityResultIntent(result.data)
+                    scanResult?.pages?.let { pages ->
+                        viewModel.onScannerImagesReceived(pages.map { it.imageUri })
                     }
                 }
-            )
-        },
-        floatingActionButton = {
-            if (images.isNotEmpty()) {
-                ExtendedFloatingActionButton(
-                    text = { Text("Next") },
-                    icon = { Icon(Icons.AutoMirrored.Filled.ArrowForward, contentDescription = null) },
-                    onClick = {
-                        viewModel.onNextClicked()
-                        navController.navigate(Screen.PdfBuilder.route)
-                    }
-                )
             }
-        },
-        floatingActionButtonPosition = FabPosition.End
+
+    val filesLauncher =
+            rememberLauncherForActivityResult(
+                    contract = ActivityResultContracts.OpenMultipleDocuments(),
+                    onResult = { uris -> viewModel.onImagesAdded(uris) }
+            )
+
+    Scaffold(
+            topBar = {
+                TopAppBar(
+                        title = { Text(stringResource(R.string.screen_title_select_images)) },
+                        navigationIcon = {
+                            IconButton(onClick = { navController.popBackStack() }) {
+                                Icon(
+                                        Icons.AutoMirrored.Filled.ArrowBack,
+                                        contentDescription =
+                                                stringResource(id = R.string.cd_navigate_back)
+                                )
+                            }
+                        },
+                        actions = {
+                            if (images.isNotEmpty()) {
+                                IconButton(onClick = { showClearDialog = true }) {
+                                    Icon(
+                                            Icons.Default.DeleteSweep,
+                                            contentDescription =
+                                                    stringResource(R.string.cd_clear_all),
+                                            tint = MaterialTheme.colorScheme.error
+                                    )
+                                }
+                            }
+                        }
+                )
+            },
+            floatingActionButton = {
+                if (images.isNotEmpty()) {
+                    ExtendedFloatingActionButton(
+                            text = { Text(stringResource(R.string.btn_next)) },
+                            icon = {
+                                Icon(
+                                        Icons.AutoMirrored.Filled.ArrowForward,
+                                        contentDescription = stringResource(R.string.cd_next)
+                                )
+                            },
+                            onClick = {
+                                viewModel.onNextClicked()
+                                navController.navigate(Screen.PdfBuilder.route)
+                            }
+                    )
+                }
+            },
+            floatingActionButtonPosition = FabPosition.End
     ) { paddingValues ->
-
         Column(
-            modifier = Modifier
-                .fillMaxSize()
-                .padding(paddingValues)
-                .padding(horizontal = 16.dp)
+                modifier = Modifier.fillMaxSize().padding(paddingValues).padding(horizontal = 16.dp)
         ) {
-
             Box {
-                Button(
-                    onClick = { showAddMenu = true },
-                    modifier = Modifier.fillMaxWidth()
-                ) {
-                    Text("Add Images")
+                Button(onClick = { showAddMenu = true }, modifier = Modifier.fillMaxWidth()) {
+                    Text(stringResource(R.string.btn_add_images))
                     Icon(Icons.Default.ExpandMore, contentDescription = null)
                 }
 
-                DropdownMenu(
-                    expanded = showAddMenu,
-                    onDismissRequest = { showAddMenu = false }
-                ) {
+                DropdownMenu(expanded = showAddMenu, onDismissRequest = { showAddMenu = false }) {
                     DropdownMenuItem(
-                        text = { Text("From Gallery") },
-                        onClick = {
-                            showAddMenu = false
-                            galleryLauncher.launch(
-                                PickVisualMediaRequest(
-                                    ActivityResultContracts.PickVisualMedia.ImageOnly
+                            text = { Text(stringResource(R.string.menu_from_gallery)) },
+                            onClick = {
+                                showAddMenu = false
+                                galleryLauncher.launch(
+                                        PickVisualMediaRequest(
+                                                ActivityResultContracts.PickVisualMedia.ImageOnly
+                                        )
                                 )
-                            )
-                        },
-                        leadingIcon = { Icon(Icons.Default.PhotoLibrary, contentDescription = null) }
+                            },
+                            leadingIcon = {
+                                Icon(Icons.Default.PhotoLibrary, contentDescription = null)
+                            }
                     )
 
                     HorizontalDivider()
 
                     DropdownMenuItem(
-                        text = { Text("Take a Photo") },
-                        onClick = {
-                            showAddMenu = false
-                            val uri = viewModel.getUriForCameraPhoto(context)
-                            cameraLauncher.launch(uri)
-                        },
-                        leadingIcon = { Icon(Icons.Default.PhotoCamera, contentDescription = null) }
+                            text = { Text(stringResource(R.string.menu_take_photo)) },
+                            onClick = {
+                                showAddMenu = false
+                                val options =
+                                        GmsDocumentScannerOptions.Builder()
+                                                .setGalleryImportAllowed(false)
+                                                .setResultFormats(
+                                                        GmsDocumentScannerOptions.RESULT_FORMAT_JPEG
+                                                )
+                                                .build()
+
+                                val scanner = GmsDocumentScanning.getClient(options)
+                                val activity = context as? Activity
+                                activity?.let {
+                                    scanner.getStartScanIntent(it).addOnSuccessListener {
+                                            intentSender ->
+                                        scannerLauncher.launch(
+                                                IntentSenderRequest.Builder(intentSender).build()
+                                        )
+                                    }
+                                }
+                            },
+                            leadingIcon = {
+                                Icon(Icons.Default.PhotoCamera, contentDescription = null)
+                            }
                     )
 
                     DropdownMenuItem(
-                        text = { Text("From Files") },
-                        onClick = {
-                            showAddMenu = false
-                            filesLauncher.launch(arrayOf("image/*"))
-                        },
-                        leadingIcon = { Icon(Icons.Default.Folder, contentDescription = null) }
+                            text = { Text(stringResource(R.string.menu_from_files)) },
+                            onClick = {
+                                showAddMenu = false
+                                filesLauncher.launch(arrayOf("image/*"))
+                            },
+                            leadingIcon = { Icon(Icons.Default.Folder, contentDescription = null) }
                     )
                 }
             }
@@ -221,10 +248,7 @@ fun ImageImportScreen(
             if (images.isEmpty()) {
                 EmptyState()
             } else {
-                ImageGrid(
-                    images = images,
-                    onRemoveClick = { viewModel.onImageRemoved(it) }
-                )
+                ImageGrid(images = images, onRemoveClick = { viewModel.onImageRemoved(it) })
             }
         }
     }
@@ -232,76 +256,65 @@ fun ImageImportScreen(
 
 @Composable
 private fun EmptyState() {
-    Box(
-        modifier = Modifier.fillMaxSize(),
-        contentAlignment = Alignment.Center
-    ) {
+    Box(modifier = Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
         Column(horizontalAlignment = Alignment.CenterHorizontally) {
             Icon(
-                imageVector = Icons.Default.ImageSearch,
-                contentDescription = null,
-                modifier = Modifier.size(64.dp),
-                tint = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.5f)
+                    imageVector = Icons.Default.ImageSearch,
+                    contentDescription = null,
+                    modifier = Modifier.size(64.dp),
+                    tint = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.5f)
             )
             Spacer(modifier = Modifier.height(16.dp))
             Text(
-                text = "No images added yet.\nTap 'Add Images' to start.",
-                color = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.7f)
+                    text = stringResource(R.string.empty_msg_no_images),
+                    color = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.7f),
+                    textAlign = androidx.compose.ui.text.style.TextAlign.Center
             )
         }
     }
 }
 
 @Composable
-private fun ImageGrid(
-    images: List<ImageItem>,
-    onRemoveClick: (ImageItem) -> Unit
-) {
+private fun ImageGrid(images: List<ImageItem>, onRemoveClick: (ImageItem) -> Unit) {
     LazyVerticalGrid(
-        columns = GridCells.Adaptive(minSize = 100.dp),
-        verticalArrangement = Arrangement.spacedBy(8.dp),
-        horizontalArrangement = Arrangement.spacedBy(8.dp)
+            columns = GridCells.Adaptive(minSize = 100.dp),
+            verticalArrangement = Arrangement.spacedBy(8.dp),
+            horizontalArrangement = Arrangement.spacedBy(8.dp)
     ) {
         items(images, key = { it.id }) { item ->
-            ImageGridItem(
-                item = item,
-                onRemoveClick = { onRemoveClick(item) }
-            )
+            ImageGridItem(item = item, onRemoveClick = { onRemoveClick(item) })
         }
     }
 }
 
 @Composable
-private fun ImageGridItem(
-    item: ImageItem,
-    onRemoveClick: () -> Unit
-) {
-    Box(
-        modifier = Modifier
-            .clip(RoundedCornerShape(12.dp))
-            .aspectRatio(1f)
-    ) {
+private fun ImageGridItem(item: ImageItem, onRemoveClick: () -> Unit) {
+    Box(modifier = Modifier.clip(RoundedCornerShape(12.dp)).aspectRatio(1f)) {
+        val haptic = androidx.compose.ui.platform.LocalHapticFeedback.current
         Image(
-            painter = rememberAsyncImagePainter(model = item.uri),
-            contentDescription = "Selected Image",
-            contentScale = ContentScale.Crop,
-            modifier = Modifier.fillMaxSize()
+                painter = rememberAsyncImagePainter(model = item.uri),
+                contentDescription = stringResource(R.string.cd_selected_image),
+                contentScale = ContentScale.Crop,
+                modifier = Modifier.fillMaxSize()
         )
 
         IconButton(
-            onClick = onRemoveClick,
-            modifier = Modifier
-                .align(Alignment.TopEnd)
-                .padding(4.dp)
-                .clip(CircleShape)
-                .background(Color.Black.copy(alpha = 0.5f))
-                .size(24.dp)
+                onClick = {
+                        haptic.performHapticFeedback(androidx.compose.ui.hapticfeedback.HapticFeedbackType.LongPress)
+                        onRemoveClick()
+                },
+                modifier =
+                        Modifier.align(Alignment.TopEnd)
+                                .padding(4.dp)
+                                .clip(CircleShape)
+                                .background(Color.Black.copy(alpha = 0.5f))
+                                .size(24.dp)
         ) {
             Icon(
-                imageVector = Icons.Default.Close,
-                contentDescription = "Remove Image",
-                tint = Color.White,
-                modifier = Modifier.size(16.dp)
+                    imageVector = Icons.Default.Close,
+                    contentDescription = stringResource(R.string.cd_remove_image),
+                    tint = Color.White,
+                    modifier = Modifier.size(16.dp)
             )
         }
     }

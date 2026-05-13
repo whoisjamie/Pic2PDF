@@ -1,327 +1,816 @@
 package com.neopulsar.pic2pdf.features.pdf_config
 
 import android.widget.Toast
+import androidx.compose.animation.animateColorAsState
 import androidx.compose.foundation.background
+import androidx.compose.foundation.border
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
+import androidx.compose.material.icons.automirrored.filled.BrandingWatermark
+import androidx.compose.material.icons.filled.BrandingWatermark
+import androidx.compose.material.icons.filled.Crop
+import androidx.compose.material.icons.filled.CropFree
+import androidx.compose.material.icons.filled.CropLandscape
+import androidx.compose.material.icons.filled.CropPortrait
+import androidx.compose.material.icons.filled.FormatListNumbered
+import androidx.compose.material.icons.filled.HighQuality
 import androidx.compose.material.icons.filled.WorkspacePremium
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.navigation.NavController
+import com.neopulsar.pic2pdf.R
 import com.neopulsar.pic2pdf.core.model.PageOrientation
 import com.neopulsar.pic2pdf.core.model.PageSize
+import com.neopulsar.pic2pdf.core.model.PdfDpi
 import com.neopulsar.pic2pdf.ui.navigation.Screen
+import com.neopulsar.pic2pdf.ui.theme.AppPrimary
+import com.neopulsar.pic2pdf.ui.theme.AppSecondary
+import kotlin.math.roundToInt
 import kotlinx.coroutines.flow.collectLatest
 import org.koin.androidx.compose.koinViewModel
-import kotlin.math.roundToInt
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun PdfConfigurationScreen(
-    navController: NavController,
-    viewModel: PdfConfigViewModel = koinViewModel()
+        navController: NavController,
+        viewModel: PdfConfigViewModel = koinViewModel()
 ) {
-    val state by viewModel.state.collectAsState()
-    val isPro by viewModel.isProUser.collectAsState()
+        val state by viewModel.state.collectAsState()
+        val isPro by viewModel.isProUser.collectAsState()
 
-    var showOutOfCreditsDialog by remember { mutableStateOf(false) }
-    val context = LocalContext.current
+        var showOutOfCreditsDialog by remember { mutableStateOf(false) }
+        val context = LocalContext.current
 
-    if (showOutOfCreditsDialog) {
-        AlertDialog(
-            onDismissRequest = { showOutOfCreditsDialog = false },
-            title = { Text("Out of Credits") },
-            text = { Text("You’re out of daily credits. Watch an ad or upgrade to Pro.") },
-            confirmButton = {
-                Button(
-                    onClick = {
-                        showOutOfCreditsDialog = false
-                        navController.navigate(Screen.CreditsNav.route)
-                    }
-                ) {
-                    Text("Get Credits")
-                }
-            },
-            dismissButton = {
-                TextButton(onClick = { showOutOfCreditsDialog = false }) {
-                    Text("Cancel")
-                }
-            }
-        )
-    }
-
-    LaunchedEffect(Unit) {
-        viewModel.events.collectLatest { event ->
-            when (event) {
-
-                is PdfConfigEvent.PdfGenerationStarted -> {
-                    navController.navigate(Screen.PdfProgress.withArgs(event.workId))
-                }
-
-                PdfConfigEvent.ShowOutOfCreditsDialog -> {
-                    showOutOfCreditsDialog = true
-                }
-
-                else -> Unit
-            }
-        }
-    }
-
-
-    Scaffold(
-        topBar = {
-            TopAppBar(
-                title = { Text("Customize PDF") },
-                navigationIcon = {
-                    IconButton(onClick = { navController.popBackStack() }) {
-                        Icon(
-                            Icons.AutoMirrored.Filled.ArrowBack,
-                            contentDescription = "Back"
-                        )
-                    }
-                }
-            )
-        },
-        bottomBar = {
-            Surface(shadowElevation = 8.dp) {
-                Button(
-                    onClick = { viewModel.onEvent(PdfConfigEvent.OnGeneratePdfClicked) },
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .padding(16.dp)
-                        .height(56.dp)
-                ) {
-                    Text("Generate PDF", style = MaterialTheme.typography.titleMedium)
-                }
-            }
-        }
-    ) { padding ->
-        Column(
-            modifier = Modifier
-                .padding(padding)
-                .verticalScroll(rememberScrollState())
-                .padding(16.dp),
-            verticalArrangement = Arrangement.spacedBy(24.dp)
-        ) {
-            ConfigSection(title = "Layout") {
-                PageSizeSelector(
-                    selected = state.pageSize,
-                    onSelected = { viewModel.onEvent(PdfConfigEvent.OnPageSizeChanged(it)) }
-                )
-                Spacer(modifier = Modifier.height(16.dp))
-
-                Text("Orientation", style = MaterialTheme.typography.bodyLarge)
-                SegmentedButtonToggle(
-                    options = PageOrientation.entries.map { it.name.lowercase().replaceFirstChar(Char::titlecase) },
-                    selectedIndex = PageOrientation.entries.indexOf(state.orientation),
-                    onSelectedIndex = { index ->
-                        viewModel.onEvent(PdfConfigEvent.OnOrientationChanged(PageOrientation.entries[index]))
-                    }
-                )
-            }
-
-            ConfigSection(title = "Quality") {
-                Row(
-                    Modifier.fillMaxWidth(),
-                    horizontalArrangement = Arrangement.SpaceBetween
-                ) {
-                    Text("Image Quality", style = MaterialTheme.typography.bodyLarge)
-                    Text(
-                        "${(state.imageQuality * 100).roundToInt()}%",
-                        style = MaterialTheme.typography.bodyLarge,
-                        color = MaterialTheme.colorScheme.primary
-                    )
-                }
-                Slider(
-                    value = state.imageQuality,
-                    onValueChange = { viewModel.onEvent(PdfConfigEvent.OnImageQualityChanged(it)) },
-                    valueRange = 0.4f..1.0f
-                )
-                Text(
-                    "Higher = better quality + larger file size",
-                    style = MaterialTheme.typography.bodySmall,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant
-                )
-            }
-
-            ConfigSection(title = "Content") {
-                SwitchRow(
-                    text = "Add page numbers",
-                    checked = state.showPageNumbers,
-                    onCheckedChange = {
-                        viewModel.onEvent(PdfConfigEvent.OnShowPageNumbersChanged(it))
-                    }
-                )
-
-                HorizontalDivider(modifier = Modifier.padding(vertical = 8.dp))
-
-                SwitchRow(
-                    text = "Remove watermark",
-                    checked = state.removeWatermark,
-                    onCheckedChange = { checked ->
-                        if (isPro) {
-                            viewModel.onEvent(PdfConfigEvent.OnRemoveWatermarkChanged(checked))
-                        } else {
-                            Toast.makeText(context, "Pro feature only", Toast.LENGTH_SHORT).show()
+        if (showOutOfCreditsDialog) {
+                OutOfCreditsDialog(
+                        onDismiss = { showOutOfCreditsDialog = false },
+                        onGetCredits = {
+                                showOutOfCreditsDialog = false
+                                navController.navigate(Screen.CreditsNav.route)
                         }
-                    },
-                    isProFeature = true,
-                    isProUser = isPro
                 )
-            }
         }
-    }
+
+        LaunchedEffect(Unit) {
+                viewModel.events.collectLatest { event ->
+                        when (event) {
+                                is PdfConfigEvent.PdfGenerationStarted -> {
+                                        navController.navigate(
+                                                Screen.PdfProgress.withArgs(event.workId)
+                                        )
+                                }
+                                PdfConfigEvent.ShowOutOfCreditsDialog -> {
+                                        showOutOfCreditsDialog = true
+                                }
+                                else -> Unit
+                        }
+                }
+        }
+
+        Scaffold(
+                topBar = {
+                        CenterAlignedTopAppBar(
+                                title = {
+                                        Text(
+                                                stringResource(R.string.screen_title_customize_pdf),
+                                                style =
+                                                        MaterialTheme.typography.titleMedium.copy(
+                                                                fontWeight = FontWeight.Bold
+                                                        )
+                                        )
+                                },
+                                navigationIcon = {
+                                        IconButton(onClick = { navController.popBackStack() }) {
+                                                Icon(
+                                                        Icons.AutoMirrored.Filled.ArrowBack,
+                                                        contentDescription =
+                                                                stringResource(R.string.cd_back)
+                                                )
+                                        }
+                                },
+                                colors =
+                                        TopAppBarDefaults.topAppBarColors(
+                                                containerColor =
+                                                        MaterialTheme.colorScheme.background
+                                        )
+                        )
+                },
+                bottomBar = {
+                        GenerateButton(
+                                onClick = { viewModel.onEvent(PdfConfigEvent.OnGeneratePdfClicked) }
+                        )
+                }
+        ) { padding ->
+                Column(
+                        modifier =
+                                Modifier.padding(padding)
+                                        .verticalScroll(rememberScrollState())
+                                        .padding(horizontal = 20.dp, vertical = 8.dp),
+                        verticalArrangement = Arrangement.spacedBy(24.dp)
+                ) {
+                        // Layout Section
+                        ConfigSection(title = stringResource(R.string.section_layout)) {
+                                PageSizeSelector(
+                                        selected = state.pageSize,
+                                        onSelect = {
+                                                viewModel.onEvent(
+                                                        PdfConfigEvent.OnPageSizeChanged(it)
+                                                )
+                                        }
+                                )
+
+                                Spacer(modifier = Modifier.height(16.dp))
+
+                                OrientationSelector(
+                                        selected = state.orientation,
+                                        onSelected = {
+                                                viewModel.onEvent(
+                                                        PdfConfigEvent.OnOrientationChanged(it)
+                                                )
+                                        }
+                                )
+
+                                Spacer(modifier = Modifier.height(16.dp))
+
+                                ScaleModeSelector(
+                                        selected = state.scaleMode,
+                                        onSelected = {
+                                                viewModel.onEvent(
+                                                        PdfConfigEvent.OnScaleModeChanged(it)
+                                                )
+                                        }
+                                )
+
+                                Spacer(modifier = Modifier.height(16.dp))
+
+                                MarginSelector(
+                                        selected = state.margin,
+                                        onSelect = {
+                                                viewModel.onEvent(
+                                                        PdfConfigEvent.OnMarginChanged(it)
+                                                )
+                                        }
+                                )
+                        }
+
+                        // Quality Section
+                        ConfigSection(title = stringResource(R.string.section_quality)) {
+                                QualitySlider(
+                                        quality = state.imageQuality,
+                                        onValueChange = {
+                                                viewModel.onEvent(
+                                                        PdfConfigEvent.OnImageQualityChanged(it)
+                                                )
+                                        }
+                                )
+
+                                Spacer(modifier = Modifier.height(24.dp))
+
+                                DpiSelector(
+                                        selected = state.dpi,
+                                        isProUser = isPro,
+                                        onSelect = {
+                                                viewModel.onEvent(PdfConfigEvent.OnDpiChanged(it))
+                                        },
+                                        onProRequired = {
+                                                Toast.makeText(
+                                                                context,
+                                                                context.getString(
+                                                                        R.string
+                                                                                .msg_pro_feature_only
+                                                                ),
+                                                                Toast.LENGTH_SHORT
+                                                        )
+                                                        .show()
+                                        }
+                                )
+                        }
+
+                        // Content Section
+                        ConfigSection(title = stringResource(R.string.section_content)) {
+                                ConfigOptionRow(
+                                        title = stringResource(R.string.label_add_page_numbers),
+                                        icon = Icons.Default.FormatListNumbered,
+                                        checked = state.showPageNumbers,
+                                        onCheckedChange = {
+                                                viewModel.onEvent(
+                                                        PdfConfigEvent.OnShowPageNumbersChanged(it)
+                                                )
+                                        }
+                                )
+
+                                Spacer(modifier = Modifier.height(12.dp))
+
+                                ConfigOptionRow(
+                                        title = stringResource(R.string.label_remove_watermark),
+                                        icon = Icons.AutoMirrored.Filled.BrandingWatermark,
+                                        checked = state.removeWatermark,
+                                        onCheckedChange = { checked ->
+                                                if (isPro) {
+                                                        viewModel.onEvent(
+                                                                PdfConfigEvent
+                                                                        .OnRemoveWatermarkChanged(
+                                                                                checked
+                                                                        )
+                                                        )
+                                                } else {
+                                                        Toast.makeText(
+                                                                        context,
+                                                                        context.getString(
+                                                                                R.string
+                                                                                        .msg_pro_feature_only
+                                                                        ),
+                                                                        Toast.LENGTH_SHORT
+                                                                )
+                                                                .show()
+                                                }
+                                        },
+                                        isProFeature = true,
+                                        isProUser = isPro
+                                )
+                        }
+
+                        // Add extra spacing at the bottom so content isn't hidden by the FAB
+                        Spacer(modifier = Modifier.height(80.dp))
+                }
+        }
 }
 
 @Composable
-private fun SegmentedButtonToggle(
-    options: List<String>,
-    selectedIndex: Int,
-    onSelectedIndex: (Int) -> Unit,
-) {
-    Row(
-        modifier = Modifier
-            .fillMaxWidth()
-            .clip(RoundedCornerShape(12.dp))
-            .background(MaterialTheme.colorScheme.surfaceVariant)
-            .height(IntrinsicSize.Min)
-    ) {
-        options.forEachIndexed { index, text ->
-            val selected = index == selectedIndex
-            Button(
-                onClick = { onSelectedIndex(index) },
-                modifier = Modifier.weight(1f),
-                shape = RoundedCornerShape(0.dp),
-                colors = ButtonDefaults.buttonColors(
-                    containerColor = if (selected) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.surfaceVariant,
-                    contentColor = if (selected) MaterialTheme.colorScheme.onPrimary else MaterialTheme.colorScheme.onSurfaceVariant
-                ),
-                elevation = if (selected)
-                    ButtonDefaults.buttonElevation(defaultElevation = 2.dp)
-                else
-                    ButtonDefaults.buttonElevation(0.dp)
-            ) {
-                Text(text)
-            }
+private fun GenerateButton(onClick: () -> Unit) {
+        val haptic = androidx.compose.ui.platform.LocalHapticFeedback.current
+        Box(
+                modifier =
+                        Modifier.fillMaxWidth()
+                                .padding(16.dp)
+                                .padding(bottom = 16.dp) // Extra padding for navigation bar
+        ) {
+                Button(
+                        onClick = {
+                                haptic.performHapticFeedback(
+                                        androidx.compose.ui.hapticfeedback.HapticFeedbackType
+                                                .LongPress
+                                )
+                                onClick()
+                        },
+                        modifier =
+                                Modifier.fillMaxWidth()
+                                        .height(56.dp)
+                                        .clip(RoundedCornerShape(16.dp)),
+                        colors =
+                                ButtonDefaults.buttonColors(
+                                        containerColor = AppPrimary,
+                                        contentColor = Color.White
+                                ),
+                        elevation = ButtonDefaults.buttonElevation(defaultElevation = 8.dp)
+                ) {
+                        Text(
+                                text = stringResource(R.string.generate_pdf),
+                                style =
+                                        MaterialTheme.typography.titleMedium.copy(
+                                                fontWeight = FontWeight.Bold
+                                        )
+                        )
+                }
         }
-    }
 }
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
-private fun PageSizeSelector(
-    selected: PageSize,
-    onSelected: (PageSize) -> Unit
-) {
-    var expanded by remember { mutableStateOf(false) }
+private fun PageSizeSelector(selected: PageSize, onSelect: (PageSize) -> Unit) {
+        var expanded by remember { mutableStateOf(false) }
+        val haptic = androidx.compose.ui.platform.LocalHapticFeedback.current
 
-    Column {
-        Text("Page Size", style = MaterialTheme.typography.bodyLarge)
+        Column {
+                Text(
+                        text = stringResource(R.string.label_page_size),
+                        style = MaterialTheme.typography.labelLarge,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                        modifier = Modifier.padding(bottom = 8.dp)
+                )
 
-        ExposedDropdownMenuBox(
-            expanded = expanded,
-            onExpandedChange = { expanded = it }
-        ) {
-            OutlinedTextField(
-                readOnly = true,
-                value = selected.name,
-                onValueChange = {},
-                trailingIcon = {
-                    ExposedDropdownMenuDefaults.TrailingIcon(expanded)
-                },
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .menuAnchor(ExposedDropdownMenuAnchorType.PrimaryNotEditable)
-            )
-
-            ExposedDropdownMenu(
-                expanded = expanded,
-                onDismissRequest = { expanded = false }
-            ) {
-                PageSize.entries.forEach { size ->
-                    DropdownMenuItem(
-                        text = { Text(size.name) },
-                        onClick = {
-                            expanded = false
-                            onSelected(size)
+                ExposedDropdownMenuBox(expanded = expanded, onExpandedChange = { expanded = it }) {
+                        OutlinedTextField(
+                                modifier = Modifier.fillMaxWidth().menuAnchor(
+                                        androidx.compose.material3.ExposedDropdownMenuAnchorType.PrimaryNotEditable
+                                ),
+                                readOnly = true,
+                                value = selected.name,
+                                onValueChange = {},
+                                trailingIcon = {
+                                        ExposedDropdownMenuDefaults.TrailingIcon(
+                                                expanded = expanded
+                                        )
+                                },
+                                shape = RoundedCornerShape(12.dp),
+                                colors =
+                                        OutlinedTextFieldDefaults.colors(
+                                                focusedBorderColor = AppPrimary,
+                                                unfocusedBorderColor =
+                                                        MaterialTheme.colorScheme.outline.copy(
+                                                                alpha = 0.5f
+                                                        )
+                                        )
+                        )
+                        ExposedDropdownMenu(
+                                expanded = expanded,
+                                onDismissRequest = { expanded = false }
+                        ) {
+                                PageSize.entries.forEach { size ->
+                                        DropdownMenuItem(
+                                                text = { Text(size.name) },
+                                                onClick = {
+                                                        haptic.performHapticFeedback(
+                                                                androidx.compose.ui.hapticfeedback
+                                                                        .HapticFeedbackType
+                                                                        .LongPress
+                                                        )
+                                                        expanded = false
+                                                        onSelect(size)
+                                                },
+                                                contentPadding =
+                                                        ExposedDropdownMenuDefaults
+                                                                .ItemContentPadding
+                                        )
+                                }
                         }
-                    )
                 }
-            }
         }
-    }
 }
 
 @Composable
-private fun ConfigSection(
-    title: String,
-    content: @Composable ColumnScope.() -> Unit
+private fun ScaleModeSelector(
+        selected: com.neopulsar.pic2pdf.core.model.ScaleMode,
+        onSelected: (com.neopulsar.pic2pdf.core.model.ScaleMode) -> Unit
 ) {
-    Column {
-        Text(
-            title,
-            style = MaterialTheme.typography.titleLarge,
-            fontWeight = FontWeight.Bold,
-            modifier = Modifier.padding(bottom = 12.dp)
-        )
-        Card {
-            Column(
-                modifier = Modifier.padding(16.dp),
-                verticalArrangement = Arrangement.spacedBy(8.dp),
-                content = content
-            )
+        Column {
+                Text(
+                        text = stringResource(R.string.label_scale_mode),
+                        style = MaterialTheme.typography.labelLarge,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                        modifier = Modifier.padding(bottom = 8.dp)
+                )
+                Row(
+                        modifier = Modifier.fillMaxWidth(),
+                        horizontalArrangement = Arrangement.spacedBy(8.dp)
+                ) {
+                        com.neopulsar.pic2pdf.core.model.ScaleMode.entries.forEach { mode ->
+                                OptionCard(
+                                        modifier = Modifier.weight(1f),
+                                        title =
+                                                mode.name.lowercase().replaceFirstChar {
+                                                        it.uppercase()
+                                                },
+                                        // Use a generic icon if specific ones aren't available yet,
+                                        // or map them
+                                        icon =
+                                                when (mode) {
+                                                        com.neopulsar.pic2pdf.core.model.ScaleMode
+                                                                .FIT ->
+                                                                Icons.Default
+                                                                        .CropLandscape // Placeholder
+                                                        com.neopulsar.pic2pdf.core.model.ScaleMode
+                                                                .STRETCH ->
+                                                                Icons.Default
+                                                                        .CropFree // Placeholder
+                                                        com.neopulsar.pic2pdf.core.model.ScaleMode
+                                                                .CROP ->
+                                                                Icons.Default.Crop // Placeholder
+                                                },
+                                        selected = selected == mode,
+                                        onClick = { onSelected(mode) }
+                                )
+                        }
+                }
         }
-    }
 }
 
 @Composable
-private fun SwitchRow(
-    text: String,
-    checked: Boolean,
-    onCheckedChange: (Boolean) -> Unit,
-    isProFeature: Boolean = false,
-    isProUser: Boolean = true
+private fun MarginSelector(
+        selected: com.neopulsar.pic2pdf.core.model.PdfMargin,
+        onSelect: (com.neopulsar.pic2pdf.core.model.PdfMargin) -> Unit
 ) {
-    Column {
-        Row(
-            Modifier.fillMaxWidth(),
-            horizontalArrangement = Arrangement.SpaceBetween,
-            verticalAlignment = Alignment.CenterVertically
+        Column {
+                Text(
+                        text = stringResource(R.string.label_margins),
+                        style = MaterialTheme.typography.labelLarge,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                        modifier = Modifier.padding(bottom = 8.dp)
+                )
+                Row(
+                        modifier = Modifier.fillMaxWidth(),
+                        horizontalArrangement = Arrangement.spacedBy(8.dp)
+                ) {
+                        com.neopulsar.pic2pdf.core.model.PdfMargin.entries.forEach { margin ->
+                                OptionCard(
+                                        modifier = Modifier.weight(1f),
+                                        title =
+                                                margin.name.lowercase().replaceFirstChar {
+                                                        it.uppercase()
+                                                },
+                                        icon =
+                                                Icons.AutoMirrored.Filled
+                                                        .BrandingWatermark, // Placeholder icon
+                                        selected = selected == margin,
+                                        onClick = { onSelect(margin) }
+                                )
+                        }
+                }
+        }
+}
+
+@Composable
+private fun OrientationSelector(selected: PageOrientation, onSelected: (PageOrientation) -> Unit) {
+        Column {
+                Text(
+                        text = stringResource(R.string.label_orientation),
+                        style = MaterialTheme.typography.labelLarge,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                        modifier = Modifier.padding(bottom = 8.dp)
+                )
+                Row(
+                        modifier = Modifier.fillMaxWidth(),
+                        horizontalArrangement = Arrangement.spacedBy(12.dp)
+                ) {
+                        OptionCard(
+                                modifier = Modifier.weight(1f),
+                                title = "Portrait",
+                                icon = Icons.Default.CropPortrait,
+                                selected = selected == PageOrientation.PORTRAIT,
+                                onClick = { onSelected(PageOrientation.PORTRAIT) }
+                        )
+                        OptionCard(
+                                modifier = Modifier.weight(1f),
+                                title = "Landscape",
+                                icon = Icons.Default.CropLandscape,
+                                selected = selected == PageOrientation.LANDSCAPE,
+                                onClick = { onSelected(PageOrientation.LANDSCAPE) }
+                        )
+                }
+        }
+}
+
+@Composable
+private fun OptionCard(
+        modifier: Modifier = Modifier,
+        title: String,
+        icon: ImageVector,
+        selected: Boolean,
+        onClick: () -> Unit
+) {
+        val borderColor by
+                animateColorAsState(
+                        targetValue =
+                                if (selected) AppPrimary
+                                else MaterialTheme.colorScheme.outline.copy(alpha = 0.2f),
+                        label = "BorderColor"
+                )
+        val backgroundColor by
+                animateColorAsState(
+                        targetValue =
+                                if (selected) AppPrimary.copy(alpha = 0.1f)
+                                else MaterialTheme.colorScheme.surface,
+                        label = "BackgroundColor"
+                )
+
+        val haptic = androidx.compose.ui.platform.LocalHapticFeedback.current
+        Surface(
+                modifier =
+                        modifier.height(80.dp)
+                                .clip(RoundedCornerShape(12.dp))
+                                .clickable(
+                                        onClick = {
+                                                haptic.performHapticFeedback(
+                                                        androidx.compose.ui.hapticfeedback
+                                                                .HapticFeedbackType.LongPress
+                                                )
+                                                onClick()
+                                        }
+                                )
+                                .border(2.dp, borderColor, RoundedCornerShape(12.dp)),
+                color = backgroundColor,
+                tonalElevation = if (selected) 4.dp else 0.dp
         ) {
-            Row(verticalAlignment = Alignment.CenterVertically) {
-                Text(text, style = MaterialTheme.typography.bodyLarge)
-                if (isProFeature) {
-                    Spacer(modifier = Modifier.width(8.dp))
-                    Icon(
-                        Icons.Default.WorkspacePremium,
-                        contentDescription = null,
-                        tint = MaterialTheme.colorScheme.tertiary
-                    )
+                Column(
+                        verticalArrangement = Arrangement.Center,
+                        horizontalAlignment = Alignment.CenterHorizontally,
+                        modifier = Modifier.padding(4.dp) // Add padding for smaller cards
+                ) {
+                        Icon(
+                                imageVector = icon,
+                                contentDescription = null,
+                                tint =
+                                        if (selected) AppPrimary
+                                        else MaterialTheme.colorScheme.onSurfaceVariant
+                        )
+                        Spacer(modifier = Modifier.height(4.dp))
+                        Text(
+                                text = title,
+                                style = MaterialTheme.typography.labelMedium,
+                                color =
+                                        if (selected) AppPrimary
+                                        else MaterialTheme.colorScheme.onSurfaceVariant,
+                                fontWeight = if (selected) FontWeight.Bold else FontWeight.Normal,
+                                maxLines = 1 // Ensure text doesn't wrap awkwardly
+                        )
                 }
-            }
-            Switch(
-                checked = checked,
-                onCheckedChange = onCheckedChange,
-                enabled = if (isProFeature) isProUser else true
-            )
         }
+}
 
-        if (isProFeature && !isProUser) {
-            Text(
-                "Available in Pro version",
-                style = MaterialTheme.typography.bodySmall,
-                color = MaterialTheme.colorScheme.onSurfaceVariant
-            )
+@Composable
+private fun QualitySlider(quality: Float, onValueChange: (Float) -> Unit) {
+        val percentage = (quality * 100).roundToInt()
+        val color =
+                when {
+                        percentage > 80 -> Color(0xFF10B981) // Green
+                        percentage > 50 -> Color(0xFFF59E0B) // Amber
+                        else -> Color(0xFFEF4444) // Red
+                }
+
+        Column {
+                Row(
+                        modifier = Modifier.fillMaxWidth(),
+                        horizontalArrangement = Arrangement.SpaceBetween,
+                        verticalAlignment = Alignment.CenterVertically
+                ) {
+                        Text(
+                                text = stringResource(R.string.label_image_quality),
+                                style = MaterialTheme.typography.labelLarge,
+                                color = MaterialTheme.colorScheme.onSurfaceVariant
+                        )
+                        Text(
+                                text = "$percentage%",
+                                style = MaterialTheme.typography.titleMedium,
+                                color = color,
+                                fontWeight = FontWeight.Bold
+                        )
+                }
+                val haptic = androidx.compose.ui.platform.LocalHapticFeedback.current
+                Slider(
+                        value = quality,
+                        onValueChange = onValueChange,
+                        onValueChangeFinished = {
+                                haptic.performHapticFeedback(
+                                        androidx.compose.ui.hapticfeedback.HapticFeedbackType
+                                                .TextHandleMove
+                                )
+                        },
+                        valueRange = 0.1f..1.0f, // Allowed a bit lower quality if needed
+                        colors =
+                                SliderDefaults.colors(
+                                        thumbColor = AppPrimary,
+                                        activeTrackColor = AppPrimary,
+                                        inactiveTrackColor = AppPrimary.copy(alpha = 0.2f)
+                                )
+                )
+                Text(
+                        text = stringResource(R.string.quality_hint),
+                        style = MaterialTheme.typography.bodySmall,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.7f)
+                )
         }
-    }
+}
+
+@Composable
+private fun ConfigOptionRow(
+        title: String,
+        icon: ImageVector,
+        checked: Boolean,
+        onCheckedChange: (Boolean) -> Unit,
+        isProFeature: Boolean = false,
+        isProUser: Boolean = false
+) {
+        val haptic = androidx.compose.ui.platform.LocalHapticFeedback.current
+        Row(
+                modifier =
+                        Modifier.fillMaxWidth()
+                                .clip(RoundedCornerShape(12.dp))
+                                .background(
+                                        MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.5f)
+                                )
+                                .clickable(enabled = !isProFeature || isProUser) {
+                                        haptic.performHapticFeedback(
+                                                androidx.compose.ui.hapticfeedback
+                                                        .HapticFeedbackType.LongPress
+                                        )
+                                        onCheckedChange(!checked)
+                                }
+                                .padding(16.dp),
+                verticalAlignment = Alignment.CenterVertically
+        ) {
+                Icon(
+                        imageVector = icon,
+                        contentDescription = null,
+                        tint =
+                                if (checked) AppPrimary
+                                else MaterialTheme.colorScheme.onSurfaceVariant,
+                        modifier = Modifier.size(24.dp)
+                )
+                Spacer(modifier = Modifier.width(16.dp))
+                Column(modifier = Modifier.weight(1f)) {
+                        Row(verticalAlignment = Alignment.CenterVertically) {
+                                Text(
+                                        text = title,
+                                        style = MaterialTheme.typography.bodyMedium,
+                                        fontWeight = FontWeight.Medium
+                                )
+                                if (isProFeature) {
+                                        Spacer(modifier = Modifier.width(8.dp))
+                                        Icon(
+                                                imageVector = Icons.Default.WorkspacePremium,
+                                                contentDescription =
+                                                        stringResource(R.string.pro_badge),
+                                                tint = AppSecondary,
+                                                modifier = Modifier.size(16.dp)
+                                        )
+                                }
+                        }
+                        if (isProFeature && !isProUser) {
+                                Text(
+                                        text = stringResource(R.string.label_available_in_pro),
+                                        style = MaterialTheme.typography.labelSmall,
+                                        color = MaterialTheme.colorScheme.onSurfaceVariant
+                                )
+                        }
+                }
+                Switch(
+                        checked = checked,
+                        onCheckedChange = null, // Handled by Row click
+                        colors =
+                                SwitchDefaults.colors(
+                                        checkedThumbColor = Color.White,
+                                        checkedTrackColor = AppPrimary,
+                                        uncheckedThumbColor = MaterialTheme.colorScheme.outline,
+                                        uncheckedTrackColor =
+                                                MaterialTheme.colorScheme.surfaceContainerHighest
+                                )
+                )
+        }
+}
+
+@Composable
+private fun ConfigSection(title: String, content: @Composable ColumnScope.() -> Unit) {
+        Column {
+                Text(
+                        text = title,
+                        style = MaterialTheme.typography.titleMedium,
+                        fontWeight = FontWeight.Bold,
+                        modifier = Modifier.padding(bottom = 12.dp)
+                )
+                Column(content = content)
+        }
+}
+
+@Composable
+fun OutOfCreditsDialog(onDismiss: () -> Unit, onGetCredits: () -> Unit) {
+        AlertDialog(
+                onDismissRequest = onDismiss,
+                icon = { Icon(Icons.Default.WorkspacePremium, contentDescription = null) },
+                title = { Text(text = stringResource(R.string.dialog_title_out_of_credits)) },
+                text = { Text(text = stringResource(R.string.dialog_msg_out_of_credits)) },
+                confirmButton = {
+                        Button(onClick = onGetCredits) {
+                                Text(stringResource(R.string.btn_get_credits))
+                        }
+                },
+                dismissButton = {
+                        TextButton(onClick = onDismiss) {
+                                Text(stringResource(R.string.btn_cancel))
+                        }
+                }
+        )
+}
+
+@OptIn(ExperimentalMaterial3Api::class)
+@Composable
+fun DpiSelector(
+        selected: PdfDpi,
+        isProUser: Boolean,
+        onSelect: (PdfDpi) -> Unit,
+        onProRequired: () -> Unit
+) {
+        var expanded by remember { mutableStateOf(false) }
+        val haptic = androidx.compose.ui.platform.LocalHapticFeedback.current
+
+        Column {
+                Text(
+                        text = stringResource(R.string.label_dpi),
+                        style = MaterialTheme.typography.labelLarge,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                        modifier = Modifier.padding(bottom = 8.dp)
+                )
+
+                ExposedDropdownMenuBox(expanded = expanded, onExpandedChange = { expanded = it }) {
+                        OutlinedTextField(
+                                modifier = Modifier.fillMaxWidth().menuAnchor(
+                                        androidx.compose.material3.MenuAnchorType.PrimaryNotEditable
+                                ),
+                                readOnly = true,
+                                value = getDpiLabel(selected),
+                                onValueChange = {},
+                                trailingIcon = {
+                                        ExposedDropdownMenuDefaults.TrailingIcon(
+                                                expanded = expanded
+                                        )
+                                },
+                                leadingIcon = {
+                                        Icon(
+                                                Icons.Default.HighQuality,
+                                                contentDescription = null,
+                                                tint = AppPrimary,
+                                                modifier = Modifier.size(24.dp)
+                                        )
+                                },
+                                shape = RoundedCornerShape(12.dp),
+                                colors =
+                                        OutlinedTextFieldDefaults.colors(
+                                                focusedBorderColor = AppPrimary,
+                                                unfocusedBorderColor =
+                                                        MaterialTheme.colorScheme.outline.copy(
+                                                                alpha = 0.5f
+                                                        )
+                                        )
+                        )
+                        ExposedDropdownMenu(
+                                expanded = expanded,
+                                onDismissRequest = { expanded = false }
+                        ) {
+                                PdfDpi.entries.forEach { dpi ->
+                                        val isProFeature = dpi == PdfDpi.DPI_300
+                                        DropdownMenuItem(
+                                                text = {
+                                                        Row(
+                                                                verticalAlignment =
+                                                                        Alignment.CenterVertically
+                                                        ) {
+                                                                Text(getDpiLabel(dpi))
+                                                                if (isProFeature) {
+                                                                        Spacer(
+                                                                                modifier =
+                                                                                        Modifier.width(
+                                                                                                8.dp
+                                                                                        )
+                                                                        )
+                                                                        Icon(
+                                                                                imageVector =
+                                                                                        Icons.Default
+                                                                                                .WorkspacePremium,
+                                                                                contentDescription =
+                                                                                        stringResource(
+                                                                                                R.string
+                                                                                                        .pro_badge
+                                                                                        ),
+                                                                                tint = AppSecondary,
+                                                                                modifier =
+                                                                                        Modifier.size(
+                                                                                                16.dp
+                                                                                        )
+                                                                        )
+                                                                }
+                                                        }
+                                                },
+                                                onClick = {
+                                                        haptic.performHapticFeedback(
+                                                                androidx.compose.ui.hapticfeedback
+                                                                        .HapticFeedbackType
+                                                                        .LongPress
+                                                        )
+                                                        expanded = false
+                                                        if (isProFeature && !isProUser) {
+                                                                onProRequired()
+                                                        } else {
+                                                                onSelect(dpi)
+                                                        }
+                                                },
+                                                contentPadding =
+                                                        ExposedDropdownMenuDefaults
+                                                                .ItemContentPadding
+                                        )
+                                }
+                        }
+                }
+        }
+}
+
+@Composable
+private fun getDpiLabel(dpi: PdfDpi): String {
+        return when (dpi) {
+                PdfDpi.DPI_72 -> stringResource(R.string.dpi_72)
+                PdfDpi.DPI_150 -> stringResource(R.string.dpi_150)
+                PdfDpi.DPI_300 -> stringResource(R.string.dpi_300)
+        }
 }

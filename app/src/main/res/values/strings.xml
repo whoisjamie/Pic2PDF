@@ -18,4 +18,176 @@
     <string name="label_image">Image</string>
     <string name="pdf_watermark">Made with Pic2PDF</string>
 
+    <!-- Home Screen -->
+    <string name="app_logo_desc">App Logo</string>
+    <string name="pro_badge">Pro ✨</string>
+    <string name="credits_format">Credits: %1$d/%2$d</string>
+    <string name="get_more_credits">Get more</string>
+    <string name="plus_icon">➕</string>
+    <string name="recent_files_title">Recent Files</string>
+    <string name="thumbnail_desc_format">Thumbnail for %1$s</string>
+    <string name="empty_recent_pdfs">Your recent PDFs will appear here.</string>
+    <string name="label_credits">Credits:</string>
+    <string name="create_new_pdf_desc">Select images to start</string>
+    <string name="pro_badge_text">PRO</string>
+
+    <!-- Image Preview Screen -->
+    <string name="screen_title_reorder_images">Reorder Images</string>
+
+    <!-- PDF Config Screen -->
+    <string name="screen_title_customize_pdf">Customize PDF</string>
+    <string name="cd_back">Back</string>
+    <string name="section_layout">Layout</string>
+    <string name="label_page_size">Page Size</string>
+    <string name="label_orientation">Orientation</string>
+    <string name="section_quality">Quality</string>
+    <string name="label_image_quality">Image Quality</string>
+    <string name="quality_hint">Higher = better quality + larger file size</string>
+    <string name="label_dpi">PDF Resolution (DPI)</string>
+    <string name="dpi_72">72 DPI (Web)</string>
+    <string name="dpi_150">150 DPI (Standard)</string>
+    <string name="dpi_300">300 DPI (Print/Pro)</string>
+    <string name="section_content">Content</string>
+    <string name="label_add_page_numbers">Add page numbers</string>
+    <string name="label_remove_watermark">Remove watermark</string>
+    <string name="msg_pro_feature_only">Pro feature only</string>
+    <string name="label_available_in_pro">Available in Pro version</string>
+    <string name="label_scale_mode">Scale Mode</string>
+    <string name="label_margins">Margins</string>
+    <string name="orientation_portrait">Portrait</string>
+    <string name="orientation_landscape">Landscape</string>
+
+    <!-- Dialogs -->
+    <string name="dialog_title_out_of_credits">Out of Credits</string>
+    <string name="dialog_msg_out_of_credits">You’re out of daily credits. Watch an ad or upgrade to Pro.</string>
+    <string name="btn_get_credits">Get Credits</string>
+    <string name="btn_cancel">Cancel</string>
+    <string name="dialog_title_rename_pdf">Rename PDF</string>
+    <string name="label_file_name">File name</string>
+
+    <!-- PDF Progress Screen -->
+    <string name="status_creating_pdf">Creating PDF</string>
+    <string name="status_complete">Complete</string>
+    <string name="status_pdf_ready">PDF Ready!</string>
+    <string name="status_processing_format">Processing image %1$d of %2$d</string>
+    <string name="status_wait_msg">This may take a moment...</string>
+    <string name="btn_view_pdf">View PDF</string>
+    <string name="open_pdf_chooser_title">Open PDF with...</string>
+    <string name="cd_next">Next Step</string>
+    <string name="cd_clear_all">Clear all images</string>
+    <!-- Basic Editor -->
+    <string name="action_rotate_90">Rotate 90°</string>
+    <string name="action_bw_filter">B&amp;W Filter</string>
+    <string name="cd_edit_image">Edit Image</string>
+    <string name="cd_remove_image">Remove image</string>
+    <string name="cd_expand_menu">Expand options</string>
+    <string name="btn_open_pdf">Open PDF</string>
+    <string name="btn_share_pdf">Share PDF</string>
+    <string name="btn_create_first_pdf">Create Your First PDF</string>
+    <string name="cd_home">Go Home</string>
+    <string name="action_rename">Rename</string>
+    <string name="action_delete">Delete</string>
+
+    <!-- Settings Screen -->
+    <string name="dialog_title_clear_data">Are you sure?</string>
+    <string name="dialog_msg_clear_data">This will permanently delete app cache and conversion history. Your saved PDFs will not be affected.</string>
+    <string name="btn_clear_data">Clear Data</string>
+    <string name="screen_title_settings">Settings</string>
+    <string name="section_appearance">Appearance</string>
+    <string name="section_support">Support</string>
+    <string name="action_upgrade_to_pro">Upgrade to Pro</string>
+    <string name="section_about">About</string>
+    <string name="action_help_feedback">Help &amp; Feedback</string>
+    <string name="action_privacy_policy">Privacy Policy</string>
+    <string name="action_rate_us">Rate Us</string>
+    <string name="section_storage">Storage</string>
+    <string name="action_clear_cache_history">Clear Cache &amp; History</string>
+    <string name="made_with_love">Made with ❤️</string>
+    <string name="theme_system">System</string>
+    <string name="theme_light">Light</string>
+    <string name="theme_dark">Dark</string>
+    <string name="label_language">Language</string>
+    <string name="lang_system">System</string>
+    <string name="lang_english">English</string>
+    <string name="lang_uzbek">O\'zbekcha</string>
+    <!-- PDF Result Screen -->
+    <string name="screen_title_pdf_ready">PDF Ready</string>
+    <string name="cd_pdf_preview">PDF Preview</string>
+    <string name="label_pages">Pages • </string>
+    <string name="label_kb">KB</string>
+    <string name="label_mb">MB</string>
+    <string name="label_created">Created </string>
+    <string name="label_dot_bullet"> • </string>
+
+    <!-- My PDFs Screen -->
+    <string name="screen_title_my_pdfs">My PDFs</string>
+    <string name="cd_sort_pdfs">Sort PDFs</string>
+    <string name="cd_create_new_pdf">Create new PDF</string>
+    <string name="search_placeholder">Search your files...</string>
+    <string name="msg_pdf_deleted">PDF deleted</string>
+    <string name="action_undo">Undo</string>
+    <string name="empty_search_title">No results found</string>
+    <string name="empty_search_msg">We couldn\'t find any PDFs matching your search.</string>
+    <string name="empty_pdfs_title">No PDFs Yet</string>
+    <string name="empty_pdfs_msg">Create your first PDF by tapping the + button below.</string>
+    <string name="dialog_title_sort_by">Sort by</string>
+    <string name="sort_date">Date</string>
+    <string name="sort_name">Name</string>
+    <string name="sort_size">Size</string>
+    <string name="cd_selected">Selected</string>
+
+    <!-- Image Import Screen -->
+    <string name="dialog_title_clear_selection">Clear Selection?</string>
+    <string name="dialog_msg_clear_selection">Are you sure you want to remove all selected images?</string>
+    <string name="btn_clear_all">Clear All</string>
+    <string name="screen_title_select_images">Select Images</string>
+    <string name="btn_add_images">Add Images</string>
+    <string name="action_from_gallery">From Gallery</string>
+    <string name="action_take_photo">Take a Photo</string>
+    <string name="action_from_files">From Files</string>
+    <string name="empty_images_msg">No images added yet.\nTap \'Add Images\' to start.</string>
+
+    <!-- Pro & Credits -->
+    <string name="screen_title_pro">Pic2PDF Pro</string>
+    <string name="btn_upgrade_for">Upgrade for %1$s</string>
+    <string name="status_loading">Loading...</string>
+    <string name="msg_already_pro">You are already a Pro User!</string>
+    <string name="title_unlock_pro">Unlock Pro Features</string>
+    <string name="msg_support_app">Support the app and get access to all premium features, forever.</string>
+    <string name="feature_remove_watermarks">Remove Watermarks</string>
+    <string name="feature_unlimited_conversions">Unlimited PDF Conversions</string>
+    <string name="feature_higher_quality">Higher Quality Exports</string>
+    <string name="feature_scanner_filters">Scanner Filters</string>
+
+    <string name="screen_title_credits_pro">Credits &amp; Pro</string>
+    <string name="title_daily_credits">Daily Credits</string>
+    <string name="msg_resets_in">Resets in 08:15</string>
+    <string name="btn_watch_ad">Watch Ad for +2 Credits</string>
+    <string name="msg_video_ads_require_internet">Video ads require internet</string>
+    <string name="label_pic2pdf_pro">PIC2PDF PRO</string>
+    <string name="title_unlock_unlimited">Unlock Unlimited Access</string>
+    <string name="feature_no_watermark">No Watermark on Exports</string>
+    <string name="feature_highest_quality">Highest Quality Images</string>
+    <string name="btn_upgrade_now">Upgrade Now</string>
+    <!-- Missing Strings -->
+    <string name="action_clear_all">Clear All</string>
+    <string name="btn_next">Next</string>
+    <string name="menu_from_gallery">From Gallery</string>
+    <string name="menu_take_photo">Take a Photo</string>
+    <string name="menu_from_files">From Files</string>
+    <string name="empty_msg_no_images">No images added yet.\nTap \'Add Images\' to start.</string>
+    <string name="action_open_pdf_with">Open PDF with...</string>
+    <string name="empty_title_no_results">No results found</string>
+    <string name="empty_title_no_pdfs">No PDFs Yet</string>
+    <string name="empty_msg_no_results">We couldn\'t find any PDFs matching your search.</string>
+    <string name="empty_msg_no_pdfs">Create your first PDF by tapping the + button below.</string>
+    <string name="sheet_title_sort_by">Sort by</string>
+    <string name="nav_home">Home</string>
+    <string name="nav_my_pdfs">My PDFs</string>
+    <string name="nav_credits">Credits</string>
+    <string name="nav_settings">Settings</string>
+    <string name="msg_select_images_first">Please select images first</string>
+    <string name="msg_no_images_selected">No images selected to generate PDF</string>
+    <string name="date_today">Today</string>
+    <string name="date_yesterday">Yesterday</string>
 </resources>

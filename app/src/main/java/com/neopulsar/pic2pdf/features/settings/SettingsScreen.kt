@@ -1,24 +1,37 @@
 package com.neopulsar.pic2pdf.features.settings
 
+import androidx.compose.animation.animateColorAsState
+import androidx.compose.foundation.background
+import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.rememberScrollState
-import androidx.compose.foundation.selection.selectable
-import androidx.compose.foundation.selection.selectableGroup
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
 import androidx.compose.material.icons.automirrored.filled.ArrowForwardIos
+import androidx.compose.material.icons.automirrored.filled.Help
 import androidx.compose.material.icons.automirrored.filled.OpenInNew
+import androidx.compose.material.icons.filled.DarkMode
+import androidx.compose.material.icons.filled.DeleteForever
+import androidx.compose.material.icons.filled.LightMode
+import androidx.compose.material.icons.filled.PrivacyTip
+import androidx.compose.material.icons.filled.SettingsBrightness
+import androidx.compose.material.icons.filled.StarRate
+import androidx.compose.material.icons.filled.Translate
+import androidx.compose.material.icons.filled.WorkspacePremium
 import androidx.compose.material3.*
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.res.stringResource
-import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.navigation.NavController
@@ -26,190 +39,386 @@ import com.neopulsar.pic2pdf.BuildConfig
 import com.neopulsar.pic2pdf.R
 import com.neopulsar.pic2pdf.core.model.Theme
 import com.neopulsar.pic2pdf.ui.navigation.Screen
+import com.neopulsar.pic2pdf.ui.theme.AppPrimary
+import com.neopulsar.pic2pdf.ui.theme.AppSecondary
 import org.koin.androidx.compose.koinViewModel
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
-fun SettingsScreen(
-    navController: NavController,
-    viewModel: SettingsViewModel = koinViewModel()
-) {
-    val state by viewModel.state.collectAsState()
-    val currentTheme by viewModel.currentTheme.collectAsState()
+fun SettingsScreen(navController: NavController, viewModel: SettingsViewModel = koinViewModel()) {
+        val state by viewModel.state.collectAsState()
+        val currentTheme by viewModel.currentTheme.collectAsState()
+        val currentLanguage by viewModel.currentLanguage.collectAsState()
 
-    if (state.showClearDataDialog) {
-        AlertDialog(
-            onDismissRequest = viewModel::onClearDataDismissed,
-            title = { Text("Are you sure?") },
-            text = { Text("This will permanently delete app cache and conversion history. Your saved PDFs will not be affected.") },
-            confirmButton = {
-                Button(
-                    onClick = viewModel::onClearDataConfirmed,
-                    colors = ButtonDefaults.buttonColors(containerColor = MaterialTheme.colorScheme.error)
-                ) { Text("Clear Data") }
-            },
-            dismissButton = {
-                TextButton(onClick = viewModel::onClearDataDismissed) { Text("Cancel") }
-            }
-        )
-    }
+        if (state.showClearDataDialog) {
+                AlertDialog(
+                        onDismissRequest = viewModel::onClearDataDismissed,
+                        title = { Text(stringResource(R.string.dialog_title_clear_data)) },
+                        text = { Text(stringResource(R.string.dialog_msg_clear_data)) },
+                        confirmButton = {
+                                Button(
+                                        onClick = viewModel::onClearDataConfirmed,
+                                        colors =
+                                                ButtonDefaults.buttonColors(
+                                                        containerColor =
+                                                                MaterialTheme.colorScheme.error
+                                                )
+                                ) { Text(stringResource(R.string.btn_clear_data)) }
+                        },
+                        dismissButton = {
+                                TextButton(onClick = viewModel::onClearDataDismissed) {
+                                        Text(stringResource(R.string.btn_cancel))
+                                }
+                        }
+                )
+        }
 
-    Scaffold(
-        topBar = {
-            TopAppBar(
-                title = { Text("Settings") },
-                navigationIcon = {
-                    IconButton(onClick = { navController.popBackStack() }) {
-                        Icon(
-                            Icons.AutoMirrored.Filled.ArrowBack,
-                            contentDescription = stringResource(id = R.string.cd_navigate_back)
+        Scaffold(
+                topBar = {
+                        CenterAlignedTopAppBar(
+                                title = {
+                                        Text(
+                                                stringResource(R.string.screen_title_settings),
+                                                style =
+                                                        MaterialTheme.typography.titleMedium.copy(
+                                                                fontWeight = FontWeight.Bold
+                                                        )
+                                        )
+                                },
+                                navigationIcon = {
+                                        IconButton(onClick = { navController.popBackStack() }) {
+                                                Icon(
+                                                        Icons.AutoMirrored.Filled.ArrowBack,
+                                                        contentDescription =
+                                                                stringResource(
+                                                                        id =
+                                                                                R.string
+                                                                                        .cd_navigate_back
+                                                                )
+                                                )
+                                        }
+                                },
+                                colors =
+                                        TopAppBarDefaults.centerAlignedTopAppBarColors(
+                                                containerColor =
+                                                        MaterialTheme.colorScheme.background
+                                        )
                         )
-                    }
                 }
-            )
+        ) { paddingValues ->
+                Column(
+                        modifier =
+                                Modifier.padding(paddingValues)
+                                        .verticalScroll(rememberScrollState())
+                                        .padding(horizontal = 16.dp),
+                        verticalArrangement = Arrangement.spacedBy(24.dp)
+                ) {
+                        Spacer(modifier = Modifier.height(8.dp))
+
+                        // Theme Section
+                        SettingsSection(title = stringResource(R.string.section_appearance)) {
+                                ThemeSelector(
+                                        selectedTheme = currentTheme,
+                                        onThemeSelected = viewModel::onThemeChanged
+                                )
+                                HorizontalDivider(modifier = Modifier.padding(start = 56.dp))
+                                LanguageSelector(
+                                        selectedLanguage = currentLanguage,
+                                        onLanguageSelected = viewModel::onLanguageChanged
+                                )
+                        }
+
+                        // Support Section
+                        SettingsSection(title = stringResource(R.string.section_support)) {
+                                SettingsItem(
+                                        text = stringResource(R.string.action_upgrade_to_pro),
+                                        icon = Icons.Default.WorkspacePremium,
+                                        iconTint = AppSecondary,
+                                        onClick = { navController.navigate(Screen.GoPro.route) }
+                                )
+                        }
+
+                        // About Section
+                        SettingsSection(title = stringResource(R.string.section_about)) {
+                                SettingsItem(
+                                        text = stringResource(R.string.action_help_feedback),
+                                        icon = Icons.AutoMirrored.Filled.Help,
+                                        onClick = { navController.navigate(Screen.Help.route) }
+                                )
+                                HorizontalDivider(modifier = Modifier.padding(start = 56.dp))
+                                SettingsItem(
+                                        text = stringResource(R.string.action_privacy_policy),
+                                        icon = Icons.Default.PrivacyTip,
+                                        onClick = viewModel::onPrivacyPolicyClicked
+                                )
+                                HorizontalDivider(modifier = Modifier.padding(start = 56.dp))
+                                SettingsItem(
+                                        text = stringResource(R.string.action_rate_us),
+                                        icon = Icons.Default.StarRate,
+                                        onClick = viewModel::onRateUsClicked,
+                                        trailingIcon = Icons.AutoMirrored.Filled.OpenInNew
+                                )
+                        }
+
+                        // Storage Section
+                        SettingsSection(title = stringResource(R.string.section_storage)) {
+                                SettingsItem(
+                                        text = stringResource(R.string.action_clear_cache_history),
+                                        icon = Icons.Default.DeleteForever,
+                                        iconTint = MaterialTheme.colorScheme.error,
+                                        textColor = MaterialTheme.colorScheme.error,
+                                        onClick = viewModel::onClearDataClicked,
+                                        trailingIcon = null
+                                )
+                        }
+
+                        // Footer
+                        Column(
+                                modifier = Modifier.fillMaxWidth().padding(bottom = 32.dp),
+                                horizontalAlignment = Alignment.CenterHorizontally
+                        ) {
+                                Text(
+                                        text =
+                                                stringResource(R.string.app_name) +
+                                                        " v${BuildConfig.VERSION_NAME} (${BuildConfig.VERSION_CODE})",
+                                        style = MaterialTheme.typography.labelMedium,
+                                        color = MaterialTheme.colorScheme.onSurfaceVariant
+                                )
+                                Text(
+                                        text = stringResource(R.string.made_with_love),
+                                        style = MaterialTheme.typography.bodySmall,
+                                        color =
+                                                MaterialTheme.colorScheme.onSurfaceVariant.copy(
+                                                        alpha = 0.7f
+                                                )
+                                )
+                        }
+                }
         }
-    ) { paddingValues ->
-        Column(
-            modifier = Modifier
-                .padding(paddingValues)
-                .verticalScroll(rememberScrollState())
-        ) {
-            SettingsRadioGroup(
-                title = "Theme",
-                selectedTheme = currentTheme,
-                onThemeSelected = viewModel::onThemeChanged
-            )
-
-            HorizontalDivider(
-                modifier = Modifier.padding(horizontal = 16.dp, vertical = 8.dp)
-            )
-
-            SettingsSection(title = "Support") {
-                SettingsItem(
-                    text = "Upgrade to Pro",
-                    onClick = { navController.navigate(Screen.GoPro.route) }
-                )
-            }
-
-            SettingsSection(title = "About") {
-                SettingsItem(
-                    text = "Help & Feedback",
-                    onClick = { navController.navigate(Screen.Help.route) }
-                )
-                SettingsItem(
-                    text = "Privacy Policy",
-                    onClick = viewModel::onPrivacyPolicyClicked
-                )
-                SettingsItem(
-                    text = "Rate Us",
-                    onClick = viewModel::onRateUsClicked,
-                    trailingIcon = Icons.AutoMirrored.Filled.OpenInNew
-                )
-            }
-
-            SettingsSection(title = "Storage") {
-                Text(
-                    text = "Clear Cache & History",
-                    color = MaterialTheme.colorScheme.error,
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .clickable(onClick = viewModel::onClearDataClicked)
-                        .padding(16.dp)
-                )
-            }
-
-            Spacer(modifier = Modifier.height(16.dp))
-
-            // --- FOOTER VERSION ---
-            Text(
-                text = "Version ${BuildConfig.VERSION_NAME} (Build ${BuildConfig.VERSION_CODE})",
-                style = MaterialTheme.typography.bodySmall,
-                color = MaterialTheme.colorScheme.onSurfaceVariant,
-                modifier = Modifier.align(Alignment.CenterHorizontally)
-            )
-
-            Spacer(modifier = Modifier.height(16.dp))
-        }
-    }
 }
 
 @Composable
 fun SettingsSection(title: String, content: @Composable ColumnScope.() -> Unit) {
-    Column(modifier = Modifier.padding(vertical = 8.dp)) {
-        Text(
-            text = title,
-            style = MaterialTheme.typography.labelLarge,
-            color = MaterialTheme.colorScheme.primary,
-            fontWeight = FontWeight.Bold,
-            modifier = Modifier.padding(horizontal = 16.dp, vertical = 8.dp)
-        )
-        Card(
-            modifier = Modifier
-                .fillMaxWidth()
-                .padding(horizontal = 16.dp)
-        ) {
-            Column(content = content)
+        Column {
+                Text(
+                        text = title,
+                        style = MaterialTheme.typography.labelLarge,
+                        color = MaterialTheme.colorScheme.primary,
+                        fontWeight = FontWeight.Bold,
+                        modifier = Modifier.padding(start = 4.dp, bottom = 8.dp)
+                )
+                Card(
+                        modifier = Modifier.fillMaxWidth(),
+                        shape = RoundedCornerShape(16.dp),
+                        colors =
+                                CardDefaults.cardColors(
+                                        containerColor =
+                                                MaterialTheme.colorScheme.surfaceContainerLow
+                                )
+                ) { Column(content = content) }
         }
-    }
 }
 
 @Composable
 fun SettingsItem(
-    text: String,
-    onClick: () -> Unit,
-    trailingIcon: ImageVector? = Icons.AutoMirrored.Filled.ArrowForwardIos
+        text: String,
+        icon: ImageVector,
+        onClick: () -> Unit,
+        trailingIcon: ImageVector? = Icons.AutoMirrored.Filled.ArrowForwardIos,
+        iconTint: Color = MaterialTheme.colorScheme.primary,
+        textColor: Color = MaterialTheme.colorScheme.onSurface
 ) {
-    Row(
-        modifier = Modifier
-            .fillMaxWidth()
-            .clickable(onClick = onClick)
-            .padding(16.dp),
-        verticalAlignment = Alignment.CenterVertically,
-        horizontalArrangement = Arrangement.SpaceBetween
-    ) {
-        Text(text, style = MaterialTheme.typography.bodyLarge)
-        if (trailingIcon != null) {
-            Icon(
-                trailingIcon,
-                contentDescription = null,
-                modifier = Modifier.size(18.dp),
-                tint = MaterialTheme.colorScheme.onSurfaceVariant
-            )
+        Row(
+                modifier = Modifier.fillMaxWidth().clickable(onClick = onClick).padding(16.dp),
+                verticalAlignment = Alignment.CenterVertically
+        ) {
+                Icon(
+                        imageVector = icon,
+                        contentDescription = null,
+                        tint = iconTint,
+                        modifier = Modifier.size(24.dp)
+                )
+                Spacer(modifier = Modifier.width(16.dp))
+                Text(
+                        text = text,
+                        style = MaterialTheme.typography.bodyLarge,
+                        color = textColor,
+                        modifier = Modifier.weight(1f)
+                )
+                if (trailingIcon != null) {
+                        Icon(
+                                trailingIcon,
+                                contentDescription = null,
+                                modifier = Modifier.size(16.dp),
+                                tint = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.5f)
+                        )
+                }
         }
-    }
 }
 
 @Composable
-fun SettingsRadioGroup(
-    title: String,
-    selectedTheme: Theme,
-    onThemeSelected: (Theme) -> Unit
-) {
-    Column(Modifier.selectableGroup()) {
-        Text(
-            text = title,
-            style = MaterialTheme.typography.titleLarge,
-            modifier = Modifier.padding(16.dp)
-        )
-        Theme.entries.forEach { theme ->
-            Row(
-                Modifier
-                    .fillMaxWidth()
-                    .selectable(
-                        selected = (theme == selectedTheme),
-                        onClick = { onThemeSelected(theme) },
-                        role = Role.RadioButton
-                    )
-                    .padding(horizontal = 16.dp, vertical = 8.dp),
-                verticalAlignment = Alignment.CenterVertically
-            ) {
-                RadioButton(selected = (theme == selectedTheme), onClick = null)
-                Text(
-                    text = theme.name.replaceFirstChar { it.uppercase() },
-                    style = MaterialTheme.typography.bodyLarge,
-                    modifier = Modifier.padding(start = 16.dp)
+fun ThemeSelector(selectedTheme: Theme, onThemeSelected: (Theme) -> Unit) {
+        Row(
+                modifier = Modifier.fillMaxWidth().padding(8.dp),
+                horizontalArrangement = Arrangement.spacedBy(8.dp)
+        ) {
+                ThemeOption(
+                        modifier = Modifier.weight(1f),
+                        title = stringResource(R.string.theme_system),
+                        icon = Icons.Default.SettingsBrightness,
+                        selected = selectedTheme == Theme.SYSTEM,
+                        onClick = { onThemeSelected(Theme.SYSTEM) }
                 )
-            }
+                ThemeOption(
+                        modifier = Modifier.weight(1f),
+                        title = stringResource(R.string.theme_light),
+                        icon = Icons.Default.LightMode,
+                        selected = selectedTheme == Theme.LIGHT,
+                        onClick = { onThemeSelected(Theme.LIGHT) }
+                )
+                ThemeOption(
+                        modifier = Modifier.weight(1f),
+                        title = stringResource(R.string.theme_dark),
+                        icon = Icons.Default.DarkMode,
+                        selected = selectedTheme == Theme.DARK,
+                        onClick = { onThemeSelected(Theme.DARK) }
+                )
         }
-    }
+}
+
+@Composable
+private fun ThemeOption(
+        modifier: Modifier = Modifier,
+        title: String,
+        icon: ImageVector,
+        selected: Boolean,
+        onClick: () -> Unit
+) {
+        val borderColor by
+                animateColorAsState(
+                        targetValue = if (selected) AppPrimary else Color.Transparent,
+                        label = "BorderColor"
+                )
+        val backgroundColor by
+                animateColorAsState(
+                        targetValue =
+                                if (selected) AppPrimary.copy(alpha = 0.1f)
+                                else MaterialTheme.colorScheme.surface,
+                        label = "BackgroundColor"
+                )
+        val contentColor by
+                animateColorAsState(
+                        targetValue =
+                                if (selected) AppPrimary
+                                else MaterialTheme.colorScheme.onSurfaceVariant,
+                        label = "ContentColor"
+                )
+
+        Column(
+                modifier =
+                        modifier.clip(RoundedCornerShape(12.dp))
+                                .background(backgroundColor)
+                                .border(2.dp, borderColor, RoundedCornerShape(12.dp))
+                                .clickable(onClick = onClick)
+                                .padding(vertical = 12.dp),
+                horizontalAlignment = Alignment.CenterHorizontally,
+                verticalArrangement = Arrangement.Center
+        ) {
+                Icon(
+                        imageVector = icon,
+                        contentDescription = null,
+                        tint = contentColor,
+                        modifier = Modifier.size(24.dp)
+                )
+                Spacer(modifier = Modifier.height(8.dp))
+                Text(
+                        text = title,
+                        style = MaterialTheme.typography.labelMedium,
+                        color = contentColor,
+                        fontWeight = if (selected) FontWeight.Bold else FontWeight.Medium
+                )
+        }
+}
+
+@OptIn(ExperimentalMaterial3Api::class)
+@Composable
+fun LanguageSelector(selectedLanguage: String, onLanguageSelected: (String) -> Unit) {
+        var expanded by
+                androidx.compose.runtime.remember { androidx.compose.runtime.mutableStateOf(false) }
+
+        val languages =
+                listOf(
+                        "" to stringResource(R.string.lang_system),
+                        "en" to stringResource(R.string.lang_english),
+                        "uz" to stringResource(R.string.lang_uzbek)
+                )
+
+        val currentSelectionDisplay =
+                languages.find { it.first == selectedLanguage }?.second
+                        ?: stringResource(R.string.lang_system)
+
+        Row(
+                modifier = Modifier.fillMaxWidth().clickable { expanded = true }.padding(16.dp),
+                verticalAlignment = Alignment.CenterVertically
+        ) {
+                Icon(
+                        imageVector = Icons.Default.Translate,
+                        contentDescription = null,
+                        tint = MaterialTheme.colorScheme.primary,
+                        modifier = Modifier.size(24.dp)
+                )
+                Spacer(modifier = Modifier.width(16.dp))
+                Text(
+                        text = stringResource(R.string.label_language),
+                        style = MaterialTheme.typography.bodyLarge,
+                        color = MaterialTheme.colorScheme.onSurface,
+                        modifier = Modifier.weight(1f)
+                )
+                Box {
+                        Text(
+                                text = currentSelectionDisplay,
+                                style = MaterialTheme.typography.bodyMedium,
+                                color = MaterialTheme.colorScheme.onSurfaceVariant
+                        )
+                        DropdownMenu(expanded = expanded, onDismissRequest = { expanded = false }) {
+                                languages.forEach { (languageCode, displayName) ->
+                                        DropdownMenuItem(
+                                                text = {
+                                                        Text(
+                                                                text = displayName,
+                                                                fontWeight =
+                                                                        if (languageCode ==
+                                                                                        selectedLanguage
+                                                                        )
+                                                                                FontWeight.Bold
+                                                                        else FontWeight.Normal,
+                                                                color =
+                                                                        if (languageCode ==
+                                                                                        selectedLanguage
+                                                                        )
+                                                                                MaterialTheme
+                                                                                        .colorScheme
+                                                                                        .primary
+                                                                        else
+                                                                                MaterialTheme
+                                                                                        .colorScheme
+                                                                                        .onSurface
+                                                        )
+                                                },
+                                                onClick = {
+                                                        onLanguageSelected(languageCode)
+                                                        expanded = false
+                                                }
+                                        )
+                                }
+                        }
+                }
+                Spacer(modifier = Modifier.width(8.dp))
+                Icon(
+                        Icons.AutoMirrored.Filled.ArrowForwardIos,
+                        contentDescription = null,
+                        modifier = Modifier.size(16.dp),
+                        tint = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.5f)
+                )
+        }
 }

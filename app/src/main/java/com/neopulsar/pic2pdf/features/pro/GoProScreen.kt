@@ -23,88 +23,83 @@ import org.koin.androidx.compose.koinViewModel
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
-fun GoProScreen(
-    navController: NavController,
-    viewModel: GoProViewModel = koinViewModel()
-) {
+fun GoProScreen(navController: NavController, viewModel: GoProViewModel = koinViewModel()) {
     val productDetails by viewModel.proProductDetails.collectAsState()
     val isPro by viewModel.isProUser.collectAsState()
     LocalContext.current.let { context ->
         val activity = context as Activity
 
         Scaffold(
-            topBar = {
-                TopAppBar(
-                    title = { Text("Pic2PDF Pro") },
-                    navigationIcon = {
-                        IconButton(onClick = { navController.popBackStack() }) {
-                            Icon(
-                                Icons.AutoMirrored.Filled.ArrowBack,
-                                contentDescription = stringResource(R.string.cd_navigate_back)
+                topBar = {
+                    TopAppBar(
+                            title = { Text(stringResource(R.string.screen_title_pro)) },
+                            navigationIcon = {
+                                IconButton(onClick = { navController.popBackStack() }) {
+                                    Icon(
+                                            Icons.AutoMirrored.Filled.ArrowBack,
+                                            contentDescription =
+                                                    stringResource(R.string.cd_navigate_back)
+                                    )
+                                }
+                            }
+                    )
+                },
+                bottomBar = {
+                    // The purchase button is in the bottom bar for prominence.
+                    val price = productDetails?.oneTimePurchaseOfferDetails?.formattedPrice
+                    val buttonText =
+                            if (price != null) stringResource(R.string.btn_upgrade_for, price)
+                            else stringResource(R.string.status_loading)
+
+                    Button(
+                            onClick = { viewModel.onPurchaseClicked(activity) },
+                            // Disable the button if the user is already Pro, or if details are
+                            // still loading.
+                            enabled = !isPro && productDetails != null,
+                            modifier = Modifier.fillMaxWidth().padding(16.dp).height(56.dp)
+                    ) {
+                        if (isPro) {
+                            Text(
+                                    stringResource(R.string.msg_already_pro),
+                                    style = MaterialTheme.typography.titleMedium
                             )
+                        } else {
+                            Text(buttonText, style = MaterialTheme.typography.titleMedium)
                         }
                     }
-                )
-            },
-            bottomBar = {
-                // The purchase button is in the bottom bar for prominence.
-                val price = productDetails?.oneTimePurchaseOfferDetails?.formattedPrice
-                val buttonText = if (price != null) "Upgrade for $price" else "Loading..."
-
-                Button(
-                    onClick = { viewModel.onPurchaseClicked(activity) },
-                    // Disable the button if the user is already Pro, or if details are still loading.
-                    enabled = !isPro && productDetails != null,
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .padding(16.dp)
-                        .height(56.dp)
-                ) {
-                    if (isPro) {
-                        Text(
-                            "You are already a Pro User!",
-                            style = MaterialTheme.typography.titleMedium
-                        )
-                    } else {
-                        Text(buttonText, style = MaterialTheme.typography.titleMedium)
-                    }
                 }
-            }
         ) { paddingValues ->
             Column(
-                modifier = Modifier
-                    .fillMaxSize()
-                    .padding(paddingValues)
-                    .padding(24.dp),
-                horizontalAlignment = Alignment.CenterHorizontally,
-                verticalArrangement = Arrangement.Center
+                    modifier = Modifier.fillMaxSize().padding(paddingValues).padding(24.dp),
+                    horizontalAlignment = Alignment.CenterHorizontally,
+                    verticalArrangement = Arrangement.Center
             ) {
                 Icon(
-                    imageVector = Icons.Default.WorkspacePremium,
-                    contentDescription = null,
-                    modifier = Modifier.size(80.dp),
-                    tint = MaterialTheme.colorScheme.tertiary
+                        imageVector = Icons.Default.WorkspacePremium,
+                        contentDescription = null,
+                        modifier = Modifier.size(80.dp),
+                        tint = MaterialTheme.colorScheme.tertiary
                 )
                 Spacer(modifier = Modifier.height(16.dp))
                 Text(
-                    text = "Unlock Pro Features",
-                    style = MaterialTheme.typography.headlineMedium,
-                    fontWeight = FontWeight.Bold
+                        text = stringResource(R.string.title_unlock_pro),
+                        style = MaterialTheme.typography.headlineMedium,
+                        fontWeight = FontWeight.Bold
                 )
                 Spacer(modifier = Modifier.height(8.dp))
                 Text(
-                    text = "Support the app and get access to all premium features, forever.",
-                    style = MaterialTheme.typography.bodyLarge,
-                    textAlign = TextAlign.Center,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant
+                        text = stringResource(R.string.msg_support_app),
+                        style = MaterialTheme.typography.bodyLarge,
+                        textAlign = TextAlign.Center,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant
                 )
                 Spacer(modifier = Modifier.height(32.dp))
 
                 // List of pro features
-                FeatureRow(text = "Remove Watermarks")
-                FeatureRow(text = "Unlimited PDF Conversions")
-                FeatureRow(text = "Higher Quality Exports")
-                FeatureRow(text = "Scanner Filters")
+                FeatureRow(text = stringResource(R.string.feature_remove_watermarks))
+                FeatureRow(text = stringResource(R.string.feature_unlimited_conversions))
+                FeatureRow(text = stringResource(R.string.feature_higher_quality))
+                FeatureRow(text = stringResource(R.string.feature_scanner_filters))
             }
         }
     }
@@ -113,15 +108,13 @@ fun GoProScreen(
 @Composable
 fun FeatureRow(text: String) {
     Row(
-        modifier = Modifier
-            .fillMaxWidth()
-            .padding(vertical = 8.dp),
-        verticalAlignment = Alignment.CenterVertically
+            modifier = Modifier.fillMaxWidth().padding(vertical = 8.dp),
+            verticalAlignment = Alignment.CenterVertically
     ) {
         Icon(
-            imageVector = Icons.Default.CheckCircle,
-            contentDescription = null,
-            tint = MaterialTheme.colorScheme.primary
+                imageVector = Icons.Default.CheckCircle,
+                contentDescription = null,
+                tint = MaterialTheme.colorScheme.primary
         )
         Spacer(modifier = Modifier.width(16.dp))
         Text(text = text, style = MaterialTheme.typography.bodyLarge)
