@@ -54,6 +54,7 @@ fun PdfConfigurationScreen(
 
         var showOutOfCreditsDialog by remember { mutableStateOf(false) }
         val context = LocalContext.current
+        val proFeatureOnlyMessage = stringResource(R.string.msg_pro_feature_only)
 
         if (showOutOfCreditsDialog) {
                 OutOfCreditsDialog(
@@ -189,10 +190,7 @@ fun PdfConfigurationScreen(
                                         onProRequired = {
                                                 Toast.makeText(
                                                                 context,
-                                                                context.getString(
-                                                                        R.string
-                                                                                .msg_pro_feature_only
-                                                                ),
+                                                                proFeatureOnlyMessage,
                                                                 Toast.LENGTH_SHORT
                                                         )
                                                         .show()
@@ -230,10 +228,7 @@ fun PdfConfigurationScreen(
                                                 } else {
                                                         Toast.makeText(
                                                                         context,
-                                                                        context.getString(
-                                                                                R.string
-                                                                                        .msg_pro_feature_only
-                                                                        ),
+                                                                        proFeatureOnlyMessage,
                                                                         Toast.LENGTH_SHORT
                                                                 )
                                                                 .show()
@@ -717,7 +712,8 @@ fun DpiSelector(
                 ExposedDropdownMenuBox(expanded = expanded, onExpandedChange = { expanded = it }) {
                         OutlinedTextField(
                                 modifier = Modifier.fillMaxWidth().menuAnchor(
-                                        androidx.compose.material3.MenuAnchorType.PrimaryNotEditable
+                                        androidx.compose.material3.ExposedDropdownMenuAnchorType
+                                                .PrimaryNotEditable
                                 ),
                                 readOnly = true,
                                 value = getDpiLabel(selected),

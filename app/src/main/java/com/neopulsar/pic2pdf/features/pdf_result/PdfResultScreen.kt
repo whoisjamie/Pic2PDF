@@ -17,6 +17,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.layout.ContentScale
+import androidx.compose.ui.platform.LocalLocale
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
@@ -31,7 +32,8 @@ import com.neopulsar.pic2pdf.core.data.database.entity.GeneratedPdfEntity
 import com.neopulsar.pic2pdf.ui.navigation.Screen
 import com.neopulsar.pic2pdf.ui.theme.Pic2PDFTheme
 import java.text.SimpleDateFormat
-import java.util.*
+import java.util.Date
+import java.util.Locale
 import org.koin.androidx.compose.koinViewModel
 
 @OptIn(ExperimentalMaterial3Api::class)
@@ -238,16 +240,16 @@ private fun RenameDialog(currentName: String, onDismiss: () -> Unit, onConfirm: 
 
 @Composable
 private fun formatPdfMetadata(pdf: GeneratedPdfEntity): String {
+    val locale = LocalLocale.current.platformLocale
     val date = Date(pdf.creationTimestamp)
-    val formattedDate = SimpleDateFormat("MMM dd, HH:mm a", Locale.getDefault()).format(date)
+    val formattedDate = SimpleDateFormat("MMM dd, HH:mm a", locale).format(date)
 
     val sizeKb = pdf.fileSizeInBytes / 1024
     val mbSuffix = stringResource(R.string.label_mb)
     val kbSuffix = stringResource(R.string.label_kb)
     val sizeStr =
             if (sizeKb > 1024) {
-                // --- LOCALE FIX: Use Locale.US for consistent decimal formatting ---
-                String.format(Locale.US, "%.1f %s", sizeKb / 1024f, mbSuffix)
+                String.format(locale, "%.1f %s", sizeKb / 1024f, mbSuffix)
             } else {
                 "$sizeKb $kbSuffix"
             }

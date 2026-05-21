@@ -2,7 +2,6 @@ import java.util.Properties
 
 plugins {
     alias(libs.plugins.android.application)
-    alias(libs.plugins.kotlin.android)
     alias(libs.plugins.kotlin.compose)
     alias(libs.plugins.ksp)
 }
@@ -13,20 +12,19 @@ if (localPropertiesFile.exists()) {
     localProperties.load(localPropertiesFile.inputStream())
 }
 
-android {
+extensions.configure<com.android.build.api.dsl.ApplicationExtension> {
     namespace = "com.neopulsar.pic2pdf"
     compileSdk = 36
 
     defaultConfig {
         applicationId = "com.neopulsar.pic2pdf"
         minSdk = 24
-        targetSdk = 35
+        targetSdk = 36
         versionCode = 4
         versionName = "1.1.0"
 
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
 
-        // Default Test IDs (used for debug or if not overridden)
         buildConfigField("String", "PRO_PRODUCT_ID", "\"android.test.purchased\"")
         buildConfigField("String", "BANNER_AD_UNIT_ID", "\"ca-app-pub-3940256099942544/6300978111\"")
         buildConfigField("String", "REWARDED_AD_UNIT_ID", "\"ca-app-pub-3940256099942544/5224354917\"")
@@ -35,7 +33,8 @@ android {
 
     signingConfigs {
         create("release") {
-            storeFile = file(localProperties.getProperty("storeFile") ?: "keystore.jks")
+            // FIX: Using project.file() ensures it safely references the Project receiver context
+            storeFile = project.file(localProperties.getProperty("storeFile") ?: "keystore.jks")
             storePassword = localProperties.getProperty("storePassword") ?: ""
             keyAlias = localProperties.getProperty("keyAlias") ?: ""
             keyPassword = localProperties.getProperty("keyPassword") ?: ""
@@ -52,7 +51,6 @@ android {
             )
             signingConfig = signingConfigs.getByName("release")
 
-            // Override with real IDs from local.properties if available
             val prodProId = localProperties.getProperty("PRO_PRODUCT_ID") ?: "android.test.purchased"
             val prodBannerId = localProperties.getProperty("BANNER_AD_UNIT_ID") ?: "ca-app-pub-3940256099942544/6300978111"
             val prodRewardedId = localProperties.getProperty("REWARDED_AD_UNIT_ID") ?: "ca-app-pub-3940256099942544/5224354917"
@@ -64,21 +62,30 @@ android {
             manifestPlaceholders["adMobAppId"] = prodAdMobAppId
         }
     }
+
     compileOptions {
         sourceCompatibility = JavaVersion.VERSION_17
         targetCompatibility = JavaVersion.VERSION_17
     }
-    kotlin {
-        compilerOptions {
-            jvmTarget.set(org.jetbrains.kotlin.gradle.dsl.JvmTarget.JVM_17)
-        }
-    }
+
     buildFeatures {
         compose = true
-        android.buildFeatures.buildConfig = true
+        buildConfig = true
+    }
+
+    packaging {
+        jniLibs {
+            useLegacyPackaging = false
+        }
     }
 }
 
+// FIX: Moved kotlin configuration to the top-level Project scope to fix "Suspicious receiver" error
+kotlin {
+    compilerOptions {
+        jvmTarget.set(org.jetbrains.kotlin.gradle.dsl.JvmTarget.JVM_17)
+    }
+}
 
 dependencies {
     implementation(libs.androidx.core.ktx)
@@ -93,13 +100,10 @@ dependencies {
     implementation(libs.androidx.compose.material3)
 
     implementation(libs.androidx.exifinterface)
-
     implementation(libs.androidx.datastore.preferences)
 
-    // Navigation
     implementation(libs.androidx.navigation.compose)
 
-    // WorkManager
     implementation(libs.androidx.work.runtime.ktx)
     implementation(platform(libs.koin.bom))
     implementation(libs.koin.android)
@@ -114,20 +118,13 @@ dependencies {
     implementation(libs.guava)
     implementation(libs.reorderable)
 
-
-
-    // Room (Database)
     implementation(libs.androidx.room.runtime)
     implementation(libs.androidx.room.ktx)
     ksp(libs.androidx.room.compiler)
 
-    // Coil (Image Loading)a
     implementation(libs.coil.compose)
-    implementation("com.vanniktech:android-image-cropper:4.6.0")
-
-
-    implementation("androidx.compose.material:material-icons-extended:1.7.8")
-
+    implementation("com.vanniktech:android-image-cropper:4.7.0")
+    implementation(libs.androidx.compose.material.icons.extended)
 
     testImplementation(libs.junit)
     androidTestImplementation(libs.androidx.junit)

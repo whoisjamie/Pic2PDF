@@ -10,6 +10,7 @@ import android.os.Environment
 import android.provider.MediaStore
 import android.text.TextPaint
 import android.util.Log
+import androidx.annotation.RequiresApi
 import androidx.exifinterface.media.ExifInterface
 import com.neopulsar.pic2pdf.R
 import com.neopulsar.pic2pdf.core.model.PageOrientation
@@ -338,6 +339,7 @@ class AndroidPdfCreator : PdfCreator {
         }
     }
 
+    @RequiresApi(Build.VERSION_CODES.Q)
     private fun savePdfAndroidQPlus(context: Context, doc: PdfDocument, name: String): Uri {
         val resolver = context.contentResolver
         val values =

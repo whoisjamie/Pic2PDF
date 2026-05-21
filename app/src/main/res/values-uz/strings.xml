@@ -76,6 +76,7 @@
     <string name="action_rotate_90">90° ga burish</string>
     <string name="action_bw_filter">Oq-qora filtri</string>
     <string name="cd_edit_image">Rasmni tahrirlash</string>
+    <string name="cd_remove_image">Rasmni olib tashlash</string>
     <string name="cd_expand_menu">Variantlarni kengaytirish</string>
     <string name="btn_open_pdf">PDF ni ochish</string>
     <string name="btn_share_pdf">PDF ni ulashish</string>
@@ -186,7 +187,7 @@
     <string name="dpi_150">150 DPI (O\'rtacha)</string>
     <string name="dpi_300">300 DPI (Yuqori/Pro)</string>
     <string name="nav_home">Bosh sahifa</string>
-    <string name="nav_my_pdfs">Mening PDF\'larim</string>
+    <string name="nav_my_pdfs">PDF\'larim</string>
     <string name="nav_credits">Kreditlar</string>
     <string name="nav_settings">Sozlamalar</string>
     <string name="msg_select_images_first">Iltimos, avval rasm tanlang</string>

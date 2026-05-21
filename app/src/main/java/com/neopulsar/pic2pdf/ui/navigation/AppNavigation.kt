@@ -36,7 +36,7 @@ import com.neopulsar.pic2pdf.features.pdf_result.PdfResultScreen
 import com.neopulsar.pic2pdf.features.pro.GoProScreen
 import com.neopulsar.pic2pdf.features.settings.SettingsScreen
 
-data class BottomNavItem(@StringRes val labelResId: Int, val icon: ImageVector, val route: String)
+data class BottomNavItem(@param:StringRes val labelResId: Int, val icon: ImageVector, val route: String)
 
 @Composable
 fun AppNavigation() {

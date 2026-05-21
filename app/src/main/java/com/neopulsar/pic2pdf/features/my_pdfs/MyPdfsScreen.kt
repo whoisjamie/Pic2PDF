@@ -47,6 +47,9 @@ fun MyPdfsScreen(navController: NavController, viewModel: MyPdfsViewModel = koin
 
         val snackbarHostState = remember { SnackbarHostState() }
         val scope = rememberCoroutineScope()
+        val pdfDeletedMessage = stringResource(R.string.msg_pdf_deleted)
+        val undoActionLabel = stringResource(R.string.action_undo)
+        val openPdfChooserTitle = stringResource(R.string.action_open_pdf_with)
 
         if (state.isSortSheetVisible) {
                 ModalBottomSheet(
@@ -88,7 +91,7 @@ fun MyPdfsScreen(navController: NavController, viewModel: MyPdfsViewModel = koin
                                         }
                                 },
                                 colors =
-                                        TopAppBarDefaults.centerAlignedTopAppBarColors(
+                                        TopAppBarDefaults.topAppBarColors(
                                                 containerColor =
                                                         MaterialTheme.colorScheme.background
                                         )
@@ -166,15 +169,9 @@ fun MyPdfsScreen(navController: NavController, viewModel: MyPdfsViewModel = koin
                                                                                 snackbarHostState
                                                                                         .showSnackbar(
                                                                                                 message =
-                                                                                                        context.getString(
-                                                                                                                R.string
-                                                                                                                        .msg_pdf_deleted
-                                                                                                        ),
+                                                                                                        pdfDeletedMessage,
                                                                                                 actionLabel =
-                                                                                                        context.getString(
-                                                                                                                R.string
-                                                                                                                        .action_undo
-                                                                                                        ),
+                                                                                                        undoActionLabel,
                                                                                                 duration =
                                                                                                         SnackbarDuration
                                                                                                                 .Short
@@ -215,10 +212,7 @@ fun MyPdfsScreen(navController: NavController, viewModel: MyPdfsViewModel = koin
                                                                 context.startActivity(
                                                                         Intent.createChooser(
                                                                                 openIntent,
-                                                                                context.getString(
-                                                                                        R.string
-                                                                                                .action_open_pdf_with
-                                                                                )
+                                                                                openPdfChooserTitle
                                                                         )
                                                                 )
                                                         }

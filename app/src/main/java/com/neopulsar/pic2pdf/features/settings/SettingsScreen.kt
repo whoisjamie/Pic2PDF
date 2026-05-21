@@ -99,7 +99,7 @@ fun SettingsScreen(navController: NavController, viewModel: SettingsViewModel = 
                                         }
                                 },
                                 colors =
-                                        TopAppBarDefaults.centerAlignedTopAppBarColors(
+                                        TopAppBarDefaults.topAppBarColors(
                                                 containerColor =
                                                         MaterialTheme.colorScheme.background
                                         )

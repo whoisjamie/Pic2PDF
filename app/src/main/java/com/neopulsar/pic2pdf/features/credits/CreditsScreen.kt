@@ -51,7 +51,7 @@ fun CreditsScreen(navController: NavController, viewModel: CreditsViewModel = ko
                                         )
                                 },
                                 colors =
-                                        TopAppBarDefaults.centerAlignedTopAppBarColors(
+                                        TopAppBarDefaults.topAppBarColors(
                                                 containerColor =
                                                         MaterialTheme.colorScheme.background
                                         )
