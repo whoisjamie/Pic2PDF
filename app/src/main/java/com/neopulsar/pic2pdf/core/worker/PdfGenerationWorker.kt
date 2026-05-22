@@ -1,11 +1,16 @@
 package com.neopulsar.pic2pdf.core.worker
 
+import android.app.Notification
 import android.content.Context
 import android.net.Uri
+import androidx.core.app.NotificationCompat
 import androidx.core.net.toUri
 import androidx.work.CoroutineWorker
+import androidx.work.ForegroundInfo
 import androidx.work.WorkerParameters
 import androidx.work.workDataOf
+import com.neopulsar.pic2pdf.Pic2PdfApp
+import com.neopulsar.pic2pdf.R
 import com.neopulsar.pic2pdf.core.billing.BillingClientWrapper
 import com.neopulsar.pic2pdf.core.data.database.entity.GeneratedPdfEntity
 import com.neopulsar.pic2pdf.core.data.repository.CreditRepository
@@ -28,6 +33,8 @@ class PdfGenerationWorker(
 ) : CoroutineWorker(context, workerParams) {
 
         companion object {
+                private const val NOTIFICATION_ID = 1001
+
                 const val KEY_IMAGE_URIS = "image_uris"
                 const val KEY_PAGE_SIZE = "page_size"
                 const val KEY_SCALE_MODE = "scale_mode"
@@ -47,9 +54,11 @@ class PdfGenerationWorker(
         }
 
         override suspend fun doWork(): Result {
+                setForeground(createForegroundInfo())
+
                 lateinit var outputFileName: String
                 val isProUser = billingClientWrapper.isProUser.first()
-                var pageCount = 0 // Variable to hold the page count
+                var pageCount = 0
 
                 if (!isProUser) {
                         val credits = creditRepository.creditBalance.first()
@@ -151,6 +160,25 @@ class PdfGenerationWorker(
                                         Result.failure()
                                 }
                         )
+        }
+
+        private fun createForegroundInfo(): ForegroundInfo {
+                val notification: Notification =
+                        NotificationCompat.Builder(
+                                        applicationContext,
+                                        Pic2PdfApp.PDF_NOTIFICATION_CHANNEL_ID
+                                )
+                                .setContentTitle(
+                                        applicationContext.getString(R.string.notification_title)
+                                )
+                                .setContentText(
+                                        applicationContext.getString(R.string.notification_text)
+                                )
+                                .setSmallIcon(R.drawable.ic_file_pdf)
+                                .setOngoing(true)
+                                .setProgress(0, 0, true)
+                                .build()
+                return ForegroundInfo(NOTIFICATION_ID, notification)
         }
 
         private suspend fun savePdfRecordToDatabase(

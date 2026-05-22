@@ -190,4 +190,29 @@
     <string name="msg_no_images_selected">No images selected to generate PDF</string>
     <string name="date_today">Today</string>
     <string name="date_yesterday">Yesterday</string>
+
+    <!-- PDF page numbers (used in generated PDFs) -->
+    <string name="page_number_format">Page %1$d of %2$d</string>
+
+    <!-- Home Screen — Pro status / credits -->
+    <string name="label_pro_unlimited">Pro · Unlimited</string>
+    <string name="label_credits_low">Credits low!</string>
+
+    <!-- My PDFs — page count & actions -->
+    <string name="label_pages_count">%1$d pages</string>
+    <string name="action_share">Share</string>
+
+    <!-- PDF Config — filename -->
+    <string name="label_pdf_filename">PDF Filename</string>
+    <string name="hint_filename">Enter file name…</string>
+
+    <!-- Notifications -->
+    <string name="notification_channel_name">PDF Generation</string>
+    <string name="notification_channel_desc">Shows progress while generating PDFs</string>
+    <string name="notification_title">Generating PDF…</string>
+    <string name="notification_text">Processing your images</string>
+
+    <!-- App Shortcut -->
+    <string name="shortcut_create_pdf_short">Create PDF</string>
+    <string name="shortcut_create_pdf_long">Convert images to PDF</string>
 </resources>

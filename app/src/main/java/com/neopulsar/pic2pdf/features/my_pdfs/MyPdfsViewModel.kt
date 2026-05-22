@@ -4,15 +4,16 @@ import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.neopulsar.pic2pdf.core.data.database.entity.GeneratedPdfEntity
 import com.neopulsar.pic2pdf.core.data.repository.PdfRepository
+import com.neopulsar.pic2pdf.core.data.repository.SortOrderPreferences
 import java.text.SimpleDateFormat
 import java.util.*
 import kotlinx.coroutines.flow.*
 import kotlinx.coroutines.launch
 
 enum class SortOrder {
-    DATE_DESC, // Newest first
-    NAME_ASC, // A-Z
-    SIZE_DESC // Largest first
+    DATE_DESC,
+    NAME_ASC,
+    SIZE_DESC
 }
 
 data class MyPdfItem(
@@ -23,7 +24,8 @@ data class MyPdfItem(
         val uriString: String,
         val thumbnailPath: String?,
         val creationTimestamp: Long,
-        val fileSizeInBytes: Long
+        val fileSizeInBytes: Long,
+        val pageCount: Int
 ) {
     fun toEntity() =
             GeneratedPdfEntity(
@@ -32,7 +34,8 @@ data class MyPdfItem(
                     fileUri = this.uriString,
                     thumbnailPath = this.thumbnailPath,
                     creationTimestamp = this.creationTimestamp,
-                    fileSizeInBytes = this.fileSizeInBytes
+                    fileSizeInBytes = this.fileSizeInBytes,
+                    pageCount = this.pageCount
             )
 }
 
@@ -40,25 +43,34 @@ data class MyPdfsState(
         val allPdfs: List<MyPdfItem> = emptyList(),
         val searchQuery: String = "",
         val sortOrder: SortOrder = SortOrder.DATE_DESC,
-        val isSortSheetVisible: Boolean = false
+        val isSortSheetVisible: Boolean = false,
+        val renameTarget: MyPdfItem? = null
 )
 
-class MyPdfsViewModel(private val pdfRepository: PdfRepository) : ViewModel() {
+class MyPdfsViewModel(
+        private val pdfRepository: PdfRepository,
+        private val sortOrderPreferences: SortOrderPreferences
+) : ViewModel() {
 
     private val _state = MutableStateFlow(MyPdfsState())
     val state = _state.asStateFlow()
 
-    // --- Temporarily holds the last deleted item for the Undo action ---
     private var recentlyDeletedPdf: MyPdfItem? = null
 
     init {
+        viewModelScope.launch {
+            sortOrderPreferences.sortOrder.collect { saved ->
+                val order = runCatching { SortOrder.valueOf(saved) }.getOrDefault(SortOrder.DATE_DESC)
+                _state.update { it.copy(sortOrder = order) }
+            }
+        }
+
         pdfRepository
                 .getRecentPdfsStream()
                 .combine(_state) { pdfs, currentState ->
                     val mappedPdfs = pdfs.map { it.toMyPdfItem() }
                     when (currentState.sortOrder) {
-                        SortOrder.DATE_DESC ->
-                                mappedPdfs.sortedByDescending { it.creationTimestamp }
+                        SortOrder.DATE_DESC -> mappedPdfs.sortedByDescending { it.creationTimestamp }
                         SortOrder.NAME_ASC -> mappedPdfs.sortedBy { it.name }
                         SortOrder.SIZE_DESC -> mappedPdfs.sortedByDescending { it.fileSizeInBytes }
                     }
@@ -93,6 +105,21 @@ class MyPdfsViewModel(private val pdfRepository: PdfRepository) : ViewModel() {
 
     fun onSortOrderChanged(sortOrder: SortOrder) {
         _state.update { it.copy(sortOrder = sortOrder, isSortSheetVisible = false) }
+        viewModelScope.launch { sortOrderPreferences.setSortOrder(sortOrder.name) }
+    }
+
+    fun onRenameClicked(item: MyPdfItem) {
+        _state.update { it.copy(renameTarget = item) }
+    }
+
+    fun onRenameDismissed() {
+        _state.update { it.copy(renameTarget = null) }
+    }
+
+    fun onRenameConfirmed(newName: String) {
+        val target = _state.value.renameTarget ?: return
+        _state.update { it.copy(renameTarget = null) }
+        viewModelScope.launch { pdfRepository.renamePdf(target.toEntity(), newName) }
     }
 }
 
@@ -110,6 +137,7 @@ private fun GeneratedPdfEntity.toMyPdfItem(): MyPdfItem {
             uriString = this.fileUri,
             thumbnailPath = this.thumbnailPath,
             creationTimestamp = this.creationTimestamp,
-            fileSizeInBytes = this.fileSizeInBytes
+            fileSizeInBytes = this.fileSizeInBytes,
+            pageCount = this.pageCount
     )
 }

@@ -194,4 +194,18 @@
     <string name="msg_no_images_selected">PDF yaratish uchun rasm tanlanmadi</string>
     <string name="date_today">Bugun</string>
     <string name="date_yesterday">Kecha</string>
+
+    <string name="page_number_format">%1$d / %2$d sahifa</string>
+    <string name="label_pro_unlimited">Pro · Cheksiz</string>
+    <string name="label_credits_low">Kredit kam!</string>
+    <string name="label_pages_count">%1$d sahifa</string>
+    <string name="action_share">Ulashish</string>
+    <string name="label_pdf_filename">PDF fayl nomi</string>
+    <string name="hint_filename">Fayl nomini kiriting…</string>
+    <string name="notification_channel_name">PDF yaratish</string>
+    <string name="notification_channel_desc">PDF yaratilayotganda taraqqiyotni ko\'rsatadi</string>
+    <string name="notification_title">PDF yaratilmoqda…</string>
+    <string name="notification_text">Rasmlar qayta ishlanmoqda</string>
+    <string name="shortcut_create_pdf_short">PDF yaratish</string>
+    <string name="shortcut_create_pdf_long">Rasmlarni PDF ga aylantirish</string>
 </resources>

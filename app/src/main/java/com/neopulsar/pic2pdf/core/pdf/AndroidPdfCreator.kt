@@ -127,12 +127,17 @@ class AndroidPdfCreator : PdfCreator {
                             drawBitmapOnCanvas(page.canvas, finalBitmap, scaleMode, drawRect)
 
                             if (showPageNumbers) {
-                                // Draw page number below the bottom margin if possible, or overlay
-                                // at bottom
                                 val pageNumY =
                                         if (margin == PdfMargin.NONE) pageH - 30f
                                         else pageH - (marginPx / 2f)
-                                drawPageNumber(page.canvas, index + 1, totalPages, pageW, pageNumY)
+                                drawPageNumber(
+                                        context,
+                                        page.canvas,
+                                        index + 1,
+                                        totalPages,
+                                        pageW,
+                                        pageNumY
+                                )
                             }
 
                             if (applyWatermark) {
@@ -146,10 +151,6 @@ class AndroidPdfCreator : PdfCreator {
                             if (!finalBitmap.isRecycled) {
                                 finalBitmap.recycle()
                             }
-
-                            // Aggressively hint garbage collection after a large image page is
-                            // processed
-                            System.gc()
 
                             onProgress(index + 1, totalPages)
                         }
@@ -204,23 +205,20 @@ class AndroidPdfCreator : PdfCreator {
             reqH: Int,
             quality: Int
     ): Bitmap? {
-        return context.contentResolver.openInputStream(uri)?.use { input ->
-            val opts = BitmapFactory.Options().apply { inJustDecodeBounds = true }
-            BitmapFactory.decodeStream(input, null, opts)
+        // Read all bytes once so we never open the ContentResolver stream twice.
+        // Some MediaStore URIs do not support a second open() after the first is closed.
+        val bytes =
+                context.contentResolver.openInputStream(uri)?.use { it.readBytes() } ?: return null
 
-            opts.inJustDecodeBounds = false
-            opts.inSampleSize = calculateInSampleSize(opts, reqW, reqH)
+        val opts = BitmapFactory.Options().apply { inJustDecodeBounds = true }
+        BitmapFactory.decodeByteArray(bytes, 0, bytes.size, opts)
 
-            // Memory Optimization & Quality:
-            // If the user wants 100% max quality, strictly use ARGB_8888 (no compromises).
-            // Otherwise, fallback to RGB_565 memory to shave ~50% heap overhead.
-            opts.inPreferredConfig =
-                    if (quality == 100) Bitmap.Config.ARGB_8888 else Bitmap.Config.RGB_565
+        opts.inJustDecodeBounds = false
+        opts.inSampleSize = calculateInSampleSize(opts, reqW, reqH)
+        opts.inPreferredConfig =
+                if (quality == 100) Bitmap.Config.ARGB_8888 else Bitmap.Config.RGB_565
 
-            context.contentResolver.openInputStream(uri)?.use { final ->
-                BitmapFactory.decodeStream(final, null, opts)
-            }
-        }
+        return BitmapFactory.decodeByteArray(bytes, 0, bytes.size, opts)
     }
 
     private fun rotateIfNeeded(context: Context, uri: Uri, bmp: Bitmap): Bitmap {
@@ -327,8 +325,16 @@ class AndroidPdfCreator : PdfCreator {
         canvas.restore()
     }
 
-    private fun drawPageNumber(canvas: Canvas, page: Int, total: Int, pageW: Int, yPos: Float) {
-        canvas.drawText("Page $page of $total", (pageW / 2).toFloat(), yPos, pageNumberPaint)
+    private fun drawPageNumber(
+            context: Context,
+            canvas: Canvas,
+            page: Int,
+            total: Int,
+            pageW: Int,
+            yPos: Float
+    ) {
+        val text = context.getString(R.string.page_number_format, page, total)
+        canvas.drawText(text, (pageW / 2).toFloat(), yPos, pageNumberPaint)
     }
 
     private fun savePdf(context: Context, doc: PdfDocument, name: String): Uri {

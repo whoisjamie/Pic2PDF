@@ -14,11 +14,16 @@ import kotlinx.coroutines.flow.map
 private val Context.dataStore: DataStore<Preferences> by
         preferencesDataStore(name = "user_preferences")
 
-class UserPreferencesRepository(private val context: Context) {
-    // Define a key for storing the theme preference as a String
+interface SortOrderPreferences {
+    val sortOrder: Flow<String>
+    suspend fun setSortOrder(sortOrder: String)
+}
+
+class UserPreferencesRepository(private val context: Context) : SortOrderPreferences {
     private object PreferencesKeys {
         val THEME = stringPreferencesKey("theme_preference")
         val LANGUAGE = stringPreferencesKey("language_preference")
+        val SORT_ORDER = stringPreferencesKey("sort_order_preference")
     }
 
     /**
@@ -47,5 +52,16 @@ class UserPreferencesRepository(private val context: Context) {
     /** Saves the user's selected language preference to DataStore. */
     suspend fun setLanguage(language: String) {
         context.dataStore.edit { preferences -> preferences[PreferencesKeys.LANGUAGE] = language }
+    }
+
+    override val sortOrder: Flow<String> =
+            context.dataStore.data.map { preferences ->
+                preferences[PreferencesKeys.SORT_ORDER] ?: "DATE_DESC"
+            }
+
+    override suspend fun setSortOrder(sortOrder: String) {
+        context.dataStore.edit { preferences ->
+            preferences[PreferencesKeys.SORT_ORDER] = sortOrder
+        }
     }
 }

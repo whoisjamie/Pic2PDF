@@ -11,6 +11,9 @@ import com.neopulsar.pic2pdf.core.billing.BillingClientWrapper
 import com.neopulsar.pic2pdf.core.data.CreationRepository
 import com.neopulsar.pic2pdf.core.data.repository.CreditRepository
 import com.neopulsar.pic2pdf.core.worker.PdfGenerationWorker
+import java.text.SimpleDateFormat
+import java.util.Date
+import java.util.Locale
 import kotlin.math.roundToInt
 import kotlinx.coroutines.flow.MutableSharedFlow
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -36,6 +39,8 @@ class PdfConfigViewModel(
 
         init {
                 Log.d("PdfConfigViewModel", "init")
+                val defaultName = "Scan_${SimpleDateFormat("yyyyMMdd", Locale.getDefault()).format(Date())}"
+                _state.update { it.copy(outputFilename = defaultName) }
         }
 
         fun onEvent(event: PdfConfigEvent) {
@@ -56,6 +61,8 @@ class PdfConfigViewModel(
                         is PdfConfigEvent.OnMarginChanged ->
                                 _state.update { it.copy(margin = event.margin) }
                         is PdfConfigEvent.OnDpiChanged -> _state.update { it.copy(dpi = event.dpi) }
+                        is PdfConfigEvent.OnFilenameChanged ->
+                                _state.update { it.copy(outputFilename = event.filename) }
                         PdfConfigEvent.OnGeneratePdfClicked -> enqueuePdfGeneration()
                         else -> {}
                 }
@@ -122,7 +129,9 @@ class PdfConfigViewModel(
                                         )
                                         .putString(
                                                 PdfGenerationWorker.KEY_OUTPUT_FILENAME,
-                                                "Pic2PDF_${System.currentTimeMillis()}"
+                                                currentState.outputFilename.ifBlank {
+                                                    "Scan_${System.currentTimeMillis()}"
+                                                }
                                         )
                                         .build()
 

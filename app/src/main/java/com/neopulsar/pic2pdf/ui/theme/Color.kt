@@ -4,6 +4,7 @@ import androidx.compose.ui.graphics.Color
 
 // Core Brand Colors
 val AppPrimary = Color(0xFF2563EB) // Vibrant Blue (Inter/Tailwind style)
+val AppPrimaryLight = Color(0xFF60A5FA) // Blue 400 — lighter gradient endpoint
 val AppOnPrimary = Color(0xFFFFFFFF)
 val AppSecondary = Color(0xFFF59E0B) // Amber for "Pro" / Highlights
 val Destructive = Color(0xFFDC2626)

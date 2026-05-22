@@ -13,6 +13,7 @@ import androidx.compose.material.icons.filled.Home
 import androidx.compose.material.icons.filled.Settings
 import androidx.compose.material3.*
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.vector.ImageVector
@@ -39,8 +40,14 @@ import com.neopulsar.pic2pdf.features.settings.SettingsScreen
 data class BottomNavItem(@param:StringRes val labelResId: Int, val icon: ImageVector, val route: String)
 
 @Composable
-fun AppNavigation() {
+fun AppNavigation(shortcutAction: String? = null) {
     val navController = rememberNavController()
+
+    LaunchedEffect(shortcutAction) {
+        if (shortcutAction == "create_pdf") {
+            navController.navigate(Screen.ImageImport.route)
+        }
+    }
     val bottomNavItems =
             listOf(
                     BottomNavItem(R.string.nav_home, Icons.Default.Home, Screen.HomeNav.route),

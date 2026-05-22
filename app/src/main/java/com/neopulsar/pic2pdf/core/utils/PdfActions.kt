@@ -14,11 +14,20 @@ object PdfActions {
                 }
         val chooser =
                 Intent.createChooser(openIntent, context.getString(R.string.open_pdf_chooser_title))
-        // Verify that the intent will resolve to at least one activity
         if (openIntent.resolveActivity(context.packageManager) != null) {
             context.startActivity(chooser)
         } else {
-            context.startActivity(chooser) // Try anyway, or handle error
+            context.startActivity(chooser)
         }
+    }
+
+    fun sharePdf(context: Context, uriString: String) {
+        val shareIntent =
+                Intent(Intent.ACTION_SEND).apply {
+                    type = "application/pdf"
+                    putExtra(Intent.EXTRA_STREAM, uriString.toUri())
+                    addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION)
+                }
+        context.startActivity(Intent.createChooser(shareIntent, null))
     }
 }

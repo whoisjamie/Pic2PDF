@@ -1,0 +1,19 @@
+<?xml version="1.0" encoding="utf-8"?>
+<shortcuts xmlns:android="http://schemas.android.com/apk/res/android">
+
+    <shortcut
+        android:shortcutId="create_pdf"
+        android:enabled="true"
+        android:icon="@drawable/ic_file_pdf"
+        android:shortcutShortLabel="@string/shortcut_create_pdf_short"
+        android:shortcutLongLabel="@string/shortcut_create_pdf_long">
+        <intent
+            android:action="android.intent.action.MAIN"
+            android:targetClass="com.neopulsar.pic2pdf.MainActivity"
+            android:targetPackage="com.neopulsar.pic2pdf">
+            <extra android:name="shortcut_action" android:value="create_pdf" />
+        </intent>
+        <categories android:name="android.shortcut.conversation" />
+    </shortcut>
+
+</shortcuts>

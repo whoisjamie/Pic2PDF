@@ -13,6 +13,7 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
 import androidx.compose.material.icons.automirrored.filled.BrandingWatermark
 import androidx.compose.material.icons.filled.BrandingWatermark
+import androidx.compose.material.icons.filled.Description
 import androidx.compose.material.icons.filled.Crop
 import androidx.compose.material.icons.filled.CropFree
 import androidx.compose.material.icons.filled.CropLandscape
@@ -123,6 +124,34 @@ fun PdfConfigurationScreen(
                                         .padding(horizontal = 20.dp, vertical = 8.dp),
                         verticalArrangement = Arrangement.spacedBy(24.dp)
                 ) {
+                        // Filename field
+                        OutlinedTextField(
+                                value = state.outputFilename,
+                                onValueChange = {
+                                        viewModel.onEvent(PdfConfigEvent.OnFilenameChanged(it))
+                                },
+                                modifier = Modifier.fillMaxWidth(),
+                                label = { Text(stringResource(R.string.label_pdf_filename)) },
+                                placeholder = { Text(stringResource(R.string.hint_filename)) },
+                                leadingIcon = {
+                                        Icon(
+                                                Icons.Default.Description,
+                                                contentDescription = null,
+                                                tint = AppPrimary
+                                        )
+                                },
+                                singleLine = true,
+                                shape = RoundedCornerShape(12.dp),
+                                colors =
+                                        OutlinedTextFieldDefaults.colors(
+                                                focusedBorderColor = AppPrimary,
+                                                unfocusedBorderColor =
+                                                        MaterialTheme.colorScheme.outline.copy(
+                                                                alpha = 0.5f
+                                                        )
+                                        )
+                        )
+
                         // Layout Section
                         ConfigSection(title = stringResource(R.string.section_layout)) {
                                 PageSizeSelector(

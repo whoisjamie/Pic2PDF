@@ -122,9 +122,15 @@ class ImagePreviewViewModel(
     }
 
     fun onNextClicked() {
-        // Save the final, reordered list to the repository before navigating.
         viewModelScope.launch {
             creationRepository.setSelectedUris(state.value.images.map { it.uri })
         }
+    }
+
+    override fun onCleared() {
+        super.onCleared()
+        application.cacheDir
+                .listFiles { file -> file.name.startsWith("edited_") && file.name.endsWith(".jpg") }
+                ?.forEach { it.delete() }
     }
 }

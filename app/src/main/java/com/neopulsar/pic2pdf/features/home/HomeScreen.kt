@@ -62,20 +62,26 @@ fun HomeScreen(navController: NavController, viewModel: HomeViewModel = koinView
                 Column(modifier = Modifier.fillMaxSize().padding(paddingValues)) {
                         Column(modifier = Modifier.weight(1f).padding(horizontal = 16.dp)) {
                                 Spacer(modifier = Modifier.height(16.dp))
-                                CreditsBar(
-                                        currentCredits = credits,
-                                        onGetMoreClicked = {
-                                                navController.navigate(Screen.CreditsNav.route) {
-                                                        popUpTo(
-                                                                navController.graph
-                                                                        .findStartDestination()
-                                                                        .id
-                                                        ) { saveState = true }
-                                                        launchSingleTop = true
-                                                        restoreState = true
+                                if (isPro) {
+                                        ProStatusChip()
+                                } else {
+                                        CreditsBar(
+                                                currentCredits = credits,
+                                                onGetMoreClicked = {
+                                                        navController.navigate(
+                                                                Screen.CreditsNav.route
+                                                        ) {
+                                                                popUpTo(
+                                                                        navController.graph
+                                                                                .findStartDestination()
+                                                                                .id
+                                                                ) { saveState = true }
+                                                                launchSingleTop = true
+                                                                restoreState = true
+                                                        }
                                                 }
-                                        }
-                                )
+                                        )
+                                }
                                 Spacer(modifier = Modifier.height(32.dp))
                                 CreateNewPdfButton(
                                         onClick = {
@@ -185,20 +191,50 @@ private fun HomeTopBar(isPro: Boolean, onProClicked: () -> Unit) {
 }
 
 @Composable
+private fun ProStatusChip() {
+        Surface(
+                modifier = Modifier.fillMaxWidth(),
+                shape = RoundedCornerShape(16.dp),
+                color = com.neopulsar.pic2pdf.ui.theme.AppSecondary.copy(alpha = 0.12f)
+        ) {
+                Row(
+                        modifier = Modifier.padding(horizontal = 16.dp, vertical = 12.dp),
+                        verticalAlignment = Alignment.CenterVertically
+                ) {
+                        Text(
+                                text = "✨",
+                                style = MaterialTheme.typography.titleMedium
+                        )
+                        Spacer(modifier = Modifier.width(8.dp))
+                        Text(
+                                text = stringResource(R.string.label_pro_unlimited),
+                                style = MaterialTheme.typography.titleMedium,
+                                fontWeight = FontWeight.Bold,
+                                color = com.neopulsar.pic2pdf.ui.theme.AppSecondary
+                        )
+                }
+        }
+}
+
+@Composable
 private fun CreditsBar(currentCredits: Int, onGetMoreClicked: () -> Unit) {
+        val isLow = currentCredits <= 2
+        val warningColor =
+                if (isLow) MaterialTheme.colorScheme.errorContainer
+                else MaterialTheme.colorScheme.surfaceContainer
+        val creditCountColor =
+                if (isLow) MaterialTheme.colorScheme.error
+                else MaterialTheme.colorScheme.onSurface
+
         Card(
                 modifier = Modifier.fillMaxWidth(),
                 shape = RoundedCornerShape(16.dp),
-                colors =
-                        CardDefaults.cardColors(
-                                containerColor = MaterialTheme.colorScheme.surfaceContainer
-                        )
+                colors = CardDefaults.cardColors(containerColor = warningColor)
         ) {
                 Row(
                         modifier = Modifier.fillMaxWidth().padding(4.dp),
                         verticalAlignment = Alignment.CenterVertically
                 ) {
-                        // Credits Left Pill
                         Surface(
                                 modifier = Modifier.weight(1f),
                                 shape = RoundedCornerShape(12.dp),
@@ -210,27 +246,37 @@ private fun CreditsBar(currentCredits: Int, onGetMoreClicked: () -> Unit) {
                                         verticalAlignment = Alignment.CenterVertically
                                 ) {
                                         Text(
-                                                text = stringResource(R.string.label_credits),
+                                                text =
+                                                        if (isLow)
+                                                                stringResource(
+                                                                        R.string.label_credits_low
+                                                                )
+                                                        else stringResource(R.string.label_credits),
                                                 style = MaterialTheme.typography.bodyMedium,
-                                                color = MaterialTheme.colorScheme.onSurfaceVariant
+                                                color =
+                                                        if (isLow) MaterialTheme.colorScheme.error
+                                                        else
+                                                                MaterialTheme.colorScheme
+                                                                        .onSurfaceVariant
                                         )
                                         Spacer(modifier = Modifier.width(4.dp))
                                         Text(
                                                 text = "$currentCredits/${DEFAULT_DAILY_CREDITS}",
                                                 style = MaterialTheme.typography.titleMedium,
                                                 fontWeight = FontWeight.Bold,
-                                                color = MaterialTheme.colorScheme.onSurface
+                                                color = creditCountColor
                                         )
                                 }
                         }
 
                         Spacer(modifier = Modifier.width(4.dp))
 
-                        // Get More Button
                         val haptic = androidx.compose.ui.platform.LocalHapticFeedback.current
                         Button(
                                 onClick = {
-                                        haptic.performHapticFeedback(androidx.compose.ui.hapticfeedback.HapticFeedbackType.TextHandleMove)
+                                        haptic.performHapticFeedback(
+                                                androidx.compose.ui.hapticfeedback.HapticFeedbackType.TextHandleMove
+                                        )
                                         onGetMoreClicked()
                                 },
                                 modifier = Modifier.weight(1f),
@@ -267,7 +313,7 @@ private fun CreateNewPdfButton(onClick: () -> Unit) {
                         colors =
                                 listOf(
                                         com.neopulsar.pic2pdf.ui.theme.AppPrimary,
-                                        Color(0xFF60A5FA) // Lighter blue
+                                        com.neopulsar.pic2pdf.ui.theme.AppPrimaryLight
                                 )
                 )
 
@@ -430,6 +476,7 @@ private fun RecentPdfCard(item: RecentPdfItem, onClick: () -> Unit) {
 
 @Composable
 private fun EmptyRecentsState(onCreatePdfClicked: () -> Unit) {
+        val haptic = androidx.compose.ui.platform.LocalHapticFeedback.current
         val gradientBrush = Brush.radialGradient(
                 colors = listOf(
                         MaterialTheme.colorScheme.primary.copy(alpha = 0.15f),
@@ -475,7 +522,6 @@ private fun EmptyRecentsState(onCreatePdfClicked: () -> Unit) {
                                 modifier = Modifier.padding(horizontal = 32.dp)
                         )
                         Spacer(modifier = Modifier.height(24.dp))
-                        val haptic = androidx.compose.ui.platform.LocalHapticFeedback.current
                         OutlinedButton(
                                 onClick = {
                                         haptic.performHapticFeedback(androidx.compose.ui.hapticfeedback.HapticFeedbackType.LongPress)

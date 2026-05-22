@@ -25,5 +25,6 @@ data class PdfConfigState(
         val showPageNumbers: Boolean = true,
         val removeWatermark: Boolean = false,
         val dpi: com.neopulsar.pic2pdf.core.model.PdfDpi =
-                com.neopulsar.pic2pdf.core.model.PdfDpi.DPI_150
+                com.neopulsar.pic2pdf.core.model.PdfDpi.DPI_150,
+        val outputFilename: String = ""
 )

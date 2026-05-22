@@ -20,9 +20,10 @@ class MainActivity : AppCompatActivity() {
         super.onCreate(savedInstanceState)
         Log.d("MainActivity", "onCreate")
         enableEdgeToEdge()
+        val shortcutAction = intent?.getStringExtra("shortcut_action")
         setContent {
             val theme by viewModel.theme.collectAsState()
-            Pic2PDFTheme(userTheme = theme) { AppNavigation() }
+            Pic2PDFTheme(userTheme = theme) { AppNavigation(shortcutAction = shortcutAction) }
         }
     }
 }

@@ -64,7 +64,7 @@ val appModule = module {
     viewModel { GoProViewModel(get()) }
     viewModel { params -> PdfProgressViewModel(params.get(), get(), get()) }
     viewModel { params -> PdfResultViewModel(params.get(), get(), get()) }
-    viewModel { MyPdfsViewModel(get()) }
+    viewModel { MyPdfsViewModel(get(), get()) }
     viewModel { CreditsViewModel(get(), get()) }
     viewModel { PdfConfigViewModel(get(), get(), get(), get()) }
 
