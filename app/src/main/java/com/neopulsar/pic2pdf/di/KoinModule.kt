@@ -12,6 +12,7 @@ import com.neopulsar.pic2pdf.core.data.database.AppDatabase
 import com.neopulsar.pic2pdf.core.data.repository.CreditRepository
 import com.neopulsar.pic2pdf.core.data.repository.PdfRepository
 import com.neopulsar.pic2pdf.core.data.repository.RoomPdfRepository
+import com.neopulsar.pic2pdf.core.data.repository.SortOrderPreferences
 import com.neopulsar.pic2pdf.core.data.repository.UserPreferencesRepository
 import com.neopulsar.pic2pdf.core.image.PdfRendererThumbnailGenerator
 import com.neopulsar.pic2pdf.core.image.ThumbnailGenerator
@@ -50,6 +51,7 @@ val appModule = module {
     single { get<AppDatabase>().generatedPdfDao() }
     single<PdfRepository> { RoomPdfRepository(get(), androidContext()) }
     single { UserPreferencesRepository(androidContext()) }
+    single<SortOrderPreferences> { get<UserPreferencesRepository>() }
     single<CreationRepository> { InMemoryCreationRepository() }
     single { CreditRepository(androidContext()) }
 

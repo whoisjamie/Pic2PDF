@@ -134,7 +134,11 @@ fun ImageImportScreen(
     Scaffold(
             topBar = {
                 TopAppBar(
-                        title = { Text(stringResource(R.string.screen_title_select_images)) },
+                        title = {
+                            if (images.isNotEmpty())
+                                Text(stringResource(R.string.title_images_selected, images.size))
+                            else Text(stringResource(R.string.screen_title_select_images))
+                        },
                         navigationIcon = {
                             IconButton(onClick = { navController.popBackStack() }) {
                                 Icon(
@@ -307,7 +311,7 @@ private fun ImageGridItem(item: ImageItem, onRemoveClick: () -> Unit) {
                         Modifier.align(Alignment.TopEnd)
                                 .padding(4.dp)
                                 .clip(CircleShape)
-                                .background(Color.Black.copy(alpha = 0.5f))
+                                .background(MaterialTheme.colorScheme.scrim.copy(alpha = 0.5f))
                                 .size(24.dp)
         ) {
             Icon(

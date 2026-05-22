@@ -161,7 +161,7 @@
 
     <string name="screen_title_credits_pro">Credits &amp; Pro</string>
     <string name="title_daily_credits">Daily Credits</string>
-    <string name="msg_resets_in">Resets in 08:15</string>
+    <string name="msg_resets_in">Resets in %s</string>
     <string name="btn_watch_ad">Watch Ad for +2 Credits</string>
     <string name="msg_video_ads_require_internet">Video ads require internet</string>
     <string name="label_pic2pdf_pro">PIC2PDF PRO</string>
@@ -215,4 +215,34 @@
     <!-- App Shortcut -->
     <string name="shortcut_create_pdf_short">Create PDF</string>
     <string name="shortcut_create_pdf_long">Convert images to PDF</string>
+
+    <!-- PDF Progress — error state -->
+    <string name="error_pdf_generation_failed">PDF generation failed. Please try again.</string>
+
+    <!-- Go Pro — purchase success -->
+    <string name="msg_pro_purchase_success">You\'re now Pro! Enjoy unlimited conversions.</string>
+
+    <!-- Image Import — count in title -->
+    <string name="title_images_selected">%1$d selected</string>
+
+    <!-- Help Screen -->
+    <string name="screen_title_help">Help &amp; Feedback</string>
+    <string name="help_section_faq">Common Questions</string>
+    <string name="help_btn_send_feedback">Send Feedback</string>
+    <string name="help_version_format">Version %s</string>
+    <string name="help_email_subject_format">Pic2PDF Feedback (v%s)</string>
+    <string name="help_support_email_label">Contact Support</string>
+    <string name="email_support">support@pic2pdf.app</string>
+    <string name="faq_q1">Where are my generated PDFs saved?</string>
+    <string name="faq_a1">Your PDFs are saved in the public \'Downloads\' folder on your device\'s internal storage. You can access them using any file manager app.</string>
+    <string name="faq_q2">Can I reorder images after selecting them?</string>
+    <string name="faq_a2">Yes! On the \'Reorder &amp; Edit\' screen, simply press and hold the drag handle on the left of an image and drag it to your desired position.</string>
+    <string name="faq_q3">Is my data and are my photos secure?</string>
+    <string name="faq_a3">Absolutely. Pic2PDF is an offline-first app. All your images and generated PDFs are processed and stored directly on your device. Nothing is ever uploaded to our servers or any third party.</string>
+
+    <!-- Accessibility -->
+    <string name="cd_pdf_thumbnail">PDF thumbnail for %s</string>
+    <string name="cd_reset_timer">Daily credits reset timer</string>
+    <string name="cd_premium">Premium feature</string>
+    <string name="cd_toggle_answer">Toggle answer</string>
 </resources>

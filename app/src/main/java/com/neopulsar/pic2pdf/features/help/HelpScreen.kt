@@ -17,9 +17,12 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.rotate
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.navigation.NavController
+import com.neopulsar.pic2pdf.BuildConfig
+import com.neopulsar.pic2pdf.R
 import com.neopulsar.pic2pdf.ui.navigation.Screen
 import androidx.core.net.toUri
 
@@ -31,10 +34,13 @@ fun HelpScreen(navController: NavController) {
     Scaffold(
         topBar = {
             TopAppBar(
-                title = { Text("Help & Feedback") },
+                title = { Text(stringResource(R.string.screen_title_help)) },
                 navigationIcon = {
                     IconButton(onClick = { navController.popBackStack() }) {
-                        Icon(Icons.AutoMirrored.Filled.ArrowBack, contentDescription = "Back")
+                        Icon(
+                            Icons.AutoMirrored.Filled.ArrowBack,
+                            contentDescription = stringResource(R.string.cd_navigate_back)
+                        )
                     }
                 }
             )
@@ -47,26 +53,41 @@ fun HelpScreen(navController: NavController) {
                 .verticalScroll(rememberScrollState())
         ) {
             Text(
-                text = "Common Questions",
+                text = stringResource(R.string.help_section_faq),
                 style = MaterialTheme.typography.titleMedium,
                 fontWeight = FontWeight.Bold,
                 modifier = Modifier.padding(16.dp)
             )
 
             FaqItem(
-                question = "Where are my generated PDFs saved?",
-                answer = "Your PDFs are saved in the public 'Downloads' folder on your device's internal storage. You can access them using any file manager app."
+                question = stringResource(R.string.faq_q1),
+                answer = stringResource(R.string.faq_a1)
             )
             HorizontalDivider()
             FaqItem(
-                question = "Can I reorder images after selecting them?",
-                answer = "Yes! On the 'Reorder & Edit' screen, simply press and hold the drag handle on the left of an image and drag it to your desired position."
+                question = stringResource(R.string.faq_q2),
+                answer = stringResource(R.string.faq_a2)
             )
             HorizontalDivider()
             FaqItem(
-                question = "Is my data and are my photos secure?",
-                answer = "Absolutely. Pic2PDF is an offline-first app. All your images and generated PDFs are processed and stored directly on your device. Nothing is ever uploaded to our servers or any third party."
+                question = stringResource(R.string.faq_q3),
+                answer = stringResource(R.string.faq_a3)
             )
+
+            Spacer(modifier = Modifier.height(16.dp))
+
+            Text(
+                text = stringResource(R.string.help_support_email_label),
+                style = MaterialTheme.typography.labelMedium,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                modifier = Modifier.padding(horizontal = 16.dp)
+            )
+            TextButton(
+                onClick = { openSupportEmail(context) },
+                modifier = Modifier.padding(horizontal = 8.dp)
+            ) {
+                Text(stringResource(R.string.email_support))
+            }
 
             Spacer(modifier = Modifier.weight(1f))
 
@@ -80,8 +101,15 @@ fun HelpScreen(navController: NavController) {
                     .padding(16.dp)
                     .height(56.dp)
             ) {
-                Text("Send Feedback")
+                Text(stringResource(R.string.help_btn_send_feedback))
             }
+
+            Text(
+                text = stringResource(R.string.help_version_format, BuildConfig.VERSION_NAME),
+                style = MaterialTheme.typography.labelSmall,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                modifier = Modifier.align(Alignment.CenterHorizontally).padding(bottom = 16.dp)
+            )
         }
     }
 }
@@ -107,7 +135,7 @@ private fun FaqItem(question: String, answer: String) {
             )
             Icon(
                 Icons.Default.ExpandMore,
-                contentDescription = "Toggle answer",
+                contentDescription = stringResource(R.string.cd_toggle_answer),
                 modifier = Modifier.rotate(if (isExpanded) 180f else 0f)
             )
         }
@@ -124,9 +152,22 @@ private fun FaqItem(question: String, answer: String) {
 
 private fun sendFeedbackEmail(context: Context) {
     val intent = Intent(Intent.ACTION_SENDTO).apply {
-        data = "mailto:".toUri() // Only email apps should handle this
-        putExtra(Intent.EXTRA_EMAIL, arrayOf("support@pic2pdf.app")) // TODO: Use real support email
-        putExtra(Intent.EXTRA_SUBJECT, "Pic2PDF Feedback (Version 1.0.0)") // TODO: Use real version
+        data = "mailto:".toUri()
+        putExtra(Intent.EXTRA_EMAIL, arrayOf(context.getString(R.string.email_support)))
+        putExtra(
+            Intent.EXTRA_SUBJECT,
+            context.getString(R.string.help_email_subject_format, BuildConfig.VERSION_NAME)
+        )
+    }
+    if (intent.resolveActivity(context.packageManager) != null) {
+        context.startActivity(intent)
+    }
+}
+
+private fun openSupportEmail(context: Context) {
+    val email = context.getString(R.string.email_support)
+    val intent = Intent(Intent.ACTION_SENDTO).apply {
+        data = Uri.parse("mailto:$email")
     }
     if (intent.resolveActivity(context.packageManager) != null) {
         context.startActivity(intent)

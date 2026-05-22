@@ -30,6 +30,8 @@ import com.neopulsar.pic2pdf.core.data.repository.DEFAULT_DAILY_CREDITS
 import com.neopulsar.pic2pdf.ui.navigation.Screen
 import com.neopulsar.pic2pdf.ui.theme.AppPrimary
 import com.neopulsar.pic2pdf.ui.theme.AppSecondary
+import com.neopulsar.pic2pdf.ui.theme.BackgroundDark
+import com.neopulsar.pic2pdf.ui.theme.CardDark
 import org.koin.androidx.compose.koinViewModel
 
 @OptIn(ExperimentalMaterial3Api::class)
@@ -67,7 +69,7 @@ fun CreditsScreen(navController: NavController, viewModel: CreditsViewModel = ko
                         horizontalAlignment = Alignment.CenterHorizontally,
                         verticalArrangement = Arrangement.spacedBy(24.dp)
                 ) {
-                        DailyCreditsCard(currentCredits = state.currentCredits)
+                        DailyCreditsCard(currentCredits = state.currentCredits, resetCountdown = state.resetCountdown)
 
                         WatchAdCard(onClick = { activity?.let { viewModel.onWatchAdClicked(it) } })
 
@@ -80,7 +82,7 @@ fun CreditsScreen(navController: NavController, viewModel: CreditsViewModel = ko
 }
 
 @Composable
-private fun DailyCreditsCard(currentCredits: Int) {
+private fun DailyCreditsCard(currentCredits: Int, resetCountdown: String) {
         val progressFraction = currentCredits.toFloat() / DEFAULT_DAILY_CREDITS
         val animatedProgress by
                 animateFloatAsState(
@@ -153,7 +155,8 @@ private fun DailyCreditsCard(currentCredits: Int) {
                         ) {
                                 Icon(
                                         Icons.Default.History,
-                                        contentDescription = null,
+                                        contentDescription =
+                                                stringResource(R.string.cd_reset_timer),
                                         modifier = Modifier.size(14.dp),
                                         tint = MaterialTheme.colorScheme.onSurfaceVariant
                                 )
@@ -161,8 +164,9 @@ private fun DailyCreditsCard(currentCredits: Int) {
                                 Text(
                                         text =
                                                 stringResource(
-                                                        R.string.msg_resets_in
-                                                ), // Static info for now
+                                                        R.string.msg_resets_in,
+                                                        resetCountdown
+                                                ),
                                         style = MaterialTheme.typography.labelSmall,
                                         color = MaterialTheme.colorScheme.onSurfaceVariant
                                 )
@@ -216,13 +220,7 @@ private fun WatchAdCard(onClick: () -> Unit) {
 @Composable
 private fun UnlockProCard(onClick: () -> Unit) {
         val proGradient =
-                Brush.linearGradient(
-                        colors =
-                                listOf(
-                                        Color(0xFF1E293B), // Slate 800
-                                        Color(0xFF0F172A) // Slate 900
-                                )
-                )
+                Brush.linearGradient(colors = listOf(CardDark, BackgroundDark))
 
         Card(
                 modifier = Modifier.fillMaxWidth(),

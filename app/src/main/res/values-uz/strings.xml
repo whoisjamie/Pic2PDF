@@ -158,7 +158,7 @@
 
     <string name="screen_title_credits_pro">Kreditlar va Pro</string>
     <string name="title_daily_credits">Kunlik kreditlar</string>
-    <string name="msg_resets_in">08:15 dan so\'ng yangilanadi</string>
+    <string name="msg_resets_in">%s dan so\'ng yangilanadi</string>
     <string name="btn_watch_ad">+2 kredit uchun reklama ko\'ring</string>
     <string name="msg_video_ads_require_internet">Video reklamalar uchun internet kerak</string>
     <string name="label_pic2pdf_pro">PIC2PDF PRO</string>
@@ -208,4 +208,34 @@
     <string name="notification_text">Rasmlar qayta ishlanmoqda</string>
     <string name="shortcut_create_pdf_short">PDF yaratish</string>
     <string name="shortcut_create_pdf_long">Rasmlarni PDF ga aylantirish</string>
+
+    <!-- PDF Progress — error state -->
+    <string name="error_pdf_generation_failed">PDF yaratishda xatolik yuz berdi. Qayta urinib ko\'ring.</string>
+
+    <!-- Go Pro — purchase success -->
+    <string name="msg_pro_purchase_success">Endi siz Pro foydalanuvchisiz! Cheksiz konvertatsiyadan bahramand bo\'ling.</string>
+
+    <!-- Image Import — count in title -->
+    <string name="title_images_selected">%1$d tanlangan</string>
+
+    <!-- Help Screen -->
+    <string name="screen_title_help">Yordam va Fikr-mulohaza</string>
+    <string name="help_section_faq">Tez-tez so\'raladigan savollar</string>
+    <string name="help_btn_send_feedback">Fikr yuborish</string>
+    <string name="help_version_format">Versiya %s</string>
+    <string name="help_email_subject_format">Pic2PDF fikr-mulohaza (v%s)</string>
+    <string name="help_support_email_label">Qo\'llab-quvvatlash bilan bog\'lanish</string>
+    <string name="email_support">support@pic2pdf.app</string>
+    <string name="faq_q1">Yaratilgan PDF fayllar qayerga saqlanadi?</string>
+    <string name="faq_a1">PDF fayllaringiz qurilmangizning ichki xotirasidagi \'Downloads\' (Yuklamalar) papkasiga saqlanadi. Ularni istalgan fayl menejeri orqali topishingiz mumkin.</string>
+    <string name="faq_q2">Rasmlarni tanlagandan so\'ng ularni qayta tartiblash mumkinmi?</string>
+    <string name="faq_a2">Ha! \'Tartiblash va tahrirlash\' ekranida rasmning chap tomonidagi sudrab olib ketish tugmasini bosib ushlab turing va kerakli joyga suring.</string>
+    <string name="faq_q3">Ma\'lumotlarim va rasmlarim xavfsizmi?</string>
+    <string name="faq_a3">Albatta. Pic2PDF oflayn ilovasi bo\'lib, barcha rasmlar va PDF fayllar to\'g\'ridan-to\'g\'ri qurilmangizda qayta ishlanadi va saqlanadi. Hech narsa serverlarimizga yoki uchinchi tomonlarga yuklanmaydi.</string>
+
+    <!-- Accessibility -->
+    <string name="cd_pdf_thumbnail">%s uchun PDF eskizi</string>
+    <string name="cd_reset_timer">Kunlik kreditlar yangilanish taymer</string>
+    <string name="cd_premium">Premium xususiyat</string>
+    <string name="cd_toggle_answer">Javobni ko\'rsatish/yashirish</string>
 </resources>

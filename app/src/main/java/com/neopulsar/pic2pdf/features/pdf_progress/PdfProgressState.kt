@@ -6,6 +6,7 @@ data class PdfProgressState(
         val currentProgress: Int = 0,
         val total: Int = 1,
         val isComplete: Boolean = false,
+        val isFailed: Boolean = false,
         val resultPdfId: Long? = null,
         val generatedPdf: GeneratedPdfEntity? = null,
         val isRenameDialogVisible: Boolean = false

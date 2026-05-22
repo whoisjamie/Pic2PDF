@@ -8,8 +8,11 @@ import androidx.compose.material.icons.filled.CheckCircle
 import androidx.compose.material.icons.filled.WorkspacePremium
 import androidx.compose.material3.*
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
@@ -28,8 +31,19 @@ fun GoProScreen(navController: NavController, viewModel: GoProViewModel = koinVi
     val isPro by viewModel.isProUser.collectAsState()
     LocalContext.current.let { context ->
         val activity = context as Activity
+        val snackbarHostState = remember { SnackbarHostState() }
+        val wasAlreadyPro = remember { mutableStateOf(isPro) }
+        val successMessage = stringResource(R.string.msg_pro_purchase_success)
+
+        LaunchedEffect(isPro) {
+            if (isPro && !wasAlreadyPro.value) {
+                snackbarHostState.showSnackbar(successMessage)
+            }
+            wasAlreadyPro.value = isPro
+        }
 
         Scaffold(
+                snackbarHost = { SnackbarHost(snackbarHostState) },
                 topBar = {
                     TopAppBar(
                             title = { Text(stringResource(R.string.screen_title_pro)) },
@@ -76,7 +90,7 @@ fun GoProScreen(navController: NavController, viewModel: GoProViewModel = koinVi
             ) {
                 Icon(
                         imageVector = Icons.Default.WorkspacePremium,
-                        contentDescription = null,
+                        contentDescription = stringResource(R.string.cd_premium),
                         modifier = Modifier.size(80.dp),
                         tint = MaterialTheme.colorScheme.tertiary
                 )

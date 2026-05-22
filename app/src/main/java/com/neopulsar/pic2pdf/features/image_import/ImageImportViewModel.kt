@@ -20,8 +20,8 @@ class ImageImportViewModel(
         private set
 
     fun onImagesAdded(uris: List<Uri>) {
-        // We filter out any potential null URIs that might come from the camera result
-        images.addAll(uris.map { ImageItem(it) })
+        val existingUris = images.map { it.uri }.toSet()
+        images.addAll(uris.filter { it !in existingUris }.map { ImageItem(it) })
     }
 
     fun onScannerImagesReceived(uris: List<Uri>) {

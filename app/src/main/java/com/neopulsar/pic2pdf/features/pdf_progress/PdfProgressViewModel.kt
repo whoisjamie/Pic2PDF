@@ -15,6 +15,7 @@ import com.neopulsar.pic2pdf.core.worker.PdfGenerationWorker
 import java.util.UUID
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.asStateFlow
+import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.launchIn
 import kotlinx.coroutines.flow.onEach
 import kotlinx.coroutines.flow.update
@@ -71,15 +72,14 @@ class PdfProgressViewModel(
                                 )
 
                                 if (resultId != -1L) {
-                                    pdfRepository.getPdfStream(resultId).collect { pdfEntity ->
-                                        _state.update {
-                                            it.copy(
-                                                    currentProgress = it.total,
-                                                    isComplete = true,
-                                                    resultPdfId = resultId,
-                                                    generatedPdf = pdfEntity
-                                            )
-                                        }
+                                    val pdfEntity = pdfRepository.getPdfStream(resultId).first()
+                                    _state.update {
+                                        it.copy(
+                                                currentProgress = it.total,
+                                                isComplete = true,
+                                                resultPdfId = resultId,
+                                                generatedPdf = pdfEntity
+                                        )
                                     }
                                 } else {
                                     _state.update {
@@ -93,6 +93,7 @@ class PdfProgressViewModel(
                             }
                             WorkInfo.State.FAILED, WorkInfo.State.CANCELLED -> {
                                 Log.e("PdfProgressViewModel", "Work failed or was cancelled")
+                                _state.update { it.copy(isFailed = true) }
                             }
                             else -> {
                                 Log.d("PdfProgressViewModel", "Work in state: ${workInfo?.state}")
@@ -174,33 +175,14 @@ class PdfProgressViewModel(
                     // However, for simplicity, let's just re-fetch using the resultPdfId if
                     // available.
                     state.value.resultPdfId?.let { id ->
-                        pdfRepository.getPdfStream(id).collect { updatedPdf ->
-                            _state.update { it.copy(generatedPdf = updatedPdf) }
-                            // We only strict collect one value if using first(), but simple collect
-                            // is fine if it's a flow.
-                            // Wait, getPdfStream returns a Flow. We shouldn't collect inside a
-                            // launch indefinitely here without cancelling previous job?
-                            // Actually, simpler: just update the local state if the repo update is
-                            // synchronous-ish,
-                            // OR better, rely on a fresh fetch.
-                            // Let's Just do a single fetch.
-                            // Actually, getPdfStream IS a flow.
-                            // Let's rely on the fact that if we renamed it, we should probably
-                            // update our local state.
-                        }
+                        val updatedPdf = pdfRepository.getPdfStream(id).first()
+                        _state.update { it.copy(generatedPdf = updatedPdf) }
                     }
                 }
             }
             _state.update { it.copy(isRenameDialogVisible = false) }
         }
     }
-
-    // Correct logic for rename:
-    // In PdfResultViewModel, it was listening to the flow.
-    // Here we are not continuously listening after the first fetch.
-    // Let's fix that in a separate step if needed, but for now let's implement the method.
-    // Actually, I'll implement a simpler version that assumes the DB update works and updates state
-    // manually or re-fetches.
 
     fun onDelete(onComplete: () -> Unit) {
         Log.d("PdfProgressViewModel", "Delete clicked")

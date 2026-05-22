@@ -2,6 +2,7 @@ package com.neopulsar.pic2pdf.core.worker
 
 import android.app.Notification
 import android.content.Context
+import android.content.pm.ServiceInfo
 import android.net.Uri
 import androidx.core.app.NotificationCompat
 import androidx.core.net.toUri
@@ -178,7 +179,11 @@ class PdfGenerationWorker(
                                 .setOngoing(true)
                                 .setProgress(0, 0, true)
                                 .build()
-                return ForegroundInfo(NOTIFICATION_ID, notification)
+                return ForegroundInfo(
+                        NOTIFICATION_ID,
+                        notification,
+                        ServiceInfo.FOREGROUND_SERVICE_TYPE_DATA_SYNC
+                )
         }
 
         private suspend fun savePdfRecordToDatabase(

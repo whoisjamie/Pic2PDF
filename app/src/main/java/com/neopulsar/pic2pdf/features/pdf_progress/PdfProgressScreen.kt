@@ -20,6 +20,7 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.OpenInNew
 import androidx.compose.material.icons.filled.Delete
 import androidx.compose.material.icons.filled.Edit
+import androidx.compose.material.icons.filled.Error
 import androidx.compose.material.icons.filled.Home
 import androidx.compose.material.icons.filled.Share
 import androidx.compose.material3.Button
@@ -125,7 +126,46 @@ fun PdfProgressScreen(
                         modifier = Modifier.fillMaxSize().padding(paddingValues),
                         contentAlignment = Alignment.Center
                 ) {
-                        AnimatedContent(
+                        if (state.isFailed) {
+                                Column(
+                                        modifier =
+                                                Modifier.fillMaxSize().padding(32.dp),
+                                        horizontalAlignment = Alignment.CenterHorizontally,
+                                        verticalArrangement = Arrangement.Center
+                                ) {
+                                        Icon(
+                                                imageVector = Icons.Default.Error,
+                                                contentDescription = null,
+                                                modifier = Modifier.size(72.dp),
+                                                tint = MaterialTheme.colorScheme.error
+                                        )
+                                        Spacer(modifier = Modifier.height(16.dp))
+                                        Text(
+                                                text =
+                                                        stringResource(
+                                                                R.string.error_pdf_generation_failed
+                                                        ),
+                                                style = MaterialTheme.typography.titleMedium,
+                                                textAlign =
+                                                        androidx.compose.ui.text.style.TextAlign
+                                                                .Center
+                                        )
+                                        Spacer(modifier = Modifier.height(24.dp))
+                                        Button(
+                                                onClick = {
+                                                        navController.popBackStack(
+                                                                Screen.Home.route,
+                                                                false
+                                                        )
+                                                },
+                                                modifier = Modifier.fillMaxWidth()
+                                        ) {
+                                                Icon(Icons.Default.Home, null)
+                                                Spacer(Modifier.width(8.dp))
+                                                Text(stringResource(R.string.cd_home))
+                                        }
+                                }
+                        } else AnimatedContent(
                                 targetState = state.isComplete,
                                 label = "MainContentAnimation",
                                 modifier = Modifier.fillMaxSize()
@@ -150,7 +190,11 @@ fun PdfProgressScreen(
                                                                                                         ?: R.drawable
                                                                                                                 .ic_launcher_background
                                                                                 ),
-                                                                contentDescription = null,
+                                                                contentDescription =
+                                                                        stringResource(
+                                                                                R.string.cd_pdf_thumbnail,
+                                                                                pdf.fileName
+                                                                        ),
                                                                 modifier =
                                                                         Modifier.fillMaxWidth(0.6f)
                                                                                 .aspectRatio(
