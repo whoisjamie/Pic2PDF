@@ -8,4 +8,6 @@ interface CreationRepository {
     fun setSelectedUris(uris: List<Uri>)
     fun updateImageUri(oldUri: Uri, newUri: Uri)
     fun clear()
+    fun setPendingSharedImages(uris: List<Uri>)
+    fun consumePendingSharedImages(): List<Uri>
 }

@@ -32,6 +32,7 @@ import androidx.compose.ui.text.input.VisualTransformation
 import androidx.compose.ui.unit.dp
 import androidx.navigation.NavController
 import com.neopulsar.pic2pdf.R
+import com.neopulsar.pic2pdf.core.model.ImagesPerPage
 import com.neopulsar.pic2pdf.core.model.PageOrientation
 import com.neopulsar.pic2pdf.core.model.PageSize
 import com.neopulsar.pic2pdf.core.model.PdfDpi
@@ -214,6 +215,20 @@ fun PdfConfigurationScreen(
                                                 )
                                         }
                                 )
+
+                                Spacer(modifier = Modifier.height(16.dp))
+
+                                ImagesPerPageSelector(
+                                        selected = state.imagesPerPage,
+                                        isProUser = isPro,
+                                        onSelect = { value ->
+                                                if (isPro || value == ImagesPerPage.ONE) {
+                                                        viewModel.onEvent(PdfConfigEvent.OnImagesPerPageChanged(value))
+                                                } else {
+                                                        Toast.makeText(context, proFeatureOnlyMessage, Toast.LENGTH_SHORT).show()
+                                                }
+                                        }
+                                )
                         }
 
                         // Quality Section
@@ -318,6 +333,33 @@ fun PdfConfigurationScreen(
                                         Spacer(modifier = Modifier.height(4.dp))
                                         Text(
                                                 text = stringResource(R.string.label_auto_enhance_desc),
+                                                style = MaterialTheme.typography.bodySmall,
+                                                color = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.7f),
+                                                modifier = Modifier.padding(start = 4.dp)
+                                        )
+                                }
+                        }
+
+                        // OCR Section (Pro)
+                        ConfigSection(title = stringResource(R.string.section_ocr)) {
+                                ConfigOptionRow(
+                                        title = stringResource(R.string.label_ocr_searchable),
+                                        icon = Icons.Default.TextFields,
+                                        checked = state.ocrEnabled,
+                                        onCheckedChange = { checked ->
+                                                if (isPro) {
+                                                        viewModel.onEvent(PdfConfigEvent.OnOcrEnabledChanged(checked))
+                                                } else {
+                                                        Toast.makeText(context, proFeatureOnlyMessage, Toast.LENGTH_SHORT).show()
+                                                }
+                                        },
+                                        isProFeature = true,
+                                        isProUser = isPro
+                                )
+                                if (!isPro || !state.ocrEnabled) {
+                                        Spacer(modifier = Modifier.height(4.dp))
+                                        Text(
+                                                text = stringResource(R.string.label_ocr_searchable_desc),
                                                 style = MaterialTheme.typography.bodySmall,
                                                 color = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.7f),
                                                 modifier = Modifier.padding(start = 4.dp)
@@ -782,6 +824,53 @@ private fun ConfigOptionRow(
                                                 MaterialTheme.colorScheme.surfaceContainerHighest
                                 )
                 )
+        }
+}
+
+@Composable
+private fun ImagesPerPageSelector(
+        selected: ImagesPerPage,
+        isProUser: Boolean,
+        onSelect: (ImagesPerPage) -> Unit
+) {
+        val haptic = androidx.compose.ui.platform.LocalHapticFeedback.current
+        Column {
+                Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.padding(bottom = 8.dp)) {
+                        Text(
+                                text = stringResource(R.string.section_images_per_page),
+                                style = MaterialTheme.typography.labelLarge,
+                                color = MaterialTheme.colorScheme.onSurfaceVariant
+                        )
+                        Spacer(modifier = Modifier.width(8.dp))
+                        Icon(
+                                imageVector = Icons.Default.WorkspacePremium,
+                                contentDescription = stringResource(R.string.pro_badge),
+                                tint = AppSecondary,
+                                modifier = Modifier.size(16.dp)
+                        )
+                }
+                Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                        val options = listOf(
+                                ImagesPerPage.ONE to stringResource(R.string.label_1_up),
+                                ImagesPerPage.TWO to stringResource(R.string.label_2_up),
+                                ImagesPerPage.FOUR to stringResource(R.string.label_4_up),
+                                ImagesPerPage.SIX to stringResource(R.string.label_6_up)
+                        )
+                        options.forEach { (value, label) ->
+                                OptionCard(
+                                        modifier = Modifier.weight(1f),
+                                        title = label,
+                                        icon = Icons.Default.GridView,
+                                        selected = selected == value,
+                                        onClick = {
+                                                haptic.performHapticFeedback(
+                                                        androidx.compose.ui.hapticfeedback.HapticFeedbackType.LongPress
+                                                )
+                                                onSelect(value)
+                                        }
+                                )
+                        }
+                }
         }
 }
 

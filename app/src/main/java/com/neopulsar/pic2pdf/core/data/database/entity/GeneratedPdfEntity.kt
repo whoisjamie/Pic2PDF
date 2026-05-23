@@ -21,5 +21,6 @@ data class GeneratedPdfEntity(
     val thumbnailPath: String?,
     val creationTimestamp: Long,
     val fileSizeInBytes: Long,
-    val pageCount: Int = 0
+    val pageCount: Int = 0,
+    val isFavorite: Boolean = false
 )

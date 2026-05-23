@@ -5,15 +5,36 @@ import android.content.Context
 import android.util.Log
 import com.android.billingclient.api.*
 import com.neopulsar.pic2pdf.BuildConfig
+import com.neopulsar.pic2pdf.core.data.repository.UserPreferencesRepository
+import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.SharingStarted
+import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
+import kotlinx.coroutines.flow.combine
+import kotlinx.coroutines.flow.stateIn
+import kotlinx.coroutines.launch
 
 class BillingClientWrapper(
-    context: Context
+    context: Context,
+    private val userPreferencesRepository: UserPreferencesRepository
 ) : PurchasesUpdatedListener {
 
-    private val _isProUser = MutableStateFlow(false)
-    val isProUser = _isProUser.asStateFlow()
+    private val scope = CoroutineScope(SupervisorJob() + Dispatchers.IO)
+
+    private val _isRealProUser = MutableStateFlow(false)
+    val isRealProUser: StateFlow<Boolean> = _isRealProUser.asStateFlow()
+
+    val isProUser: StateFlow<Boolean> = combine(
+        _isRealProUser,
+        userPreferencesRepository.isInTrial
+    ) { isReal, inTrial -> isReal || inTrial }
+        .stateIn(scope, SharingStarted.Eagerly, false)
+
+    val isTrialAvailable: StateFlow<Boolean> = userPreferencesRepository.isTrialAvailable
+        .stateIn(scope, SharingStarted.Eagerly, false)
 
     private val _proProductDetails = MutableStateFlow<ProductDetails?>(null)
     val proProductDetails = _proProductDetails.asStateFlow()
@@ -92,7 +113,6 @@ class BillingClientWrapper(
         }
     }
 
-
     private fun queryPurchases() {
         val params = QueryPurchasesParams.newBuilder()
             .setProductType(BillingClient.ProductType.INAPP)
@@ -125,6 +145,14 @@ class BillingClientWrapper(
         billingClient.launchBillingFlow(activity, billingFlowParams)
     }
 
+    fun restorePurchases() {
+        queryPurchases()
+    }
+
+    fun startTrial() {
+        scope.launch { userPreferencesRepository.startTrial() }
+    }
+
     private fun handlePurchase(purchase: Purchase) {
         if (!purchase.isAcknowledged) {
             val acknowledgePurchaseParams = AcknowledgePurchaseParams.newBuilder()
@@ -134,12 +162,12 @@ class BillingClientWrapper(
             billingClient.acknowledgePurchase(acknowledgePurchaseParams) { billingResult ->
                 if (billingResult.responseCode == BillingClient.BillingResponseCode.OK) {
                     Log.d("BillingClient", "Purchase acknowledged. User is now Pro.")
-                    _isProUser.value = true
+                    _isRealProUser.value = true
                 }
             }
         } else {
             Log.d("BillingClient", "Purchase already acknowledged. User is Pro.")
-            _isProUser.value = true
+            _isRealProUser.value = true
         }
     }
 }

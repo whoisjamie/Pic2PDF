@@ -17,14 +17,17 @@ import androidx.compose.material.icons.filled.DarkMode
 import androidx.compose.material.icons.filled.DeleteForever
 import androidx.compose.material.icons.filled.LightMode
 import androidx.compose.material.icons.filled.PrivacyTip
+import androidx.compose.material.icons.filled.Restore
 import androidx.compose.material.icons.filled.SettingsBrightness
 import androidx.compose.material.icons.filled.StarRate
 import androidx.compose.material.icons.filled.Translate
 import androidx.compose.material.icons.filled.WorkspacePremium
 import androidx.compose.material3.*
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -49,6 +52,15 @@ fun SettingsScreen(navController: NavController, viewModel: SettingsViewModel = 
         val state by viewModel.state.collectAsState()
         val currentTheme by viewModel.currentTheme.collectAsState()
         val currentLanguage by viewModel.currentLanguage.collectAsState()
+        val snackbarHostState = remember { SnackbarHostState() }
+        val restoreMessage = stringResource(R.string.msg_restore_initiated)
+
+        LaunchedEffect(state.showRestoreMessage) {
+            if (state.showRestoreMessage) {
+                snackbarHostState.showSnackbar(restoreMessage)
+                viewModel.onRestoreMessageDismissed()
+            }
+        }
 
         if (state.showClearDataDialog) {
                 AlertDialog(
@@ -74,6 +86,7 @@ fun SettingsScreen(navController: NavController, viewModel: SettingsViewModel = 
         }
 
         Scaffold(
+                snackbarHost = { SnackbarHost(snackbarHostState) },
                 topBar = {
                         CenterAlignedTopAppBar(
                                 title = {
@@ -135,6 +148,13 @@ fun SettingsScreen(navController: NavController, viewModel: SettingsViewModel = 
                                         icon = Icons.Default.WorkspacePremium,
                                         iconTint = AppSecondary,
                                         onClick = { navController.navigate(Screen.GoPro.route) }
+                                )
+                                HorizontalDivider(modifier = Modifier.padding(start = 56.dp))
+                                SettingsItem(
+                                        text = stringResource(R.string.action_restore_purchases),
+                                        icon = Icons.Default.Restore,
+                                        onClick = viewModel::onRestorePurchases,
+                                        trailingIcon = null
                                 )
                         }
 

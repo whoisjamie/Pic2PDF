@@ -18,6 +18,8 @@ sealed class PdfConfigEvent {
     data class OnAutoEnhanceChanged(val enable: Boolean) : PdfConfigEvent()
     data class OnCustomWatermarkChanged(val text: String) : PdfConfigEvent()
     data class OnPasswordChanged(val password: String) : PdfConfigEvent()
+    data class OnImagesPerPageChanged(val value: com.neopulsar.pic2pdf.core.model.ImagesPerPage) : PdfConfigEvent()
+    data class OnOcrEnabledChanged(val enabled: Boolean) : PdfConfigEvent()
     data object OnGeneratePdfClicked : PdfConfigEvent()
     data class PdfGenerationStarted(val workId: String) : PdfConfigEvent()
     data object ShowOutOfCreditsDialog : PdfConfigEvent()

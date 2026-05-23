@@ -10,6 +10,18 @@ class InMemoryCreationRepository : CreationRepository {
     private val _selectedImageUris = MutableStateFlow<List<Uri>>(emptyList())
     override val selectedImageUris = _selectedImageUris.asStateFlow()
 
+    private var pendingSharedImages: List<Uri> = emptyList()
+
+    override fun setPendingSharedImages(uris: List<Uri>) {
+        pendingSharedImages = uris
+    }
+
+    override fun consumePendingSharedImages(): List<Uri> {
+        val images = pendingSharedImages
+        pendingSharedImages = emptyList()
+        return images
+    }
+
     override fun setSelectedUris(uris: List<Uri>) {
         _selectedImageUris.value = uris
     }

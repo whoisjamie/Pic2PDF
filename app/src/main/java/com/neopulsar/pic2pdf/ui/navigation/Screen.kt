@@ -29,4 +29,8 @@ sealed class Screen(val route: String) {
     data object GoPro : Screen("go_pro_screen")
     data object Help : Screen("help_screen")
     data object FeedbackSuccess : Screen("feedback_success_screen")
+
+    data object PdfAnnotation : Screen("pdf_annotation_screen/{pdfId}") {
+        fun withArgs(pdfId: Long): String = "pdf_annotation_screen/$pdfId"
+    }
 }

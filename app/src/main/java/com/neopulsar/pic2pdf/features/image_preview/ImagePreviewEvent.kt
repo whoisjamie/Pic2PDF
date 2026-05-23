@@ -5,5 +5,6 @@ sealed class ImagePreviewEvent {
     data class OnImageClicked(val item: ImageItem) : ImagePreviewEvent()
     data class OnRotateClicked(val item: ImageItem) : ImagePreviewEvent()
     data class OnFilterClicked(val item: ImageItem) : ImagePreviewEvent()
+    data class OnCropResult(val croppedUri: android.net.Uri) : ImagePreviewEvent()
     object OnDismissBottomSheet : ImagePreviewEvent()
 }

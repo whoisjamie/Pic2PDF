@@ -274,4 +274,79 @@
     <string name="action_batch_delete">Tanlanganlarni o\'chirish</string>
     <string name="dialog_title_batch_delete">PDF larni o\'chirish</string>
     <string name="dialog_msg_batch_delete">%1$d ta PDF butunlay o\'chiriladi. Bu amalni qaytarib bo\'lmaydi.</string>
+
+    <!-- J2 — Xaridlarni tiklash -->
+    <string name="action_restore_purchases">Xaridlarni tiklash</string>
+    <string name="msg_restore_initiated">Xaridlar tekshirilmoqda…</string>
+
+    <!-- J3 — Bepul sinov -->
+    <string name="btn_start_trial">7 Kun Bepul Sinab Ko\'ring</string>
+    <string name="msg_trial_active">Sinov faol — Pro xususiyatlaridan bahramand bo\'ling!</string>
+    <string name="feature_free_trial">7 Kunlik Bepul Sinov</string>
+
+    <!-- I1 — Chop etish -->
+    <string name="action_print">Chop etish</string>
+
+    <!-- G3 — Yakunlash bildirishnomasi -->
+    <string name="notification_complete_channel_name">PDF Tayyor</string>
+    <string name="notification_complete_channel_desc">PDF tayyor bo\'lganda xabar beradi</string>
+    <string name="notification_complete_title">PDF Tayyor!</string>
+    <string name="notification_complete_text">%s ochishga tayyor</string>
+
+    <!-- A1 — Qirqish vositasi -->
+    <string name="action_crop">Qirqish</string>
+
+    <!-- B1 — Sahifadagi rasmlar -->
+    <string name="section_images_per_page">Sahifadagi rasmlar</string>
+    <string name="label_1_up">1 ta rasm</string>
+    <string name="label_2_up">2 ta rasm</string>
+    <string name="label_4_up">4 ta rasm</string>
+    <string name="label_6_up">6 ta rasm</string>
+
+    <!-- C1 — OCR / Izlanuvchan PDF -->
+    <string name="section_ocr">Matnni aniqlash (OCR)</string>
+    <string name="label_ocr_searchable">PDF ni izlanuvchan qilish</string>
+    <string name="label_ocr_searchable_desc">Ko\'rinmas matn qo\'shish, PDF izlash va tanlash imkonini beradi</string>
+
+    <!-- D2 — PDF siqish -->
+    <string name="action_compress">Siqish</string>
+    <string name="dialog_title_compress">PDF ni siqish</string>
+    <string name="dialog_msg_compress">Siqish sifatini tanlang. Past sifat = kichikroq fayl.</string>
+    <string name="label_compress_quality_low">Past (40%)</string>
+    <string name="label_compress_quality_medium">O\'rtacha (65%)</string>
+    <string name="label_compress_quality_high">Yuqori (85%)</string>
+    <string name="msg_compressing">PDF siqilmoqda…</string>
+    <string name="msg_compress_success">PDF muvaffaqiyatli siqildi!</string>
+    <string name="msg_compress_failed">Siqish muvaffaqiyatsiz. Qayta urinib ko\'ring.</string>
+
+    <!-- D7 — PDF Izoh qo\'shish -->
+    <string name="action_annotate">Izoh qo\'shish</string>
+    <string name="screen_title_annotate">PDF ga izoh qo\'shish</string>
+    <string name="btn_save_annotation">Izohni saqlash</string>
+    <string name="action_undo_stroke">Oxirgi chiziqni bekor qilish</string>
+    <string name="msg_annotation_saved">Izoh saqlandi!</string>
+    <string name="cd_annotation_canvas">Izoh maydoni</string>
+
+    <!-- F3 — Sevimlilar -->
+    <string name="action_favorite">Sevimlilarga qo\'shish</string>
+    <string name="action_unfavorite">Sevimlilardan olib tashlash</string>
+    <string name="label_pinned">Pinlangan</string>
+    <string name="label_all_pdfs">Barcha PDF lar</string>
+
+    <!-- G2 — Kunlik kredit bildirishnomasi -->
+    <string name="notification_channel_credits_name">Kunlik kreditlar</string>
+    <string name="notification_channel_credits_desc">Kunlik kreditlar yangilanganda xabar beradi</string>
+    <string name="notification_credits_reset_title">Kreditlaringiz tayyor! 🎉</string>
+    <string name="notification_credits_reset_text">Bugun 10 ta bepul kreditingiz bor. Hoziroq PDF yarating!</string>
+
+    <!-- K2 — Kirish sahifasi -->
+    <string name="onboarding_page1_title">Rasmlarni PDF ga o\'zgartiring</string>
+    <string name="onboarding_page1_desc">Har qanday rasm yoki skanerni bir necha soniyada professional PDF ga aylantiring.</string>
+    <string name="onboarding_page2_title">Tahrirlang va tartibga soling</string>
+    <string name="onboarding_page2_desc">Kesish, aylantirish, filtr, qayta tartiblashtirish — eksport qilishdan oldin har bir sahifani mukammal qiling.</string>
+    <string name="onboarding_page3_title">Pro imkoniyatlarini oching</string>
+    <string name="onboarding_page3_desc">OCR qidiruv, ko\'p rasmli sahifalar, PDF izoh va boshqa ko\'p narsalarni Pro bilan oling.</string>
+    <string name="onboarding_btn_next">Keyingisi</string>
+    <string name="onboarding_btn_get_started">Boshlash</string>
+    <string name="onboarding_btn_skip">O\'tkazib yuborish</string>
 </resources>

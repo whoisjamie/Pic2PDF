@@ -22,6 +22,7 @@ import androidx.compose.material.icons.filled.Delete
 import androidx.compose.material.icons.filled.Edit
 import androidx.compose.material.icons.filled.Error
 import androidx.compose.material.icons.filled.Home
+import androidx.compose.material.icons.filled.Print
 import androidx.compose.material.icons.filled.Share
 import androidx.compose.material3.Button
 import androidx.compose.material3.CircularProgressIndicator
@@ -34,11 +35,14 @@ import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Text
 import androidx.compose.material3.TopAppBar
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.StrokeCap
@@ -58,6 +62,21 @@ fun PdfProgressScreen(
         viewModel: PdfProgressViewModel = koinViewModel()
 ) {
         val state by viewModel.state.collectAsState()
+        val context = LocalContext.current
+
+        LaunchedEffect(state.shouldShowReview) {
+            if (state.shouldShowReview) {
+                try {
+                    val reviewManager = com.google.android.play.core.review.ReviewManagerFactory.create(context)
+                    reviewManager.requestReviewFlow().addOnCompleteListener { task ->
+                        if (task.isSuccessful) {
+                            reviewManager.launchReviewFlow(context as android.app.Activity, task.result)
+                        }
+                    }
+                } catch (_: Exception) {}
+                viewModel.onReviewShown()
+            }
+        }
 
         val animatedProgress by
                 animateFloatAsState(
@@ -311,7 +330,7 @@ fun PdfProgressScreen(
                                                                 )
                                                         }
 
-                                                        // Rename and Delete Actions
+                                                        // Rename, Print and Delete Actions
                                                         androidx.compose.foundation.layout.Row(
                                                                 modifier =
                                                                         Modifier.fillMaxWidth()
@@ -330,6 +349,17 @@ fun PdfProgressScreen(
                                                                         icon = Icons.Default.Edit,
                                                                         onClick =
                                                                                 viewModel::onRenameClicked
+                                                                )
+                                                                ActionButton(
+                                                                        text =
+                                                                                stringResource(
+                                                                                        R.string
+                                                                                                .action_print
+                                                                                ),
+                                                                        icon = Icons.Default.Print,
+                                                                        onClick = {
+                                                                                viewModel.onPrint(context)
+                                                                        }
                                                                 )
                                                                 ActionButton(
                                                                         text =

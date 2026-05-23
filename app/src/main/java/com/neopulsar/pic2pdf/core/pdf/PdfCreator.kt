@@ -22,6 +22,8 @@ interface PdfCreator {
             customWatermarkText: String = "",
             autoEnhance: Boolean = false,
             password: String = "",
+            imagesPerPage: com.neopulsar.pic2pdf.core.model.ImagesPerPage = com.neopulsar.pic2pdf.core.model.ImagesPerPage.ONE,
+            ocrEnabled: Boolean = false,
             onProgress: (current: Int, total: Int) -> Unit
     ): Result<Uri>
 }

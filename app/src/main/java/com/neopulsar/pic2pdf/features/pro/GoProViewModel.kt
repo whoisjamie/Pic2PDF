@@ -2,26 +2,31 @@ package com.neopulsar.pic2pdf.features.pro
 
 import android.app.Activity
 import androidx.lifecycle.ViewModel
+import androidx.lifecycle.viewModelScope
 import com.neopulsar.pic2pdf.core.billing.BillingClientWrapper
+import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.flow.stateIn
 
 class GoProViewModel(
     private val billingClientWrapper: BillingClientWrapper
 ) : ViewModel() {
 
-    // Expose the product details flow directly to the UI.
     val proProductDetails = billingClientWrapper.proProductDetails
 
-    // Expose the user's pro status flow directly to the UI.
+    val isRealProUser: StateFlow<Boolean> = billingClientWrapper.isRealProUser
+
     val isProUser: StateFlow<Boolean> = billingClientWrapper.isProUser
 
-    /**
-     * This function is called from the UI's "Buy" button.
-     * It delegates the action to the billing wrapper.
-     */
+    val isTrialAvailable: StateFlow<Boolean> = billingClientWrapper.isTrialAvailable
+
     fun onPurchaseClicked(activity: Activity) {
         proProductDetails.value?.let { productDetails ->
             billingClientWrapper.launchPurchaseFlow(activity, productDetails)
         }
+    }
+
+    fun onStartTrial() {
+        billingClientWrapper.startTrial()
     }
 }

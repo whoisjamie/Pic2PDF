@@ -39,6 +39,8 @@ coil = "2.7.0"
 exifinterface = "1.4.2"
 datastore = "1.2.1"
 pdfboxAndroid = "2.0.27.0"
+playReview = "2.0.2"
+mlkitTextRecognition = "16.0.1"
 
 
 [libraries]
@@ -90,6 +92,8 @@ play-services-ads = { group = "com.google.android.gms", name = "play-services-ad
 play-services-mlkit-document-scanner = { group = "com.google.android.gms", name = "play-services-mlkit-document-scanner", version.ref = "playServicesMlkitDocumentScanner" }
 lottie-compose = { module = "com.airbnb.android:lottie-compose", version.ref = "lottie" }
 pdfbox-android = { module = "com.tom-roush:pdfbox-android", version.ref = "pdfboxAndroid" }
+play-review = { group = "com.google.android.play", name = "review-ktx", version.ref = "playReview" }
+mlkit-text-recognition = { group = "com.google.mlkit", name = "text-recognition", version.ref = "mlkitTextRecognition" }
 
 
 # Testing

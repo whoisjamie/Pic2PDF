@@ -44,4 +44,7 @@ interface GeneratedPdfDao {
      */
     @Query("DELETE FROM generated_pdfs")
     suspend fun clearHistory()
+
+    @Query("UPDATE generated_pdfs SET isFavorite = :isFavorite WHERE id = :id")
+    suspend fun setFavorite(id: Long, isFavorite: Boolean)
 }

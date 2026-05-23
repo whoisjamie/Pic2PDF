@@ -136,6 +136,7 @@ private class FakePdfRepository : PdfRepository {
     }
     override suspend fun clearHistory() {}
     override fun getPdfStream(id: Long): Flow<GeneratedPdfEntity?> = flowOf(null)
+    override suspend fun setFavorite(id: Long, isFavorite: Boolean) {}
 }
 
 private class FakeSortOrderPreferences : SortOrderPreferences {

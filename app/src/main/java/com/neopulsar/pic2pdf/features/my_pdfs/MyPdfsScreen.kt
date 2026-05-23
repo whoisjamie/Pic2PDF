@@ -56,6 +56,8 @@ fun MyPdfsScreen(navController: NavController, viewModel: MyPdfsViewModel = koin
     val undoActionLabel = stringResource(R.string.action_undo)
     val mergeSuccessMessage = stringResource(R.string.msg_merge_success)
     val mergeFailedMessage = stringResource(R.string.msg_merge_failed)
+    val compressSuccessMessage = stringResource(R.string.msg_compress_success)
+    val compressFailedMessage = stringResource(R.string.msg_compress_failed)
     val viewLabel = stringResource(R.string.action_view)
 
     // Navigate to merged PDF result when merge completes
@@ -78,6 +80,34 @@ fun MyPdfsScreen(navController: NavController, viewModel: MyPdfsViewModel = koin
             viewModel.onMergeError()
             snackbarHostState.showSnackbar(mergeFailedMessage)
         }
+    }
+
+    LaunchedEffect(state.compressedPdfId) {
+        state.compressedPdfId?.let { newId ->
+            viewModel.onCompressedPdfConsumed()
+            val result = snackbarHostState.showSnackbar(
+                    message = compressSuccessMessage,
+                    actionLabel = viewLabel,
+                    duration = SnackbarDuration.Long
+            )
+            if (result == SnackbarResult.ActionPerformed) {
+                navController.navigate(Screen.PdfResult.withArgs(newId))
+            }
+        }
+    }
+
+    LaunchedEffect(state.compressError) {
+        if (state.compressError) {
+            viewModel.onCompressError()
+            snackbarHostState.showSnackbar(compressFailedMessage)
+        }
+    }
+
+    if (state.isCompressDialogVisible) {
+        CompressDialog(
+                onDismiss = viewModel::onCompressDismissed,
+                onConfirm = viewModel::onCompressConfirmed
+        )
     }
 
     if (state.isSortSheetVisible) {
@@ -191,13 +221,67 @@ fun MyPdfsScreen(navController: NavController, viewModel: MyPdfsViewModel = koin
                 }
             }
 
+            if (state.isCompressing) {
+                Box(modifier = Modifier.fillMaxWidth().padding(16.dp), contentAlignment = Alignment.Center) {
+                    Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+                        CircularProgressIndicator(modifier = Modifier.size(20.dp), strokeWidth = 2.dp)
+                        Text(stringResource(R.string.msg_compressing), style = MaterialTheme.typography.bodyMedium)
+                    }
+                }
+            }
+
             Spacer(modifier = Modifier.height(8.dp))
 
             if (filteredPdfs.isEmpty()) {
                 EmptyState(searchQuery = state.searchQuery, onCreatePdfClicked = { navController.navigate(Screen.ImageImport.route) })
             } else {
+                val favoritePdfs = filteredPdfs.filter { it.isFavorite }
+                val otherPdfs = filteredPdfs.filter { !it.isFavorite }
+                val hasFavorites = favoritePdfs.isNotEmpty()
+
                 LazyColumn(verticalArrangement = Arrangement.spacedBy(16.dp), contentPadding = PaddingValues(top = 8.dp, bottom = 80.dp)) {
-                    items(filteredPdfs, key = { it.id }) { item ->
+                    if (hasFavorites && !state.isSelectionMode) {
+                        stickyHeader {
+                            SectionHeader(stringResource(R.string.label_pinned))
+                        }
+                        items(favoritePdfs, key = { it.id }) { item ->
+                            PdfSwipeItem(
+                                    item = item,
+                                    onDelete = {
+                                        viewModel.onDelete(item)
+                                        scope.launch {
+                                            val result = snackbarHostState.showSnackbar(
+                                                    message = pdfDeletedMessage,
+                                                    actionLabel = undoActionLabel,
+                                                    duration = SnackbarDuration.Short
+                                            )
+                                            if (result == SnackbarResult.ActionPerformed) viewModel.onUndoDelete(item)
+                                            else if (result == SnackbarResult.Dismissed) viewModel.onDeleteConfirmed(item)
+                                        }
+                                    },
+                                    onOpen = {
+                                        val openIntent = Intent(Intent.ACTION_VIEW).apply {
+                                            setDataAndType(item.uriString.toUri(), "application/pdf")
+                                            addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION or Intent.FLAG_ACTIVITY_NEW_TASK)
+                                        }
+                                        context.startActivity(Intent.createChooser(openIntent, context.getString(R.string.action_open_pdf_with)))
+                                    },
+                                    onRename = { viewModel.onRenameClicked(item) },
+                                    onShare = { PdfActions.sharePdf(context, item.uriString) },
+                                    onLongClick = { viewModel.onEnterSelectionMode(item) },
+                                    onAnnotate = { navController.navigate(Screen.PdfAnnotation.withArgs(item.id)) },
+                                    onCompress = { viewModel.onCompressClicked(item) },
+                                    onFavorite = { viewModel.onFavoriteToggled(item) }
+                            )
+                        }
+                        if (otherPdfs.isNotEmpty()) {
+                            stickyHeader {
+                                SectionHeader(stringResource(R.string.label_all_pdfs))
+                            }
+                        }
+                    }
+
+                    items(if (hasFavorites && !state.isSelectionMode) otherPdfs else filteredPdfs, key = { it.id }) { item ->
                         val isSelected = item.id in state.selectedIds
                         if (state.isSelectionMode) {
                             SelectablePdfItem(
@@ -229,7 +313,10 @@ fun MyPdfsScreen(navController: NavController, viewModel: MyPdfsViewModel = koin
                                     },
                                     onRename = { viewModel.onRenameClicked(item) },
                                     onShare = { PdfActions.sharePdf(context, item.uriString) },
-                                    onLongClick = { viewModel.onEnterSelectionMode(item) }
+                                    onLongClick = { viewModel.onEnterSelectionMode(item) },
+                                    onAnnotate = { navController.navigate(Screen.PdfAnnotation.withArgs(item.id)) },
+                                    onCompress = { viewModel.onCompressClicked(item) },
+                                    onFavorite = { viewModel.onFavoriteToggled(item) }
                             )
                         }
                     }
@@ -317,7 +404,10 @@ private fun PdfSwipeItem(
         onOpen: () -> Unit,
         onRename: () -> Unit,
         onShare: () -> Unit,
-        onLongClick: () -> Unit
+        onLongClick: () -> Unit,
+        onAnnotate: () -> Unit,
+        onCompress: () -> Unit,
+        onFavorite: () -> Unit
 ) {
     val dismissState = rememberSwipeToDismissBoxState()
     var showMenu by remember { mutableStateOf(false) }
@@ -335,11 +425,27 @@ private fun PdfSwipeItem(
                 enableDismissFromStartToEnd = false,
                 backgroundContent = { DismissBackground(dismissState) },
                 content = {
-                    PdfListItem(item = item, onClick = onOpen, onLongClick = { onLongClick(); showMenu = false })
+                    PdfListItem(
+                            item = item,
+                            onClick = onOpen,
+                            onLongClick = { onLongClick(); showMenu = false },
+                            onMoreClicked = { showMenu = true }
+                    )
                 }
         )
 
         DropdownMenu(expanded = showMenu, onDismissRequest = { showMenu = false }) {
+            DropdownMenuItem(
+                    text = { Text(if (item.isFavorite) stringResource(R.string.action_unfavorite) else stringResource(R.string.action_favorite)) },
+                    leadingIcon = {
+                        Icon(
+                                if (item.isFavorite) Icons.Default.Star else Icons.Default.StarBorder,
+                                contentDescription = null,
+                                tint = if (item.isFavorite) MaterialTheme.colorScheme.tertiary else MaterialTheme.colorScheme.onSurfaceVariant
+                        )
+                    },
+                    onClick = { showMenu = false; onFavorite() }
+            )
             DropdownMenuItem(
                     text = { Text(stringResource(R.string.action_rename)) },
                     leadingIcon = { Icon(Icons.Default.Edit, contentDescription = null) },
@@ -349,6 +455,16 @@ private fun PdfSwipeItem(
                     text = { Text(stringResource(R.string.action_share)) },
                     leadingIcon = { Icon(Icons.Default.Share, contentDescription = null) },
                     onClick = { showMenu = false; onShare() }
+            )
+            DropdownMenuItem(
+                    text = { Text(stringResource(R.string.action_annotate)) },
+                    leadingIcon = { Icon(Icons.Default.Edit, contentDescription = null) },
+                    onClick = { showMenu = false; onAnnotate() }
+            )
+            DropdownMenuItem(
+                    text = { Text(stringResource(R.string.action_compress)) },
+                    leadingIcon = { Icon(Icons.Default.Compress, contentDescription = null) },
+                    onClick = { showMenu = false; onCompress() }
             )
             DropdownMenuItem(
                     text = { Text(stringResource(R.string.action_delete), color = MaterialTheme.colorScheme.error) },
@@ -378,7 +494,7 @@ private fun DismissBackground(dismissState: SwipeToDismissBoxState) {
 
 @OptIn(ExperimentalFoundationApi::class)
 @Composable
-private fun PdfListItem(item: MyPdfItem, onClick: () -> Unit, onLongClick: () -> Unit) {
+private fun PdfListItem(item: MyPdfItem, onClick: () -> Unit, onLongClick: () -> Unit, onMoreClicked: () -> Unit) {
     val haptic = androidx.compose.ui.platform.LocalHapticFeedback.current
     Surface(
             modifier = Modifier.fillMaxWidth().combinedClickable(
@@ -404,7 +520,13 @@ private fun PdfListItem(item: MyPdfItem, onClick: () -> Unit, onLongClick: () ->
             }
             Spacer(modifier = Modifier.width(16.dp))
             Column(Modifier.weight(1f)) {
-                Text(item.name, style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.SemiBold, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                Row(verticalAlignment = Alignment.CenterVertically) {
+                    Text(item.name, style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.SemiBold, maxLines = 1, overflow = TextOverflow.Ellipsis, modifier = Modifier.weight(1f, fill = false))
+                    if (item.isFavorite) {
+                        Spacer(modifier = Modifier.width(4.dp))
+                        Icon(Icons.Default.Star, contentDescription = null, modifier = Modifier.size(14.dp), tint = MaterialTheme.colorScheme.tertiary)
+                    }
+                }
                 Spacer(modifier = Modifier.height(4.dp))
                 Row(verticalAlignment = Alignment.CenterVertically) {
                     Icon(Icons.Default.Schedule, contentDescription = null, modifier = Modifier.size(12.dp), tint = MaterialTheme.colorScheme.onSurfaceVariant)
@@ -423,6 +545,9 @@ private fun PdfListItem(item: MyPdfItem, onClick: () -> Unit, onLongClick: () ->
                     Spacer(modifier = Modifier.width(8.dp))
                     Text(item.formattedSize, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
                 }
+            }
+            IconButton(onClick = onMoreClicked) {
+                Icon(Icons.Default.MoreVert, contentDescription = null, tint = MaterialTheme.colorScheme.onSurfaceVariant)
             }
         }
     }
@@ -537,6 +662,23 @@ private fun RenameDialog(currentName: String, onConfirm: (String) -> Unit, onDis
 }
 
 @Composable
+private fun SectionHeader(title: String) {
+    Box(
+            modifier = Modifier
+                    .fillMaxWidth()
+                    .background(MaterialTheme.colorScheme.background)
+                    .padding(vertical = 4.dp)
+    ) {
+        Text(
+                text = title,
+                style = MaterialTheme.typography.labelMedium,
+                fontWeight = FontWeight.Bold,
+                color = MaterialTheme.colorScheme.onSurfaceVariant
+        )
+    }
+}
+
+@Composable
 private fun EmptyState(searchQuery: String, onCreatePdfClicked: () -> Unit) {
     val isSearching = searchQuery.isNotBlank()
     val haptic = androidx.compose.ui.platform.LocalHapticFeedback.current
@@ -596,4 +738,34 @@ private fun SortOptionItem(label: String, icon: ImageVector, selected: Boolean, 
             Icon(Icons.Default.Check, contentDescription = stringResource(R.string.cd_selected), tint = AppPrimary)
         }
     }
+}
+
+@Composable
+private fun CompressDialog(onDismiss: () -> Unit, onConfirm: (Int) -> Unit) {
+    AlertDialog(
+            onDismissRequest = onDismiss,
+            icon = { Icon(Icons.Default.Compress, contentDescription = null) },
+            title = { Text(stringResource(R.string.dialog_title_compress)) },
+            text = {
+                Column {
+                    Text(stringResource(R.string.dialog_msg_compress), style = MaterialTheme.typography.bodyMedium)
+                    Spacer(modifier = Modifier.height(16.dp))
+                    Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                        Button(modifier = Modifier.fillMaxWidth(), onClick = { onConfirm(40) }) {
+                            Text(stringResource(R.string.label_compress_quality_low))
+                        }
+                        Button(modifier = Modifier.fillMaxWidth(), onClick = { onConfirm(65) }) {
+                            Text(stringResource(R.string.label_compress_quality_medium))
+                        }
+                        Button(modifier = Modifier.fillMaxWidth(), onClick = { onConfirm(85) }) {
+                            Text(stringResource(R.string.label_compress_quality_high))
+                        }
+                    }
+                }
+            },
+            confirmButton = {},
+            dismissButton = {
+                TextButton(onClick = onDismiss) { Text(stringResource(R.string.btn_cancel)) }
+            }
+    )
 }

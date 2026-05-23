@@ -18,6 +18,7 @@ import com.neopulsar.pic2pdf.core.image.PdfRendererThumbnailGenerator
 import com.neopulsar.pic2pdf.core.image.ThumbnailGenerator
 import com.neopulsar.pic2pdf.core.pdf.AndroidPdfCreator
 import com.neopulsar.pic2pdf.core.pdf.PdfCreator
+import com.neopulsar.pic2pdf.core.worker.CreditResetWorker
 import com.neopulsar.pic2pdf.core.worker.PdfGenerationWorker
 import com.neopulsar.pic2pdf.features.credits.CreditsViewModel
 import com.neopulsar.pic2pdf.features.home.HomeViewModel
@@ -29,6 +30,7 @@ import com.neopulsar.pic2pdf.features.pdf_config.PdfConfigViewModel
 import com.neopulsar.pic2pdf.features.pdf_progress.PdfProgressViewModel
 import com.neopulsar.pic2pdf.features.pdf_result.PdfResultViewModel
 import com.neopulsar.pic2pdf.features.pro.GoProViewModel
+import com.neopulsar.pic2pdf.features.pdf_annotation.PdfAnnotationViewModel
 import com.neopulsar.pic2pdf.features.settings.SettingsViewModel
 import java.util.concurrent.TimeUnit
 import org.koin.android.ext.koin.androidContext
@@ -41,6 +43,7 @@ val appModule = module {
     single {
         val builder =
                 Room.databaseBuilder(androidContext(), AppDatabase::class.java, "pic2pdf_database")
+                        .addMigrations(AppDatabase.MIGRATION_1_2)
                         .setAutoCloseTimeout(30_000, TimeUnit.MILLISECONDS)
 
         if (BuildConfig.DEBUG) {
@@ -60,9 +63,9 @@ val appModule = module {
     single<ThumbnailGenerator> { PdfRendererThumbnailGenerator() }
 
     viewModel { ImageImportViewModel(get(), get()) }
-    viewModel { MainViewModel(get()) }
+    viewModel { MainViewModel(get(), get()) }
     viewModel { HomeViewModel(get(), get(), get()) }
-    viewModel { SettingsViewModel(get(), get(), get()) }
+    viewModel { SettingsViewModel(get(), get(), get(), get()) }
     viewModel { ImagePreviewViewModel(get(), get()) }
     viewModel { GoProViewModel(get()) }
     viewModel { params -> PdfProgressViewModel(params.get(), get(), get()) }
@@ -70,9 +73,14 @@ val appModule = module {
     viewModel { MyPdfsViewModel(get(), get(), get(), get<Application>()) }
     viewModel { CreditsViewModel(get(), get()) }
     viewModel { PdfConfigViewModel(get(), get(), get(), get()) }
+    viewModel { params -> PdfAnnotationViewModel(params.get(), get(), get(), get<Application>()) }
 
     single { RewardedAdManager(androidContext()) }
-    single { BillingClientWrapper(androidContext()) }
+    single { BillingClientWrapper(androidContext(), get()) }
+
+    worker {
+        CreditResetWorker(context = get(), workerParams = get(), creditRepository = get())
+    }
 
     worker {
         PdfGenerationWorker(

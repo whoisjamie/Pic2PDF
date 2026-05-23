@@ -76,6 +76,10 @@ class PdfConfigViewModel(
                                 _state.update { it.copy(customWatermarkText = event.text) }
                         is PdfConfigEvent.OnPasswordChanged ->
                                 _state.update { it.copy(pdfPassword = event.password) }
+                        is PdfConfigEvent.OnImagesPerPageChanged ->
+                                _state.update { it.copy(imagesPerPage = event.value) }
+                        is PdfConfigEvent.OnOcrEnabledChanged ->
+                                _state.update { it.copy(ocrEnabled = event.enabled) }
                         PdfConfigEvent.OnGeneratePdfClicked -> enqueuePdfGeneration()
                         else -> {}
                 }
@@ -104,6 +108,8 @@ class PdfConfigViewModel(
                         val password = if (isPro) currentState.pdfPassword else ""
                         val autoEnhance = isPro && currentState.autoEnhance
 
+                        val ocrEnabled = isPro && currentState.ocrEnabled
+
                         val inputData = Data.Builder()
                                 .putStringArray(PdfGenerationWorker.KEY_IMAGE_URIS, imageUriStrings)
                                 .putInt(PdfGenerationWorker.KEY_PAGE_COUNT, imageUris.size)
@@ -118,6 +124,8 @@ class PdfConfigViewModel(
                                 .putBoolean(PdfGenerationWorker.KEY_AUTO_ENHANCE, autoEnhance)
                                 .putString(PdfGenerationWorker.KEY_CUSTOM_WATERMARK_TEXT, customWatermark)
                                 .putString(PdfGenerationWorker.KEY_PASSWORD, password)
+                                .putString(PdfGenerationWorker.KEY_IMAGES_PER_PAGE, if (isPro) currentState.imagesPerPage.name else com.neopulsar.pic2pdf.core.model.ImagesPerPage.ONE.name)
+                                .putBoolean(PdfGenerationWorker.KEY_OCR_ENABLED, ocrEnabled)
                                 .putString(PdfGenerationWorker.KEY_OUTPUT_FILENAME,
                                         currentState.outputFilename.ifBlank { "Scan_${System.currentTimeMillis()}" })
                                 .build()

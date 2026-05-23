@@ -11,6 +11,7 @@ import coil.ImageLoader
 import coil.ImageLoaderFactory
 import coil.request.CachePolicy
 import coil.util.DebugLogger
+import com.neopulsar.pic2pdf.core.worker.CreditResetWorker
 import kotlinx.coroutines.Dispatchers
 import org.koin.androidx.workmanager.factory.KoinWorkerFactory
 
@@ -18,16 +19,19 @@ class Pic2PdfApp : Application(), Configuration.Provider, ImageLoaderFactory {
 
     companion object {
         const val PDF_NOTIFICATION_CHANNEL_ID = "pdf_generation_channel"
+        const val PDF_COMPLETE_CHANNEL_ID = "pdf_complete_channel"
+        const val CREDITS_CHANNEL_ID = "daily_credits_channel"
     }
 
     override fun onCreate() {
         super.onCreate()
-        createNotificationChannel()
+        createNotificationChannels()
+        CreditResetWorker.schedule(this)
     }
 
-    private fun createNotificationChannel() {
+    private fun createNotificationChannels() {
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
-            val channel = NotificationChannel(
+            val progressChannel = NotificationChannel(
                 PDF_NOTIFICATION_CHANNEL_ID,
                 getString(R.string.notification_channel_name),
                 NotificationManager.IMPORTANCE_LOW
@@ -35,8 +39,24 @@ class Pic2PdfApp : Application(), Configuration.Provider, ImageLoaderFactory {
                 description = getString(R.string.notification_channel_desc)
                 setShowBadge(false)
             }
+            val completeChannel = NotificationChannel(
+                PDF_COMPLETE_CHANNEL_ID,
+                getString(R.string.notification_complete_channel_name),
+                NotificationManager.IMPORTANCE_DEFAULT
+            ).apply {
+                description = getString(R.string.notification_complete_channel_desc)
+                setShowBadge(true)
+            }
+            val creditsChannel = NotificationChannel(
+                CREDITS_CHANNEL_ID,
+                getString(R.string.notification_channel_credits_name),
+                NotificationManager.IMPORTANCE_DEFAULT
+            ).apply {
+                description = getString(R.string.notification_channel_credits_desc)
+                setShowBadge(true)
+            }
             getSystemService(NotificationManager::class.java)
-                .createNotificationChannel(channel)
+                .createNotificationChannels(listOf(progressChannel, completeChannel, creditsChannel))
         }
     }
 

@@ -8,6 +8,7 @@ import com.neopulsar.pic2pdf.core.data.database.entity.GeneratedPdfEntity
 import com.neopulsar.pic2pdf.core.data.repository.PdfRepository
 import com.neopulsar.pic2pdf.core.data.repository.SortOrderPreferences
 import com.neopulsar.pic2pdf.core.image.ThumbnailGenerator
+import com.neopulsar.pic2pdf.core.pdf.PdfCompressor
 import com.neopulsar.pic2pdf.core.pdf.PdfMerger
 import java.text.SimpleDateFormat
 import java.util.*
@@ -29,7 +30,8 @@ data class MyPdfItem(
         val thumbnailPath: String?,
         val creationTimestamp: Long,
         val fileSizeInBytes: Long,
-        val pageCount: Int
+        val pageCount: Int,
+        val isFavorite: Boolean = false
 ) {
     fun toEntity() =
             GeneratedPdfEntity(
@@ -39,7 +41,8 @@ data class MyPdfItem(
                     thumbnailPath = this.thumbnailPath,
                     creationTimestamp = this.creationTimestamp,
                     fileSizeInBytes = this.fileSizeInBytes,
-                    pageCount = this.pageCount
+                    pageCount = this.pageCount,
+                    isFavorite = this.isFavorite
             )
 }
 
@@ -58,7 +61,13 @@ data class MyPdfsState(
         val isBatchDeleteDialogVisible: Boolean = false,
         val isMerging: Boolean = false,
         val mergedPdfId: Long? = null,
-        val mergeError: Boolean = false
+        val mergeError: Boolean = false,
+        // Compress state
+        val isCompressDialogVisible: Boolean = false,
+        val compressTarget: MyPdfItem? = null,
+        val isCompressing: Boolean = false,
+        val compressError: Boolean = false,
+        val compressedPdfId: Long? = null
 ) {
     val selectedCount get() = selectedIds.size
 }
@@ -88,11 +97,13 @@ class MyPdfsViewModel(
                 .getRecentPdfsStream()
                 .combine(_state) { pdfs, currentState ->
                     val mappedPdfs = pdfs.map { it.toMyPdfItem() }
-                    when (currentState.sortOrder) {
+                    val sorted = when (currentState.sortOrder) {
                         SortOrder.DATE_DESC -> mappedPdfs.sortedByDescending { it.creationTimestamp }
                         SortOrder.NAME_ASC -> mappedPdfs.sortedBy { it.name }
                         SortOrder.SIZE_DESC -> mappedPdfs.sortedByDescending { it.fileSizeInBytes }
                     }
+                    // Favorites always float to the top within their group
+                    sorted.sortedByDescending { it.isFavorite }
                 }
                 .onEach { sortedPdfs -> _state.update { it.copy(allPdfs = sortedPdfs) } }
                 .launchIn(viewModelScope)
@@ -254,6 +265,62 @@ class MyPdfsViewModel(
     fun onMergedPdfConsumed() {
         _state.update { it.copy(mergedPdfId = null) }
     }
+
+    // ────────────────── Favorites ──────────────────────────────────────
+
+    fun onFavoriteToggled(item: MyPdfItem) {
+        viewModelScope.launch {
+            pdfRepository.setFavorite(item.id, !item.isFavorite)
+        }
+    }
+
+    // ────────────────── Compress PDF ────────────────────────────────────
+
+    fun onCompressClicked(item: MyPdfItem) {
+        _state.update { it.copy(isCompressDialogVisible = true, compressTarget = item) }
+    }
+
+    fun onCompressDismissed() {
+        _state.update { it.copy(isCompressDialogVisible = false, compressTarget = null) }
+    }
+
+    fun onCompressError() {
+        _state.update { it.copy(compressError = false) }
+    }
+
+    fun onCompressedPdfConsumed() {
+        _state.update { it.copy(compressedPdfId = null) }
+    }
+
+    fun onCompressConfirmed(quality: Int) {
+        val target = _state.value.compressTarget ?: return
+        _state.update { it.copy(isCompressDialogVisible = false, isCompressing = true, compressTarget = null) }
+        viewModelScope.launch {
+            val ctx = application.applicationContext
+            val baseName = target.name.removeSuffix(".pdf") + "_compressed"
+            PdfCompressor().compress(ctx, target.uriString.toUri(), quality, baseName)
+                    .onSuccess { (newUri, pageCount) ->
+                        val thumbnailPath = runCatching { thumbnailGenerator.createThumbnail(ctx, newUri) }.getOrNull()
+                        val fileSize = runCatching {
+                            ctx.contentResolver.openFileDescriptor(newUri, "r")?.use { it.statSize } ?: 0L
+                        }.getOrDefault(0L)
+                        val entity = GeneratedPdfEntity(
+                                fileName = "$baseName.pdf",
+                                fileUri = newUri.toString(),
+                                thumbnailPath = thumbnailPath,
+                                creationTimestamp = System.currentTimeMillis(),
+                                fileSizeInBytes = fileSize,
+                                pageCount = pageCount
+                        )
+                        val newId = pdfRepository.insertPdf(entity)
+                        _state.update { it.copy(isCompressing = false, compressedPdfId = newId) }
+                    }
+                    .onFailure { e ->
+                        e.printStackTrace()
+                        _state.update { it.copy(isCompressing = false, compressError = true) }
+                    }
+        }
+    }
 }
 
 private fun GeneratedPdfEntity.toMyPdfItem(): MyPdfItem {
@@ -271,6 +338,7 @@ private fun GeneratedPdfEntity.toMyPdfItem(): MyPdfItem {
             thumbnailPath = this.thumbnailPath,
             creationTimestamp = this.creationTimestamp,
             fileSizeInBytes = this.fileSizeInBytes,
-            pageCount = this.pageCount
+            pageCount = this.pageCount,
+            isFavorite = this.isFavorite
     )
 }

@@ -111,10 +111,12 @@ dependencies {
     implementation(libs.koin.workmanager)
 
     implementation(libs.play.billing.ktx)
+    implementation(libs.play.review)
     implementation(libs.play.services.ads)
     implementation(libs.play.services.mlkit.document.scanner)
     implementation(libs.lottie.compose)
     implementation(libs.pdfbox.android)
+    implementation(libs.mlkit.text.recognition)
 
     implementation(libs.guava)
     implementation(libs.reorderable)

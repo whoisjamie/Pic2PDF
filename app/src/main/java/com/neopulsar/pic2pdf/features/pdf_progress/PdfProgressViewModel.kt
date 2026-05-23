@@ -1,7 +1,10 @@
 package com.neopulsar.pic2pdf.features.pdf_progress
 
 import android.app.Application
+import android.content.Context
 import android.content.Intent
+import android.print.PrintAttributes
+import android.print.PrintManager
 import android.util.Log
 import androidx.core.net.toUri
 import androidx.lifecycle.SavedStateHandle
@@ -9,6 +12,7 @@ import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import androidx.work.WorkInfo
 import androidx.work.WorkManager
+import com.neopulsar.pic2pdf.core.print.PdfPrintAdapter
 import com.neopulsar.pic2pdf.R
 import com.neopulsar.pic2pdf.core.data.repository.PdfRepository
 import com.neopulsar.pic2pdf.core.worker.PdfGenerationWorker
@@ -66,6 +70,11 @@ class PdfProgressViewModel(
                                                 PdfGenerationWorker.KEY_RESULT_PDF_ID,
                                                 -1L
                                         )
+                                val shouldShowReview =
+                                        workInfo.outputData.getBoolean(
+                                                PdfGenerationWorker.KEY_SHOULD_SHOW_REVIEW,
+                                                false
+                                        )
                                 Log.d(
                                         "PdfProgressViewModel",
                                         "Work succeeded, result PDF ID: $resultId"
@@ -78,7 +87,8 @@ class PdfProgressViewModel(
                                                 currentProgress = it.total,
                                                 isComplete = true,
                                                 resultPdfId = resultId,
-                                                generatedPdf = pdfEntity
+                                                generatedPdf = pdfEntity,
+                                                shouldShowReview = shouldShowReview
                                         )
                                     }
                                 } else {
@@ -86,7 +96,8 @@ class PdfProgressViewModel(
                                         it.copy(
                                                 currentProgress = it.total,
                                                 isComplete = true,
-                                                resultPdfId = null
+                                                resultPdfId = null,
+                                                shouldShowReview = shouldShowReview
                                         )
                                     }
                                 }
@@ -182,6 +193,18 @@ class PdfProgressViewModel(
             }
             _state.update { it.copy(isRenameDialogVisible = false) }
         }
+    }
+
+    fun onPrint(context: Context) {
+        state.value.generatedPdf?.let { pdf ->
+            val printManager = context.getSystemService(PrintManager::class.java)
+            val adapter = PdfPrintAdapter(context, pdf.fileUri.toUri(), pdf.fileName)
+            printManager?.print(pdf.fileName, adapter, PrintAttributes.Builder().build())
+        }
+    }
+
+    fun onReviewShown() {
+        _state.update { it.copy(shouldShowReview = false) }
     }
 
     fun onDelete(onComplete: () -> Unit) {

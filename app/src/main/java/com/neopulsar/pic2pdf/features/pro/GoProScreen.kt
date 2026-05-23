@@ -28,18 +28,20 @@ import org.koin.androidx.compose.koinViewModel
 @Composable
 fun GoProScreen(navController: NavController, viewModel: GoProViewModel = koinViewModel()) {
     val productDetails by viewModel.proProductDetails.collectAsState()
+    val isRealPro by viewModel.isRealProUser.collectAsState()
     val isPro by viewModel.isProUser.collectAsState()
+    val isTrialAvailable by viewModel.isTrialAvailable.collectAsState()
     LocalContext.current.let { context ->
         val activity = context as Activity
         val snackbarHostState = remember { SnackbarHostState() }
-        val wasAlreadyPro = remember { mutableStateOf(isPro) }
+        val wasAlreadyPro = remember { mutableStateOf(isRealPro) }
         val successMessage = stringResource(R.string.msg_pro_purchase_success)
 
-        LaunchedEffect(isPro) {
-            if (isPro && !wasAlreadyPro.value) {
+        LaunchedEffect(isRealPro) {
+            if (isRealPro && !wasAlreadyPro.value) {
                 snackbarHostState.showSnackbar(successMessage)
             }
-            wasAlreadyPro.value = isPro
+            wasAlreadyPro.value = isRealPro
         }
 
         Scaffold(
@@ -59,27 +61,50 @@ fun GoProScreen(navController: NavController, viewModel: GoProViewModel = koinVi
                     )
                 },
                 bottomBar = {
-                    // The purchase button is in the bottom bar for prominence.
                     val price = productDetails?.oneTimePurchaseOfferDetails?.formattedPrice
                     val buttonText =
                             if (price != null) stringResource(R.string.btn_upgrade_for, price)
                             else stringResource(R.string.status_loading)
 
-                    Button(
-                            onClick = { viewModel.onPurchaseClicked(activity) },
-                            // Disable the button if the user is already Pro, or if details are
-                            // still loading.
-                            enabled = !isPro && productDetails != null,
-                            modifier = Modifier.fillMaxWidth().padding(16.dp).height(56.dp)
-                    ) {
-                        if (isPro) {
-                            Text(
-                                    stringResource(R.string.msg_already_pro),
-                                    style = MaterialTheme.typography.titleMedium
-                            )
-                        } else {
-                            Text(buttonText, style = MaterialTheme.typography.titleMedium)
+                    Column(modifier = Modifier.padding(horizontal = 16.dp, vertical = 8.dp)) {
+                        // Trial button — shown when trial hasn't been used and user isn't a real Pro
+                        if (!isRealPro && isTrialAvailable) {
+                            TextButton(
+                                    onClick = viewModel::onStartTrial,
+                                    modifier = Modifier.fillMaxWidth()
+                            ) {
+                                Text(
+                                        stringResource(R.string.btn_start_trial),
+                                        style = MaterialTheme.typography.bodyLarge
+                                )
+                            }
+                            Spacer(modifier = Modifier.height(4.dp))
                         }
+                        // Trial active badge
+                        if (isPro && !isRealPro) {
+                            Text(
+                                    text = stringResource(R.string.msg_trial_active),
+                                    style = MaterialTheme.typography.bodyMedium,
+                                    color = MaterialTheme.colorScheme.primary,
+                                    textAlign = TextAlign.Center,
+                                    modifier = Modifier.fillMaxWidth().padding(bottom = 8.dp)
+                            )
+                        }
+                        Button(
+                                onClick = { viewModel.onPurchaseClicked(activity) },
+                                enabled = !isRealPro && productDetails != null,
+                                modifier = Modifier.fillMaxWidth().height(56.dp)
+                        ) {
+                            if (isRealPro) {
+                                Text(
+                                        stringResource(R.string.msg_already_pro),
+                                        style = MaterialTheme.typography.titleMedium
+                                )
+                            } else {
+                                Text(buttonText, style = MaterialTheme.typography.titleMedium)
+                            }
+                        }
+                        Spacer(modifier = Modifier.height(8.dp))
                     }
                 }
         ) { paddingValues ->
@@ -109,7 +134,7 @@ fun GoProScreen(navController: NavController, viewModel: GoProViewModel = koinVi
                 )
                 Spacer(modifier = Modifier.height(32.dp))
 
-                // List of pro features
+                FeatureRow(text = stringResource(R.string.feature_free_trial))
                 FeatureRow(text = stringResource(R.string.feature_unlimited_conversions))
                 FeatureRow(text = stringResource(R.string.feature_remove_watermarks))
                 FeatureRow(text = stringResource(R.string.feature_higher_quality))

@@ -9,7 +9,8 @@ data class PdfProgressState(
         val isFailed: Boolean = false,
         val resultPdfId: Long? = null,
         val generatedPdf: GeneratedPdfEntity? = null,
-        val isRenameDialogVisible: Boolean = false
+        val isRenameDialogVisible: Boolean = false,
+        val shouldShowReview: Boolean = false
 ) {
         // Calculated property to get a progress float between 0.0 and 1.0
         val progressFraction: Float

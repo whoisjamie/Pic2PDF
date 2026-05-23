@@ -281,4 +281,79 @@
     <string name="action_batch_delete">Delete Selected</string>
     <string name="dialog_title_batch_delete">Delete PDFs</string>
     <string name="dialog_msg_batch_delete">%1$d PDFs will be permanently deleted. This cannot be undone.</string>
+
+    <!-- J2 — Restore Purchases -->
+    <string name="action_restore_purchases">Restore Purchases</string>
+    <string name="msg_restore_initiated">Checking purchases…</string>
+
+    <!-- J3 — Free Trial -->
+    <string name="btn_start_trial">Try Free for 7 Days</string>
+    <string name="msg_trial_active">Trial active — enjoy Pro features!</string>
+    <string name="feature_free_trial">7-Day Free Trial</string>
+
+    <!-- I1 — Print -->
+    <string name="action_print">Print</string>
+
+    <!-- G3 — Completion Notification -->
+    <string name="notification_complete_channel_name">PDF Ready</string>
+    <string name="notification_complete_channel_desc">Notifies when your PDF is ready</string>
+    <string name="notification_complete_title">PDF Ready!</string>
+    <string name="notification_complete_text">%s is ready to open</string>
+
+    <!-- A1 — Crop tool -->
+    <string name="action_crop">Crop</string>
+
+    <!-- B1 — Images per page -->
+    <string name="section_images_per_page">Images Per Page</string>
+    <string name="label_1_up">1 per page</string>
+    <string name="label_2_up">2 per page</string>
+    <string name="label_4_up">4 per page</string>
+    <string name="label_6_up">6 per page</string>
+
+    <!-- C1 — OCR / Searchable PDF -->
+    <string name="section_ocr">Text Recognition (OCR)</string>
+    <string name="label_ocr_searchable">Make PDF searchable</string>
+    <string name="label_ocr_searchable_desc">Embed invisible text so the PDF is searchable &amp; selectable</string>
+
+    <!-- D2 — Compress PDF -->
+    <string name="action_compress">Compress</string>
+    <string name="dialog_title_compress">Compress PDF</string>
+    <string name="dialog_msg_compress">Choose compression quality. Lower quality = smaller file.</string>
+    <string name="label_compress_quality_low">Low (40%)</string>
+    <string name="label_compress_quality_medium">Medium (65%)</string>
+    <string name="label_compress_quality_high">High (85%)</string>
+    <string name="msg_compressing">Compressing PDF…</string>
+    <string name="msg_compress_success">PDF compressed successfully!</string>
+    <string name="msg_compress_failed">Compression failed. Please try again.</string>
+
+    <!-- D7 — PDF Annotation -->
+    <string name="action_annotate">Annotate</string>
+    <string name="screen_title_annotate">Annotate PDF</string>
+    <string name="btn_save_annotation">Save annotation</string>
+    <string name="action_undo_stroke">Undo last stroke</string>
+    <string name="msg_annotation_saved">Annotation saved!</string>
+    <string name="cd_annotation_canvas">Annotation canvas</string>
+
+    <!-- F3 — Favorites -->
+    <string name="action_favorite">Add to Favorites</string>
+    <string name="action_unfavorite">Remove from Favorites</string>
+    <string name="label_pinned">Pinned</string>
+    <string name="label_all_pdfs">All PDFs</string>
+
+    <!-- G2 — Credit reset notification -->
+    <string name="notification_channel_credits_name">Daily Credits</string>
+    <string name="notification_channel_credits_desc">Notifies you when your daily credits are reset</string>
+    <string name="notification_credits_reset_title">Your credits are ready! 🎉</string>
+    <string name="notification_credits_reset_text">You have 10 free credits today. Create your PDFs now!</string>
+
+    <!-- K2 — Onboarding -->
+    <string name="onboarding_page1_title">Convert Images to PDF</string>
+    <string name="onboarding_page1_desc">Turn any photo or scan into a professional PDF in seconds.</string>
+    <string name="onboarding_page2_title">Edit &amp; Organize</string>
+    <string name="onboarding_page2_desc">Crop, rotate, filter, reorder — make every page perfect before you export.</string>
+    <string name="onboarding_page3_title">Unlock Pro Features</string>
+    <string name="onboarding_page3_desc">Get OCR search, multi-image layouts, PDF annotation, and much more with Pro.</string>
+    <string name="onboarding_btn_next">Next</string>
+    <string name="onboarding_btn_get_started">Get Started</string>
+    <string name="onboarding_btn_skip">Skip</string>
 </resources>

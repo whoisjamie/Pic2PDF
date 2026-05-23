@@ -80,6 +80,10 @@ class RoomPdfRepository(private val pdfDao: GeneratedPdfDao, private val context
                 }
             }
 
+    override suspend fun setFavorite(id: Long, isFavorite: Boolean) {
+        pdfDao.setFavorite(id, isFavorite)
+    }
+
     override suspend fun clearHistory(): Unit =
             withContext(Dispatchers.IO) {
                 pdfDao.clearHistory()

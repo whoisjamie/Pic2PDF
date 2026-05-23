@@ -4,6 +4,8 @@ import android.content.Context
 import androidx.datastore.core.DataStore
 import androidx.datastore.preferences.core.Preferences
 import androidx.datastore.preferences.core.edit
+import androidx.datastore.preferences.core.booleanPreferencesKey
+import androidx.datastore.preferences.core.longPreferencesKey
 import androidx.datastore.preferences.core.stringPreferencesKey
 import androidx.datastore.preferences.preferencesDataStore
 import com.neopulsar.pic2pdf.core.model.Theme
@@ -24,6 +26,30 @@ class UserPreferencesRepository(private val context: Context) : SortOrderPrefere
         val THEME = stringPreferencesKey("theme_preference")
         val LANGUAGE = stringPreferencesKey("language_preference")
         val SORT_ORDER = stringPreferencesKey("sort_order_preference")
+        val TRIAL_START_TIME = longPreferencesKey("trial_start_time")
+        val ONBOARDING_COMPLETED = booleanPreferencesKey("onboarding_completed")
+    }
+
+    private val trialDurationMs = 7L * 24 * 60 * 60 * 1000L
+
+    /** Emits true while the 7-day trial is active. */
+    val isInTrial: Flow<Boolean> = context.dataStore.data.map { prefs ->
+        val startTime = prefs[PreferencesKeys.TRIAL_START_TIME] ?: return@map false
+        System.currentTimeMillis() - startTime < trialDurationMs
+    }
+
+    /** Emits true if the trial has never been started. */
+    val isTrialAvailable: Flow<Boolean> = context.dataStore.data.map { prefs ->
+        prefs[PreferencesKeys.TRIAL_START_TIME] == null
+    }
+
+    /** Starts the free trial (idempotent — only records the first call). */
+    suspend fun startTrial() {
+        context.dataStore.edit { prefs ->
+            if (prefs[PreferencesKeys.TRIAL_START_TIME] == null) {
+                prefs[PreferencesKeys.TRIAL_START_TIME] = System.currentTimeMillis()
+            }
+        }
     }
 
     /**
@@ -62,6 +88,16 @@ class UserPreferencesRepository(private val context: Context) : SortOrderPrefere
     override suspend fun setSortOrder(sortOrder: String) {
         context.dataStore.edit { preferences ->
             preferences[PreferencesKeys.SORT_ORDER] = sortOrder
+        }
+    }
+
+    val isOnboardingCompleted: Flow<Boolean> = context.dataStore.data.map { prefs ->
+        prefs[PreferencesKeys.ONBOARDING_COMPLETED] ?: false
+    }
+
+    suspend fun setOnboardingCompleted() {
+        context.dataStore.edit { prefs ->
+            prefs[PreferencesKeys.ONBOARDING_COMPLETED] = true
         }
     }
 }

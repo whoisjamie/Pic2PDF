@@ -15,9 +15,15 @@ class ImageImportViewModel(
         private val application: android.app.Application
 ) : ViewModel() {
 
-    // Using a mutableStateListOf is great for lists that will be reordered in Compose
     var images = mutableStateListOf<ImageItem>()
         private set
+
+    init {
+        val pending = creationRepository.consumePendingSharedImages()
+        if (pending.isNotEmpty()) {
+            onImagesAdded(pending)
+        }
+    }
 
     fun onImagesAdded(uris: List<Uri>) {
         val existingUris = images.map { it.uri }.toSet()

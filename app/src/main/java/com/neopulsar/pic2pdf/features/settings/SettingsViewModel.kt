@@ -7,6 +7,7 @@ import androidx.core.net.toUri
 import androidx.core.os.LocaleListCompat
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
+import com.neopulsar.pic2pdf.core.billing.BillingClientWrapper
 import com.neopulsar.pic2pdf.core.data.repository.PdfRepository
 import com.neopulsar.pic2pdf.core.data.repository.UserPreferencesRepository
 import com.neopulsar.pic2pdf.core.model.Theme
@@ -18,15 +19,16 @@ import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 
-// New state for showing the confirmation dialog
 data class SettingsState(
         val showClearDataDialog: Boolean = false,
+        val showRestoreMessage: Boolean = false,
 )
 
 class SettingsViewModel(
         private val preferencesRepository: UserPreferencesRepository,
         private val pdfRepository: PdfRepository,
         private val application: Application,
+        private val billingClientWrapper: BillingClientWrapper,
 ) : ViewModel() {
 
     private val _state = MutableStateFlow(SettingsState())
@@ -90,6 +92,15 @@ class SettingsViewModel(
                 )
         intent.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
         application.startActivity(intent)
+    }
+
+    fun onRestorePurchases() {
+        billingClientWrapper.restorePurchases()
+        _state.update { it.copy(showRestoreMessage = true) }
+    }
+
+    fun onRestoreMessageDismissed() {
+        _state.update { it.copy(showRestoreMessage = false) }
     }
 
     fun onRateUsClicked() {

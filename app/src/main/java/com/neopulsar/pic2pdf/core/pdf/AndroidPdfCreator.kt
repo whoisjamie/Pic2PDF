@@ -12,20 +12,29 @@ import android.text.TextPaint
 import android.util.Log
 import androidx.annotation.RequiresApi
 import androidx.exifinterface.media.ExifInterface
+import com.google.mlkit.vision.common.InputImage
+import com.google.mlkit.vision.text.TextRecognition
+import com.google.mlkit.vision.text.TextRecognizer
+import com.google.mlkit.vision.text.latin.TextRecognizerOptions
 import com.neopulsar.pic2pdf.R
+import com.neopulsar.pic2pdf.core.model.ImagesPerPage
 import com.neopulsar.pic2pdf.core.model.PageOrientation
 import com.neopulsar.pic2pdf.core.model.PageSize
 import com.neopulsar.pic2pdf.core.model.PdfMargin
 import com.neopulsar.pic2pdf.core.model.ScaleMode
 import com.tom_roush.pdfbox.pdmodel.PDDocument
+import com.tom_roush.pdfbox.pdmodel.PDPageContentStream
 import com.tom_roush.pdfbox.pdmodel.encryption.AccessPermission
 import com.tom_roush.pdfbox.pdmodel.encryption.StandardProtectionPolicy
+import com.tom_roush.pdfbox.pdmodel.font.PDType1Font
+import com.tom_roush.pdfbox.pdmodel.graphics.state.RenderingMode
 import java.io.ByteArrayInputStream
 import java.io.ByteArrayOutputStream
 import java.io.File
 import java.io.FileOutputStream
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.isActive
+import kotlinx.coroutines.suspendCancellableCoroutine
 import kotlinx.coroutines.withContext
 
 class AndroidPdfCreator : PdfCreator {
@@ -49,6 +58,10 @@ class AndroidPdfCreator : PdfCreator {
 
     private val filterPaint = Paint(Paint.FILTER_BITMAP_FLAG)
 
+    private val textRecognizer: TextRecognizer by lazy {
+        TextRecognition.getClient(TextRecognizerOptions.DEFAULT_OPTIONS)
+    }
+
     override suspend fun createPdf(
             context: Context,
             imageUris: List<Uri>,
@@ -64,45 +77,61 @@ class AndroidPdfCreator : PdfCreator {
             customWatermarkText: String,
             autoEnhance: Boolean,
             password: String,
+            imagesPerPage: ImagesPerPage,
+            ocrEnabled: Boolean,
             onProgress: (current: Int, total: Int) -> Unit
     ): Result<Uri> =
             withContext(Dispatchers.IO) {
                 runCatching {
-                    Log.d("AndroidPdfCreator", "Starting PDF creation — enhance=$autoEnhance, password=${password.isNotEmpty()}")
+                    Log.d("AndroidPdfCreator", "Starting PDF creation — enhance=$autoEnhance, password=${password.isNotEmpty()}, imagesPerPage=${imagesPerPage.name}, ocr=$ocrEnabled")
 
-                    val totalPages = imageUris.size
                     val (pageW, pageH) = resolvePdfPageSize(pageSize, orientation, dpi)
                     val pdfDocument = PdfDocument()
+                    val textPerPage = mutableListOf<String>()
+
+                    val chunkedUris = imageUris.chunked(imagesPerPage.count)
+                    val totalPages = chunkedUris.size
 
                     try {
-                        imageUris.forEachIndexed { index, uri ->
-                            if (!isActive) return@forEachIndexed
-
-                            var sourceBitmap = decodeSampledBitmap(context, uri, pageW, pageH, imageQuality)
-                                    ?: return@forEachIndexed
-
-                            if (imageQuality < 100) {
-                                val stream = ByteArrayOutputStream()
-                                sourceBitmap.compress(Bitmap.CompressFormat.JPEG, imageQuality, stream)
-                                val bytes = stream.toByteArray()
-                                sourceBitmap.recycle()
-                                sourceBitmap = BitmapFactory.decodeByteArray(bytes, 0, bytes.size)
-                            }
-
-                            val rotated = rotateIfNeeded(context, uri, sourceBitmap)
-                            val finalBitmap = if (autoEnhance) applyAutoLevels(rotated) else rotated
-
-                            val pageInfo = PdfDocument.PageInfo.Builder(pageW, pageH, index + 1).create()
-                            val page = pdfDocument.startPage(pageInfo)
+                        for ((pageIdx, urisForPage) in chunkedUris.withIndex()) {
+                            if (!isActive) break
 
                             val marginPx = resolveMargin(margin, pageW, pageH)
-                            val drawRect = Rect(marginPx, marginPx, pageW - marginPx, pageH - marginPx)
+                            val cols = imagesPerPage.cols
+                            val rows = imagesPerPage.rows
+                            val cellW = (pageW - marginPx * 2) / cols
+                            val cellH = (pageH - marginPx * 2) / rows
 
-                            drawBitmapOnCanvas(page.canvas, finalBitmap, scaleMode, drawRect)
+                            val preparedBitmaps = urisForPage.map { uri ->
+                                prepareSingleBitmap(context, uri, cellW, cellH, imageQuality, autoEnhance)
+                            }
+
+                            val pageText = if (ocrEnabled) {
+                                val ocrTexts = mutableListOf<String>()
+                                for (bmp in preparedBitmaps.filterNotNull()) {
+                                    ocrTexts.add(runCatching { recognizeText(bmp) }.getOrDefault(""))
+                                }
+                                ocrTexts.joinToString("\n")
+                            } else ""
+                            textPerPage.add(pageText)
+
+                            val pageInfo = PdfDocument.PageInfo.Builder(pageW, pageH, pageIdx + 1).create()
+                            val page = pdfDocument.startPage(pageInfo)
+
+                            for ((i, bmp) in preparedBitmaps.withIndex()) {
+                                if (bmp == null || !isActive) continue
+                                val col = i % cols
+                                val row = i / cols
+                                val cellLeft = marginPx + col * cellW
+                                val cellTop = marginPx + row * cellH
+                                val cellRect = Rect(cellLeft, cellTop, cellLeft + cellW, cellTop + cellH)
+                                drawBitmapOnCanvas(page.canvas, bmp, scaleMode, cellRect)
+                                if (!bmp.isRecycled) bmp.recycle()
+                            }
 
                             if (showPageNumbers) {
                                 val pageNumY = if (margin == PdfMargin.NONE) pageH - 30f else pageH - (marginPx / 2f)
-                                drawPageNumber(context, page.canvas, index + 1, totalPages, pageW, pageNumY)
+                                drawPageNumber(context, page.canvas, pageIdx + 1, totalPages, pageW, pageNumY)
                             }
 
                             if (applyWatermark) {
@@ -113,22 +142,92 @@ class AndroidPdfCreator : PdfCreator {
                             }
 
                             pdfDocument.finishPage(page)
+                            onProgress(pageIdx + 1, totalPages)
+                        }
 
-                            if (!finalBitmap.isRecycled) finalBitmap.recycle()
+                        var pdfBytes = ByteArrayOutputStream().also { pdfDocument.writeTo(it) }.toByteArray()
 
-                            onProgress(index + 1, totalPages)
+                        if (ocrEnabled && textPerPage.any { it.isNotBlank() }) {
+                            runCatching { pdfBytes = addOcrTextLayer(pdfBytes, textPerPage) }
                         }
 
                         if (password.isNotBlank()) {
-                            savePdfWithPassword(context, pdfDocument, outputFileName, password)
-                        } else {
-                            savePdf(context, pdfDocument, outputFileName)
+                            pdfBytes = addPasswordProtection(pdfBytes, password)
                         }
+
+                        saveBytes(context, pdfBytes, outputFileName)
                     } finally {
                         pdfDocument.close()
                     }
                 }
             }
+
+    // ───────────────────── Single bitmap preparation ────────────────────
+
+    private fun prepareSingleBitmap(
+            context: Context,
+            uri: Uri,
+            maxW: Int,
+            maxH: Int,
+            imageQuality: Int,
+            autoEnhance: Boolean
+    ): Bitmap? {
+        var sourceBitmap = decodeSampledBitmap(context, uri, maxW, maxH, imageQuality) ?: return null
+
+        if (imageQuality < 100) {
+            val stream = ByteArrayOutputStream()
+            sourceBitmap.compress(Bitmap.CompressFormat.JPEG, imageQuality, stream)
+            val bytes = stream.toByteArray()
+            sourceBitmap.recycle()
+            sourceBitmap = BitmapFactory.decodeByteArray(bytes, 0, bytes.size) ?: return null
+        }
+
+        val rotated = rotateIfNeeded(context, uri, sourceBitmap)
+        return if (autoEnhance) applyAutoLevels(rotated) else rotated
+    }
+
+    // ───────────────────── OCR text layer ──────────────────────────────
+
+    private suspend fun recognizeText(bitmap: Bitmap): String = suspendCancellableCoroutine { cont ->
+        val inputImage = InputImage.fromBitmap(bitmap, 0)
+        textRecognizer.process(inputImage)
+                .addOnSuccessListener { if (cont.isActive) cont.resumeWith(Result.success(it.text)) }
+                .addOnFailureListener { if (cont.isActive) cont.resumeWith(Result.success("")) }
+    }
+
+    private fun addOcrTextLayer(pdfBytes: ByteArray, textPerPage: List<String>): ByteArray {
+        val pdDoc = PDDocument.load(ByteArrayInputStream(pdfBytes))
+        try {
+            for (pageIdx in 0 until pdDoc.numberOfPages) {
+                val text = textPerPage.getOrElse(pageIdx) { "" }
+                if (text.isBlank()) continue
+                val safeText = text.filter { it.code in 32..126 }.take(3000)
+                if (safeText.isBlank()) continue
+
+                val page = pdDoc.getPage(pageIdx)
+                val contentStream = PDPageContentStream(
+                        pdDoc, page, PDPageContentStream.AppendMode.APPEND, true, true
+                )
+                try {
+                    contentStream.beginText()
+                    contentStream.setRenderingMode(RenderingMode.NEITHER)
+                    contentStream.setFont(PDType1Font.HELVETICA, 6f)
+                    contentStream.newLineAtOffset(0f, page.mediaBox.height / 2f)
+                    contentStream.showText(safeText)
+                    contentStream.endText()
+                } catch (e: Exception) {
+                    Log.w("AndroidPdfCreator", "OCR text layer failed for page $pageIdx: ${e.message}")
+                } finally {
+                    contentStream.close()
+                }
+            }
+            val output = ByteArrayOutputStream()
+            pdDoc.save(output)
+            return output.toByteArray()
+        } finally {
+            pdDoc.close()
+        }
+    }
 
     // ───────────────────── Auto-levels enhancement ─────────────────────
 
@@ -140,7 +239,6 @@ class AndroidPdfCreator : PdfCreator {
         var gMin = 255; var gMax = 0
         var bMin = 255; var bMax = 0
 
-        // Sample pixels using a stride for performance
         val stride = maxOf(1, minOf(width, height) / 64)
         for (x in 0 until width step stride) {
             for (y in 0 until height step stride) {
@@ -155,7 +253,7 @@ class AndroidPdfCreator : PdfCreator {
         val rRange = rMax - rMin
         val gRange = gMax - gMin
         val bRange = bMax - bMin
-        if (rRange < 16 && gRange < 16 && bRange < 16) return bitmap // Image is nearly uniform, skip
+        if (rRange < 16 && gRange < 16 && bRange < 16) return bitmap
 
         val rScale = if (rRange > 0) 255f / rRange else 1f
         val gScale = if (gRange > 0) 255f / gRange else 1f
@@ -177,51 +275,16 @@ class AndroidPdfCreator : PdfCreator {
 
     // ───────────────────── Password protection ─────────────────────────
 
-    private fun savePdfWithPassword(context: Context, doc: PdfDocument, name: String, password: String): Uri {
-        val rawBytes = ByteArrayOutputStream().also { doc.writeTo(it) }.toByteArray()
-
-        val pdDoc = PDDocument.load(ByteArrayInputStream(rawBytes))
+    private fun addPasswordProtection(pdfBytes: ByteArray, password: String): ByteArray {
+        val pdDoc = PDDocument.load(ByteArrayInputStream(pdfBytes))
         val ap = AccessPermission()
         val policy = StandardProtectionPolicy(password, password, ap)
         policy.encryptionKeyLength = 128
         pdDoc.protect(policy)
-
-        val encryptedBytes = ByteArrayOutputStream()
-        pdDoc.save(encryptedBytes)
+        val output = ByteArrayOutputStream()
+        pdDoc.save(output)
         pdDoc.close()
-
-        return saveBytes(context, encryptedBytes.toByteArray(), name)
-    }
-
-    private fun saveBytes(context: Context, bytes: ByteArray, name: String): Uri {
-        return if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q) {
-            saveBytesAndroidQPlus(context, bytes, name)
-        } else {
-            saveBytesLegacy(context, bytes, name)
-        }
-    }
-
-    @RequiresApi(Build.VERSION_CODES.Q)
-    private fun saveBytesAndroidQPlus(context: Context, bytes: ByteArray, name: String): Uri {
-        val resolver = context.contentResolver
-        val values = ContentValues().apply {
-            put(MediaStore.MediaColumns.DISPLAY_NAME, "$name.pdf")
-            put(MediaStore.MediaColumns.MIME_TYPE, "application/pdf")
-            put(MediaStore.MediaColumns.RELATIVE_PATH, Environment.DIRECTORY_DOWNLOADS)
-        }
-        val uri = resolver.insert(MediaStore.Downloads.EXTERNAL_CONTENT_URI, values)
-                ?: error("Cannot create MediaStore entry")
-        resolver.openOutputStream(uri)?.use { it.write(bytes) }
-                ?: error("Could not open output stream")
-        return uri
-    }
-
-    private fun saveBytesLegacy(context: Context, bytes: ByteArray, name: String): Uri {
-        val dir = Environment.getExternalStoragePublicDirectory(Environment.DIRECTORY_DOWNLOADS)
-        if (!dir.exists()) dir.mkdirs()
-        val file = File(dir, "$name.pdf")
-        FileOutputStream(file).use { it.write(bytes) }
-        return Uri.fromFile(file)
+        return output.toByteArray()
     }
 
     // ───────────────────── Page size / margin resolution ───────────────
@@ -337,18 +400,18 @@ class AndroidPdfCreator : PdfCreator {
         canvas.drawText(text, (pageW / 2).toFloat(), yPos, pageNumberPaint)
     }
 
-    // ───────────────────── Standard PDF save ───────────────────────────
+    // ───────────────────── PDF byte save ───────────────────────────────
 
-    private fun savePdf(context: Context, doc: PdfDocument, name: String): Uri {
+    private fun saveBytes(context: Context, bytes: ByteArray, name: String): Uri {
         return if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q) {
-            savePdfAndroidQPlus(context, doc, name)
+            saveBytesAndroidQPlus(context, bytes, name)
         } else {
-            savePdfLegacy(context, doc, name)
+            saveBytesLegacy(context, bytes, name)
         }
     }
 
     @RequiresApi(Build.VERSION_CODES.Q)
-    private fun savePdfAndroidQPlus(context: Context, doc: PdfDocument, name: String): Uri {
+    private fun saveBytesAndroidQPlus(context: Context, bytes: ByteArray, name: String): Uri {
         val resolver = context.contentResolver
         val values = ContentValues().apply {
             put(MediaStore.MediaColumns.DISPLAY_NAME, "$name.pdf")
@@ -356,17 +419,17 @@ class AndroidPdfCreator : PdfCreator {
             put(MediaStore.MediaColumns.RELATIVE_PATH, Environment.DIRECTORY_DOWNLOADS)
         }
         val uri = resolver.insert(MediaStore.Downloads.EXTERNAL_CONTENT_URI, values)
-                ?: error("Cannot create MediaStore entry for PDF")
-        resolver.openOutputStream(uri)?.use { doc.writeTo(it) }
-                ?: error("Could not open output stream for URI: $uri")
+                ?: error("Cannot create MediaStore entry")
+        resolver.openOutputStream(uri)?.use { it.write(bytes) }
+                ?: error("Could not open output stream")
         return uri
     }
 
-    private fun savePdfLegacy(context: Context, doc: PdfDocument, name: String): Uri {
+    private fun saveBytesLegacy(context: Context, bytes: ByteArray, name: String): Uri {
         val dir = Environment.getExternalStoragePublicDirectory(Environment.DIRECTORY_DOWNLOADS)
         if (!dir.exists()) dir.mkdirs()
         val file = File(dir, "$name.pdf")
-        FileOutputStream(file).use { doc.writeTo(it) }
+        FileOutputStream(file).use { it.write(bytes) }
         return Uri.fromFile(file)
     }
 }

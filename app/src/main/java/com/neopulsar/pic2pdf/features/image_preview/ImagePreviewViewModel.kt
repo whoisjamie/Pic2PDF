@@ -77,6 +77,19 @@ class ImagePreviewViewModel(
                     bmpMonochrome
                 }
             }
+            is ImagePreviewEvent.OnCropResult -> {
+                val selectedId = _state.value.selectedImageForEdit?.id
+                _state.update { currentState ->
+                    val updatedImages = currentState.images.map {
+                        if (it.id == selectedId) it.copy(uri = event.croppedUri) else it
+                    }
+                    currentState.copy(
+                            images = updatedImages,
+                            selectedImageForEdit = null,
+                            isBottomSheetVisible = false
+                    )
+                }
+            }
         }
     }
 

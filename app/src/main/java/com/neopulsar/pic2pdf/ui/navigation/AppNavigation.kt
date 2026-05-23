@@ -31,6 +31,7 @@ import com.neopulsar.pic2pdf.features.home.HomeScreen
 import com.neopulsar.pic2pdf.features.image_import.ImageImportScreen
 import com.neopulsar.pic2pdf.features.image_preview.ImagePreviewScreen
 import com.neopulsar.pic2pdf.features.my_pdfs.MyPdfsScreen
+import com.neopulsar.pic2pdf.features.pdf_annotation.PdfAnnotationScreen
 import com.neopulsar.pic2pdf.features.pdf_config.PdfConfigurationScreen
 import com.neopulsar.pic2pdf.features.pdf_progress.PdfProgressScreen
 import com.neopulsar.pic2pdf.features.pdf_result.PdfResultScreen
@@ -40,11 +41,17 @@ import com.neopulsar.pic2pdf.features.settings.SettingsScreen
 data class BottomNavItem(@param:StringRes val labelResId: Int, val icon: ImageVector, val route: String)
 
 @Composable
-fun AppNavigation(shortcutAction: String? = null) {
+fun AppNavigation(shortcutAction: String? = null, navigateToImageImport: Boolean = false) {
     val navController = rememberNavController()
 
     LaunchedEffect(shortcutAction) {
         if (shortcutAction == "create_pdf") {
+            navController.navigate(Screen.ImageImport.route)
+        }
+    }
+
+    LaunchedEffect(navigateToImageImport) {
+        if (navigateToImageImport) {
             navController.navigate(Screen.ImageImport.route)
         }
     }
@@ -132,6 +139,13 @@ fun AppNavigation(shortcutAction: String? = null) {
                         route = Screen.PdfResult.route,
                         arguments = listOf(navArgument("pdfId") { type = NavType.LongType })
                 ) { PdfResultScreen(navController) }
+                composable(
+                        route = Screen.PdfAnnotation.route,
+                        arguments = listOf(navArgument("pdfId") { type = NavType.LongType })
+                ) { backStackEntry ->
+                    val pdfId = backStackEntry.arguments?.getLong("pdfId") ?: return@composable
+                    PdfAnnotationScreen(navController, pdfId)
+                }
             }
 
             // Credits Tab's Navigation Graph

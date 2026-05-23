@@ -1,5 +1,6 @@
 package com.neopulsar.pic2pdf.features.pdf_config
 
+import com.neopulsar.pic2pdf.core.model.ImagesPerPage
 import com.neopulsar.pic2pdf.core.model.PageOrientation
 import com.neopulsar.pic2pdf.core.model.PageSize
 import com.neopulsar.pic2pdf.core.model.PdfMargin
@@ -19,5 +20,7 @@ data class PdfConfigState(
         // Premium features
         val autoEnhance: Boolean = false,
         val customWatermarkText: String = "",
-        val pdfPassword: String = ""
+        val pdfPassword: String = "",
+        val imagesPerPage: ImagesPerPage = ImagesPerPage.ONE,
+        val ocrEnabled: Boolean = false
 )

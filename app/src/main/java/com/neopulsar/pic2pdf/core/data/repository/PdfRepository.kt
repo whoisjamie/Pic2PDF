@@ -24,4 +24,5 @@ interface PdfRepository {
 
     suspend fun clearHistory()
     fun getPdfStream(id: Long): Flow<GeneratedPdfEntity?>
+    suspend fun setFavorite(id: Long, isFavorite: Boolean)
 }

@@ -1,5 +1,6 @@
 package com.neopulsar.pic2pdf.features.image_preview
 
+import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.compose.animation.animateColorAsState
 import androidx.compose.animation.core.animateDpAsState
 import androidx.compose.foundation.Image
@@ -11,8 +12,7 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
 import androidx.compose.material.icons.automirrored.filled.ArrowForward
 import androidx.compose.material.icons.automirrored.filled.RotateRight
-import androidx.compose.material.icons.filled.DragHandle
-import androidx.compose.material.icons.filled.FilterBAndW
+import androidx.compose.material.icons.filled.Crop
 import androidx.compose.material.icons.filled.DragHandle
 import androidx.compose.material.icons.filled.FilterBAndW
 import androidx.compose.material3.*
@@ -31,6 +31,10 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.navigation.NavController
 import coil.compose.rememberAsyncImagePainter
+import com.canhub.cropper.CropImageContract
+import com.canhub.cropper.CropImageContractOptions
+import com.canhub.cropper.CropImageOptions
+import com.canhub.cropper.CropImageView
 import com.neopulsar.pic2pdf.R
 import com.neopulsar.pic2pdf.ui.navigation.Screen
 import org.koin.androidx.compose.koinViewModel
@@ -47,6 +51,14 @@ fun ImagePreviewScreen(
         val state by viewModel.state.collectAsState()
         val haptic = LocalHapticFeedback.current
         val lazyListState = rememberLazyListState()
+
+        val cropLauncher = rememberLauncherForActivityResult(CropImageContract()) { result ->
+            if (result.isSuccessful) {
+                result.uriContent?.let { croppedUri ->
+                    viewModel.onEvent(ImagePreviewEvent.OnCropResult(croppedUri))
+                }
+            }
+        }
 
         val reorderableState =
                 rememberReorderableLazyListState(lazyListState) { from, to ->
@@ -120,6 +132,26 @@ fun ImagePreviewScreen(
                                                 )
                                                 Spacer(modifier = Modifier.width(8.dp))
                                                 Text(stringResource(R.string.action_bw_filter))
+                                        }
+
+                                        Button(
+                                                onClick = {
+                                                        cropLauncher.launch(
+                                                                CropImageContractOptions(
+                                                                        uri = state.selectedImageForEdit!!.uri,
+                                                                        cropImageOptions = CropImageOptions(
+                                                                                guidelines = CropImageView.Guidelines.ON
+                                                                        )
+                                                                )
+                                                        )
+                                                }
+                                        ) {
+                                                Icon(
+                                                        imageVector = Icons.Default.Crop,
+                                                        contentDescription = null
+                                                )
+                                                Spacer(modifier = Modifier.width(8.dp))
+                                                Text(stringResource(R.string.action_crop))
                                         }
                                 }
                                 Spacer(modifier = Modifier.height(24.dp))
