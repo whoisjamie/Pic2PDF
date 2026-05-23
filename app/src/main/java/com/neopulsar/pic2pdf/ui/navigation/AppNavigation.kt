@@ -128,6 +128,10 @@ fun AppNavigation(shortcutAction: String? = null) {
             // My PDFs Tab's Navigation Graph
             navigation(startDestination = Screen.MyPdfs.route, route = Screen.MyPdfsNav.route) {
                 composable(Screen.MyPdfs.route) { MyPdfsScreen(navController) }
+                composable(
+                        route = Screen.PdfResult.route,
+                        arguments = listOf(navArgument("pdfId") { type = NavType.LongType })
+                ) { PdfResultScreen(navController) }
             }
 
             // Credits Tab's Navigation Graph

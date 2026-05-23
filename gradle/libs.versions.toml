@@ -38,6 +38,7 @@ room = "2.8.4"
 coil = "2.7.0"
 exifinterface = "1.4.2"
 datastore = "1.2.1"
+pdfboxAndroid = "2.0.27.0"
 
 
 [libraries]
@@ -88,6 +89,7 @@ play-billing-ktx = { group = "com.android.billingclient", name = "billing-ktx", 
 play-services-ads = { group = "com.google.android.gms", name = "play-services-ads", version.ref = "playServicesAds" }
 play-services-mlkit-document-scanner = { group = "com.google.android.gms", name = "play-services-mlkit-document-scanner", version.ref = "playServicesMlkitDocumentScanner" }
 lottie-compose = { module = "com.airbnb.android:lottie-compose", version.ref = "lottie" }
+pdfbox-android = { module = "com.tom-roush:pdfbox-android", version.ref = "pdfboxAndroid" }
 
 
 # Testing

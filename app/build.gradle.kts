@@ -114,6 +114,7 @@ dependencies {
     implementation(libs.play.services.ads)
     implementation(libs.play.services.mlkit.document.scanner)
     implementation(libs.lottie.compose)
+    implementation(libs.pdfbox.android)
 
     implementation(libs.guava)
     implementation(libs.reorderable)

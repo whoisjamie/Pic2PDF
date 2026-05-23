@@ -5,6 +5,7 @@ import android.util.Log
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import androidx.work.Data
+import androidx.work.ExistingWorkPolicy
 import androidx.work.OneTimeWorkRequestBuilder
 import androidx.work.WorkManager
 import com.neopulsar.pic2pdf.core.billing.BillingClientWrapper
@@ -38,13 +39,11 @@ class PdfConfigViewModel(
         val events = _events.asSharedFlow()
 
         init {
-                Log.d("PdfConfigViewModel", "init")
                 val defaultName = "Scan_${SimpleDateFormat("yyyyMMdd", Locale.getDefault()).format(Date())}"
                 _state.update { it.copy(outputFilename = defaultName) }
         }
 
         fun onEvent(event: PdfConfigEvent) {
-                Log.d("PdfConfigViewModel", "onEvent: $event")
                 when (event) {
                         is PdfConfigEvent.OnPageSizeChanged ->
                                 _state.update { it.copy(pageSize = event.pageSize) }
@@ -60,16 +59,22 @@ class PdfConfigViewModel(
                                 _state.update { it.copy(removeWatermark = event.remove) }
                         is PdfConfigEvent.OnMarginChanged ->
                                 _state.update { it.copy(margin = event.margin) }
-                        is PdfConfigEvent.OnDpiChanged -> _state.update { it.copy(dpi = event.dpi) }
+                        is PdfConfigEvent.OnDpiChanged ->
+                                _state.update { it.copy(dpi = event.dpi) }
                         is PdfConfigEvent.OnFilenameChanged ->
                                 _state.update { it.copy(outputFilename = event.filename) }
+                        is PdfConfigEvent.OnAutoEnhanceChanged ->
+                                _state.update { it.copy(autoEnhance = event.enable) }
+                        is PdfConfigEvent.OnCustomWatermarkChanged ->
+                                _state.update { it.copy(customWatermarkText = event.text) }
+                        is PdfConfigEvent.OnPasswordChanged ->
+                                _state.update { it.copy(pdfPassword = event.password) }
                         PdfConfigEvent.OnGeneratePdfClicked -> enqueuePdfGeneration()
                         else -> {}
                 }
         }
 
         private fun enqueuePdfGeneration() {
-                Log.d("PdfConfigViewModel", "enqueuePdfGeneration")
                 viewModelScope.launch {
                         if (!isProUser.first() && creditRepository.creditBalance.first() <= 0) {
                                 _events.emit(PdfConfigEvent.ShowOutOfCreditsDialog)
@@ -82,73 +87,47 @@ class PdfConfigViewModel(
                                 return@launch
                         }
 
-                        val imageUriStrings: Array<String?> =
-                                imageUris.map { it.toString() }.toTypedArray()
+                        val imageUriStrings: Array<String?> = imageUris.map { it.toString() }.toTypedArray()
                         val currentState = _state.value
-                        val applyWatermark = !isProUser.value && !currentState.removeWatermark
+                        val isPro = isProUser.value
+                        val applyWatermark = !isPro && !currentState.removeWatermark
                         val imageQualityInt = (currentState.imageQuality * 100).roundToInt()
+                        // Custom watermark only for pro; password only for pro
+                        val customWatermark = if (isPro) currentState.customWatermarkText else ""
+                        val password = if (isPro) currentState.pdfPassword else ""
+                        val autoEnhance = isPro && currentState.autoEnhance
 
-                        val inputData =
-                                Data.Builder()
-                                        .putStringArray(
-                                                PdfGenerationWorker.KEY_IMAGE_URIS,
-                                                imageUriStrings
-                                        )
-                                        .putInt(PdfGenerationWorker.KEY_PAGE_COUNT, imageUris.size)
-                                        .putString(
-                                                PdfGenerationWorker.KEY_PAGE_SIZE,
-                                                currentState.pageSize.name
-                                        )
-                                        .putString(
-                                                PdfGenerationWorker.KEY_ORIENTATION,
-                                                currentState.orientation.name
-                                        )
-                                        .putInt(
-                                                PdfGenerationWorker.KEY_IMAGE_QUALITY,
-                                                imageQualityInt
-                                        )
-                                        .putString(
-                                                PdfGenerationWorker.KEY_SCALE_MODE,
-                                                currentState.scaleMode.name
-                                        )
-                                        .putString(
-                                                PdfGenerationWorker.KEY_MARGIN,
-                                                currentState.margin.name
-                                        )
-                                        .putString(
-                                                PdfGenerationWorker.KEY_DPI,
-                                                currentState.dpi.name
-                                        )
-                                        .putBoolean(
-                                                PdfGenerationWorker.KEY_SHOW_PAGE_NUMBERS,
-                                                currentState.showPageNumbers
-                                        )
-                                        .putBoolean(
-                                                PdfGenerationWorker.KEY_APPLY_WATERMARK,
-                                                applyWatermark
-                                        )
-                                        .putString(
-                                                PdfGenerationWorker.KEY_OUTPUT_FILENAME,
-                                                currentState.outputFilename.ifBlank {
-                                                    "Scan_${System.currentTimeMillis()}"
-                                                }
-                                        )
-                                        .build()
+                        val inputData = Data.Builder()
+                                .putStringArray(PdfGenerationWorker.KEY_IMAGE_URIS, imageUriStrings)
+                                .putInt(PdfGenerationWorker.KEY_PAGE_COUNT, imageUris.size)
+                                .putString(PdfGenerationWorker.KEY_PAGE_SIZE, currentState.pageSize.name)
+                                .putString(PdfGenerationWorker.KEY_ORIENTATION, currentState.orientation.name)
+                                .putInt(PdfGenerationWorker.KEY_IMAGE_QUALITY, imageQualityInt)
+                                .putString(PdfGenerationWorker.KEY_SCALE_MODE, currentState.scaleMode.name)
+                                .putString(PdfGenerationWorker.KEY_MARGIN, currentState.margin.name)
+                                .putString(PdfGenerationWorker.KEY_DPI, currentState.dpi.name)
+                                .putBoolean(PdfGenerationWorker.KEY_SHOW_PAGE_NUMBERS, currentState.showPageNumbers)
+                                .putBoolean(PdfGenerationWorker.KEY_APPLY_WATERMARK, applyWatermark)
+                                .putBoolean(PdfGenerationWorker.KEY_AUTO_ENHANCE, autoEnhance)
+                                .putString(PdfGenerationWorker.KEY_CUSTOM_WATERMARK_TEXT, customWatermark)
+                                .putString(PdfGenerationWorker.KEY_PASSWORD, password)
+                                .putString(PdfGenerationWorker.KEY_OUTPUT_FILENAME,
+                                        currentState.outputFilename.ifBlank { "Scan_${System.currentTimeMillis()}" })
+                                .build()
 
-                        val pdfWorkRequest =
-                                OneTimeWorkRequestBuilder<PdfGenerationWorker>()
-                                        .setInputData(inputData)
-                                        .build()
+                        val pdfWorkRequest = OneTimeWorkRequestBuilder<PdfGenerationWorker>()
+                                .setInputData(inputData)
+                                .build()
 
-                        WorkManager.getInstance(application).enqueue(pdfWorkRequest)
-                        Log.d(
-                                "PdfConfigViewModel",
-                                "Enqueued PDF generation worker with ID: ${pdfWorkRequest.id}"
+                        // Unique work: KEEP prevents duplicate workers if user taps Generate twice
+                        WorkManager.getInstance(application).enqueueUniqueWork(
+                                "pdf_generation",
+                                ExistingWorkPolicy.KEEP,
+                                pdfWorkRequest
                         )
+                        Log.d("PdfConfigViewModel", "Enqueued unique PDF worker: ${pdfWorkRequest.id}")
 
-                        _events.emit(
-                                PdfConfigEvent.PdfGenerationStarted(pdfWorkRequest.id.toString())
-                        )
+                        _events.emit(PdfConfigEvent.PdfGenerationStarted(pdfWorkRequest.id.toString()))
                         creationRepository.clear()
                 }
         }

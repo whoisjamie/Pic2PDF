@@ -245,4 +245,37 @@
     <string name="cd_reset_timer">Daily credits reset timer</string>
     <string name="cd_premium">Premium feature</string>
     <string name="cd_toggle_answer">Toggle answer</string>
+
+    <!-- PDF Config — Premium features -->
+    <string name="section_enhancement">Enhancement</string>
+    <string name="section_security">Security</string>
+    <string name="label_auto_enhance">Auto-enhance images</string>
+    <string name="label_auto_enhance_desc">Improve brightness &amp; contrast automatically</string>
+    <string name="label_custom_watermark">Custom watermark text</string>
+    <string name="hint_custom_watermark">e.g. Confidential, My Company</string>
+    <string name="label_pdf_password">Password protect PDF</string>
+    <string name="hint_pdf_password">Enter password (leave blank for none)</string>
+
+    <!-- Go Pro — New premium feature labels -->
+    <string name="feature_pdf_password">PDF Password Protection</string>
+    <string name="feature_auto_enhance">Auto Image Enhancement</string>
+    <string name="feature_custom_watermark">Custom Watermark Text</string>
+    <string name="feature_pdf_merge">Merge Multiple PDFs</string>
+
+    <!-- My PDFs — Multi-select &amp; Merge -->
+    <string name="action_exit_selection">Exit selection mode</string>
+    <string name="title_n_selected">%1$d selected</string>
+    <string name="action_merge_pdfs">Merge PDFs</string>
+    <string name="action_batch_rename">Batch Rename</string>
+    <string name="dialog_title_merge_pdfs">Merge PDFs</string>
+    <string name="dialog_msg_merge_pdfs">Enter a name for the merged PDF.</string>
+    <string name="hint_merged_filename">Merged PDF name</string>
+    <string name="btn_merge">Merge</string>
+    <string name="msg_merging_pdfs">Merging PDFs…</string>
+    <string name="msg_merge_success">PDFs merged successfully!</string>
+    <string name="msg_merge_failed">Merge failed. Please try again.</string>
+    <string name="dialog_title_batch_rename">Batch Rename</string>
+    <string name="dialog_msg_batch_rename">Rename %1$d PDFs. Enter a base name — files will be numbered automatically.</string>
+    <string name="hint_batch_base_name">Base name (e.g. Scan)</string>
+    <string name="action_view">View</string>
 </resources>

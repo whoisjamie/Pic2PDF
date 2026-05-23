@@ -110,9 +110,13 @@ fun GoProScreen(navController: NavController, viewModel: GoProViewModel = koinVi
                 Spacer(modifier = Modifier.height(32.dp))
 
                 // List of pro features
-                FeatureRow(text = stringResource(R.string.feature_remove_watermarks))
                 FeatureRow(text = stringResource(R.string.feature_unlimited_conversions))
+                FeatureRow(text = stringResource(R.string.feature_remove_watermarks))
                 FeatureRow(text = stringResource(R.string.feature_higher_quality))
+                FeatureRow(text = stringResource(R.string.feature_pdf_password))
+                FeatureRow(text = stringResource(R.string.feature_auto_enhance))
+                FeatureRow(text = stringResource(R.string.feature_custom_watermark))
+                FeatureRow(text = stringResource(R.string.feature_pdf_merge))
                 FeatureRow(text = stringResource(R.string.feature_scanner_filters))
             }
         }

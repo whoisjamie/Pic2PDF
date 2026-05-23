@@ -8,19 +8,12 @@ import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
 import androidx.compose.material.icons.automirrored.filled.BrandingWatermark
-import androidx.compose.material.icons.filled.BrandingWatermark
-import androidx.compose.material.icons.filled.Description
-import androidx.compose.material.icons.filled.Crop
-import androidx.compose.material.icons.filled.CropFree
-import androidx.compose.material.icons.filled.CropLandscape
-import androidx.compose.material.icons.filled.CropPortrait
-import androidx.compose.material.icons.filled.FormatListNumbered
-import androidx.compose.material.icons.filled.HighQuality
-import androidx.compose.material.icons.filled.WorkspacePremium
+import androidx.compose.material.icons.filled.*
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
@@ -31,6 +24,9 @@ import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.input.KeyboardType
+import androidx.compose.ui.text.input.PasswordVisualTransformation
+import androidx.compose.ui.text.input.VisualTransformation
 import androidx.compose.ui.unit.dp
 import androidx.navigation.NavController
 import com.neopulsar.pic2pdf.R
@@ -234,9 +230,7 @@ fun PdfConfigurationScreen(
                                         icon = Icons.Default.FormatListNumbered,
                                         checked = state.showPageNumbers,
                                         onCheckedChange = {
-                                                viewModel.onEvent(
-                                                        PdfConfigEvent.OnShowPageNumbersChanged(it)
-                                                )
+                                                viewModel.onEvent(PdfConfigEvent.OnShowPageNumbersChanged(it))
                                         }
                                 )
 
@@ -248,24 +242,106 @@ fun PdfConfigurationScreen(
                                         checked = state.removeWatermark,
                                         onCheckedChange = { checked ->
                                                 if (isPro) {
-                                                        viewModel.onEvent(
-                                                                PdfConfigEvent
-                                                                        .OnRemoveWatermarkChanged(
-                                                                                checked
-                                                                        )
-                                                        )
+                                                        viewModel.onEvent(PdfConfigEvent.OnRemoveWatermarkChanged(checked))
                                                 } else {
-                                                        Toast.makeText(
-                                                                        context,
-                                                                        proFeatureOnlyMessage,
-                                                                        Toast.LENGTH_SHORT
-                                                                )
-                                                                .show()
+                                                        Toast.makeText(context, proFeatureOnlyMessage, Toast.LENGTH_SHORT).show()
                                                 }
                                         },
                                         isProFeature = true,
                                         isProUser = isPro
                                 )
+
+                                // Custom watermark text — shown when watermark is applied (not removed)
+                                if (isPro && !state.removeWatermark) {
+                                        Spacer(modifier = Modifier.height(12.dp))
+                                        OutlinedTextField(
+                                                value = state.customWatermarkText,
+                                                onValueChange = {
+                                                        viewModel.onEvent(PdfConfigEvent.OnCustomWatermarkChanged(it))
+                                                },
+                                                modifier = Modifier.fillMaxWidth(),
+                                                label = { Text(stringResource(R.string.label_custom_watermark)) },
+                                                placeholder = { Text(stringResource(R.string.hint_custom_watermark)) },
+                                                leadingIcon = {
+                                                        Icon(Icons.Default.Edit, contentDescription = null, tint = AppPrimary)
+                                                },
+                                                singleLine = true,
+                                                shape = RoundedCornerShape(12.dp),
+                                                colors = OutlinedTextFieldDefaults.colors(
+                                                        focusedBorderColor = AppPrimary,
+                                                        unfocusedBorderColor = MaterialTheme.colorScheme.outline.copy(alpha = 0.5f)
+                                                )
+                                        )
+                                }
+                        }
+
+                        // Quality Enhancement Section (Pro)
+                        ConfigSection(title = stringResource(R.string.section_enhancement)) {
+                                ConfigOptionRow(
+                                        title = stringResource(R.string.label_auto_enhance),
+                                        icon = Icons.Default.AutoFixHigh,
+                                        checked = state.autoEnhance,
+                                        onCheckedChange = { checked ->
+                                                if (isPro) {
+                                                        viewModel.onEvent(PdfConfigEvent.OnAutoEnhanceChanged(checked))
+                                                } else {
+                                                        Toast.makeText(context, proFeatureOnlyMessage, Toast.LENGTH_SHORT).show()
+                                                }
+                                        },
+                                        isProFeature = true,
+                                        isProUser = isPro
+                                )
+                                if (!isPro || !state.autoEnhance) {
+                                        Spacer(modifier = Modifier.height(4.dp))
+                                        Text(
+                                                text = stringResource(R.string.label_auto_enhance_desc),
+                                                style = MaterialTheme.typography.bodySmall,
+                                                color = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.7f),
+                                                modifier = Modifier.padding(start = 4.dp)
+                                        )
+                                }
+                        }
+
+                        // Security Section (Pro)
+                        ConfigSection(title = stringResource(R.string.section_security)) {
+                                if (!isPro) {
+                                        ProLockedRow(
+                                                label = stringResource(R.string.label_pdf_password),
+                                                onUpgradeTapped = {
+                                                        Toast.makeText(context, proFeatureOnlyMessage, Toast.LENGTH_SHORT).show()
+                                                }
+                                        )
+                                } else {
+                                        var passwordVisible by remember { mutableStateOf(false) }
+                                        OutlinedTextField(
+                                                value = state.pdfPassword,
+                                                onValueChange = {
+                                                        viewModel.onEvent(PdfConfigEvent.OnPasswordChanged(it))
+                                                },
+                                                modifier = Modifier.fillMaxWidth(),
+                                                label = { Text(stringResource(R.string.label_pdf_password)) },
+                                                placeholder = { Text(stringResource(R.string.hint_pdf_password)) },
+                                                leadingIcon = {
+                                                        Icon(Icons.Default.Lock, contentDescription = null, tint = AppPrimary)
+                                                },
+                                                trailingIcon = {
+                                                        IconButton(onClick = { passwordVisible = !passwordVisible }) {
+                                                                Icon(
+                                                                        if (passwordVisible) Icons.Default.VisibilityOff else Icons.Default.Visibility,
+                                                                        contentDescription = null
+                                                                )
+                                                        }
+                                                },
+                                                visualTransformation = if (passwordVisible) VisualTransformation.None else PasswordVisualTransformation(),
+                                                keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Password),
+                                                singleLine = true,
+                                                shape = RoundedCornerShape(12.dp),
+                                                colors = OutlinedTextFieldDefaults.colors(
+                                                        focusedBorderColor = AppPrimary,
+                                                        unfocusedBorderColor = MaterialTheme.colorScheme.outline.copy(alpha = 0.5f)
+                                                )
+                                        )
+                                }
                         }
 
                         // Add extra spacing at the bottom so content isn't hidden by the FAB
@@ -837,5 +913,33 @@ private fun getDpiLabel(dpi: PdfDpi): String {
                 PdfDpi.DPI_72 -> stringResource(R.string.dpi_72)
                 PdfDpi.DPI_150 -> stringResource(R.string.dpi_150)
                 PdfDpi.DPI_300 -> stringResource(R.string.dpi_300)
+        }
+}
+
+@Composable
+private fun ProLockedRow(label: String, onUpgradeTapped: () -> Unit) {
+        Row(
+                modifier = Modifier
+                        .fillMaxWidth()
+                        .clip(RoundedCornerShape(12.dp))
+                        .background(MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.5f))
+                        .clickable { onUpgradeTapped() }
+                        .padding(16.dp),
+                verticalAlignment = Alignment.CenterVertically
+        ) {
+                Icon(Icons.Default.Lock, contentDescription = null, modifier = Modifier.size(24.dp),
+                        tint = MaterialTheme.colorScheme.onSurfaceVariant)
+                Spacer(modifier = Modifier.width(16.dp))
+                Column(modifier = Modifier.weight(1f)) {
+                        Row(verticalAlignment = Alignment.CenterVertically) {
+                                Text(label, style = MaterialTheme.typography.bodyMedium, fontWeight = FontWeight.Medium)
+                                Spacer(modifier = Modifier.width(8.dp))
+                                Icon(Icons.Default.WorkspacePremium, contentDescription = null,
+                                        tint = AppSecondary, modifier = Modifier.size(16.dp))
+                        }
+                        Text(stringResource(R.string.label_available_in_pro),
+                                style = MaterialTheme.typography.labelSmall,
+                                color = MaterialTheme.colorScheme.onSurfaceVariant)
+                }
         }
 }

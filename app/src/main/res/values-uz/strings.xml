@@ -238,4 +238,37 @@
     <string name="cd_reset_timer">Kunlik kreditlar yangilanish taymer</string>
     <string name="cd_premium">Premium xususiyat</string>
     <string name="cd_toggle_answer">Javobni ko\'rsatish/yashirish</string>
+
+    <!-- PDF Config — Premium xususiyatlari -->
+    <string name="section_enhancement">Takomillashtirish</string>
+    <string name="section_security">Xavfsizlik</string>
+    <string name="label_auto_enhance">Rasmlarni avtomatik yaxshilash</string>
+    <string name="label_auto_enhance_desc">Yorqinlik va kontrastni avtomatik yaxshilaydi</string>
+    <string name="label_custom_watermark">Maxsus suv belgisi matni</string>
+    <string name="hint_custom_watermark">Masalan: Maxfiy, Mening kompaniyam</string>
+    <string name="label_pdf_password">PDF ni parol bilan himoya qilish</string>
+    <string name="hint_pdf_password">Parol kiriting (bo\'sh qoldirish mumkin)</string>
+
+    <!-- Go Pro — Yangi premium xususiyatlar -->
+    <string name="feature_pdf_password">PDF Parol Himoyasi</string>
+    <string name="feature_auto_enhance">Avtomatik Rasm Yaxshilash</string>
+    <string name="feature_custom_watermark">Maxsus Suv Belgisi Matni</string>
+    <string name="feature_pdf_merge">Bir Nechta PDF Birlashtirish</string>
+
+    <!-- My PDFs — Ko\'p tanlash va birlashtirish -->
+    <string name="action_exit_selection">Tanlov rejimidan chiqish</string>
+    <string name="title_n_selected">%1$d tanlandi</string>
+    <string name="action_merge_pdfs">PDF larni birlashtirish</string>
+    <string name="action_batch_rename">Ommaviy qayta nomlash</string>
+    <string name="dialog_title_merge_pdfs">PDF larni birlashtirish</string>
+    <string name="dialog_msg_merge_pdfs">Birlashtirilgan PDF uchun nom kiriting.</string>
+    <string name="hint_merged_filename">Birlashtirilgan PDF nomi</string>
+    <string name="btn_merge">Birlashtirish</string>
+    <string name="msg_merging_pdfs">PDF lar birlashtirilmoqda…</string>
+    <string name="msg_merge_success">PDF lar muvaffaqiyatli birlashtirildi!</string>
+    <string name="msg_merge_failed">Birlashtirish muvaffaqiyatsiz. Qayta urinib ko\'ring.</string>
+    <string name="dialog_title_batch_rename">Ommaviy qayta nomlash</string>
+    <string name="dialog_msg_batch_rename">%1$d ta PDF qayta nomlanadi. Asosiy nom kiriting — fayllar avtomatik raqamlanadi.</string>
+    <string name="hint_batch_base_name">Asosiy nom (masalan: Skan)</string>
+    <string name="action_view">Ko\'rish</string>
 </resources>

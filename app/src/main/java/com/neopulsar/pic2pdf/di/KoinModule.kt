@@ -23,6 +23,7 @@ import com.neopulsar.pic2pdf.features.credits.CreditsViewModel
 import com.neopulsar.pic2pdf.features.home.HomeViewModel
 import com.neopulsar.pic2pdf.features.image_import.ImageImportViewModel
 import com.neopulsar.pic2pdf.features.image_preview.ImagePreviewViewModel
+import android.app.Application
 import com.neopulsar.pic2pdf.features.my_pdfs.MyPdfsViewModel
 import com.neopulsar.pic2pdf.features.pdf_config.PdfConfigViewModel
 import com.neopulsar.pic2pdf.features.pdf_progress.PdfProgressViewModel
@@ -66,7 +67,7 @@ val appModule = module {
     viewModel { GoProViewModel(get()) }
     viewModel { params -> PdfProgressViewModel(params.get(), get(), get()) }
     viewModel { params -> PdfResultViewModel(params.get(), get(), get()) }
-    viewModel { MyPdfsViewModel(get(), get()) }
+    viewModel { MyPdfsViewModel(get(), get(), get(), get<Application>()) }
     viewModel { CreditsViewModel(get(), get()) }
     viewModel { PdfConfigViewModel(get(), get(), get(), get()) }
 

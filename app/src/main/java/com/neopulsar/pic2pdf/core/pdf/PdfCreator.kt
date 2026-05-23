@@ -7,16 +7,6 @@ import com.neopulsar.pic2pdf.core.model.PageSize
 import com.neopulsar.pic2pdf.core.model.ScaleMode
 
 interface PdfCreator {
-    /**
-     * Creates a PDF from a list of image URIs.
-     * @param onProgress A callback lambda that will be invoked for each page processed,
-     * ```
-     *                   providing the current page number and the total number of pages.
-     * @return
-     * ```
-     * A Result containing the content URI of the saved PDF file on success, or an exception on
-     * failure.
-     */
     suspend fun createPdf(
             context: Context,
             imageUris: List<Uri>,
@@ -29,6 +19,9 @@ interface PdfCreator {
             outputFileName: String,
             showPageNumbers: Boolean,
             applyWatermark: Boolean,
+            customWatermarkText: String = "",
+            autoEnhance: Boolean = false,
+            password: String = "",
             onProgress: (current: Int, total: Int) -> Unit
     ): Result<Uri>
 }

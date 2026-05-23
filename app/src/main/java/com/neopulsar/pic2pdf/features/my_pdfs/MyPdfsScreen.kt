@@ -54,16 +54,35 @@ fun MyPdfsScreen(navController: NavController, viewModel: MyPdfsViewModel = koin
     val scope = rememberCoroutineScope()
     val pdfDeletedMessage = stringResource(R.string.msg_pdf_deleted)
     val undoActionLabel = stringResource(R.string.action_undo)
+    val mergeSuccessMessage = stringResource(R.string.msg_merge_success)
+    val mergeFailedMessage = stringResource(R.string.msg_merge_failed)
+    val viewLabel = stringResource(R.string.action_view)
+
+    // Navigate to merged PDF result when merge completes
+    LaunchedEffect(state.mergedPdfId) {
+        state.mergedPdfId?.let { newId ->
+            viewModel.onMergedPdfConsumed()
+            val result = snackbarHostState.showSnackbar(
+                    message = mergeSuccessMessage,
+                    actionLabel = viewLabel,
+                    duration = SnackbarDuration.Long
+            )
+            if (result == SnackbarResult.ActionPerformed) {
+                navController.navigate(Screen.PdfResult.withArgs(newId))
+            }
+        }
+    }
+
+    LaunchedEffect(state.mergeError) {
+        if (state.mergeError) {
+            viewModel.onMergeError()
+            snackbarHostState.showSnackbar(mergeFailedMessage)
+        }
+    }
 
     if (state.isSortSheetVisible) {
-        ModalBottomSheet(
-                onDismissRequest = viewModel::onDismissSortSheet,
-                sheetState = sheetState
-        ) {
-            SortBottomSheetContent(
-                    currentSortOrder = state.sortOrder,
-                    onSortOrderSelected = viewModel::onSortOrderChanged
-            )
+        ModalBottomSheet(onDismissRequest = viewModel::onDismissSortSheet, sheetState = sheetState) {
+            SortBottomSheetContent(currentSortOrder = state.sortOrder, onSortOrderSelected = viewModel::onSortOrderChanged)
         }
     }
 
@@ -75,143 +94,202 @@ fun MyPdfsScreen(navController: NavController, viewModel: MyPdfsViewModel = koin
         )
     }
 
-    val filteredPdfs =
-            state.allPdfs.filter { it.name.contains(state.searchQuery, ignoreCase = true) }
+    if (state.isMergeDialogVisible) {
+        MergeDialog(
+                onDismiss = viewModel::onMergeDismissed,
+                onConfirm = viewModel::onMergeConfirmed
+        )
+    }
+
+    if (state.isBatchRenameDialogVisible) {
+        BatchRenameDialog(
+                selectedCount = state.selectedCount,
+                onDismiss = viewModel::onBatchRenameDismissed,
+                onConfirm = viewModel::onBatchRenameConfirmed
+        )
+    }
+
+    val filteredPdfs = state.allPdfs.filter { it.name.contains(state.searchQuery, ignoreCase = true) }
 
     Scaffold(
             topBar = {
-                CenterAlignedTopAppBar(
-                        title = {
-                            Text(
-                                    stringResource(R.string.screen_title_my_pdfs),
-                                    style =
-                                            MaterialTheme.typography.titleMedium.copy(
-                                                    fontWeight = FontWeight.Bold
-                                            )
-                            )
-                        },
-                        actions = {
-                            IconButton(onClick = viewModel::onSortClicked) {
-                                Icon(
-                                        Icons.AutoMirrored.Filled.Sort,
-                                        contentDescription =
-                                                stringResource(R.string.cd_sort_pdfs),
-                                        tint = AppPrimary
-                                )
-                            }
-                        },
-                        colors =
-                                TopAppBarDefaults.topAppBarColors(
-                                        containerColor = MaterialTheme.colorScheme.background
-                                )
-                )
+                if (state.isSelectionMode) {
+                    SelectionTopBar(
+                            selectedCount = state.selectedCount,
+                            onExitSelection = viewModel::onExitSelectionMode,
+                            onMerge = viewModel::onMergeClicked,
+                            onBatchRename = viewModel::onBatchRenameClicked,
+                            canMerge = state.selectedCount >= 2
+                    )
+                } else {
+                    CenterAlignedTopAppBar(
+                            title = {
+                                Text(stringResource(R.string.screen_title_my_pdfs),
+                                        style = MaterialTheme.typography.titleMedium.copy(fontWeight = FontWeight.Bold))
+                            },
+                            actions = {
+                                IconButton(onClick = viewModel::onSortClicked) {
+                                    Icon(Icons.AutoMirrored.Filled.Sort,
+                                            contentDescription = stringResource(R.string.cd_sort_pdfs), tint = AppPrimary)
+                                }
+                            },
+                            colors = TopAppBarDefaults.topAppBarColors(containerColor = MaterialTheme.colorScheme.background)
+                    )
+                }
             },
             floatingActionButton = {
-                FloatingActionButton(
-                        onClick = { navController.navigate(Screen.ImageImport.route) },
-                        containerColor = AppPrimary,
-                        contentColor = Color.White,
-                        shape = RoundedCornerShape(16.dp)
-                ) {
-                    Icon(
-                            Icons.Default.Add,
-                            contentDescription = stringResource(R.string.cd_create_new_pdf)
-                    )
+                if (!state.isSelectionMode) {
+                    FloatingActionButton(
+                            onClick = { navController.navigate(Screen.ImageImport.route) },
+                            containerColor = AppPrimary,
+                            contentColor = Color.White,
+                            shape = RoundedCornerShape(16.dp)
+                    ) {
+                        Icon(Icons.Default.Add, contentDescription = stringResource(R.string.cd_create_new_pdf))
+                    }
                 }
             },
             snackbarHost = { SnackbarHost(hostState = snackbarHostState) }
     ) { paddingValues ->
-        Column(
-                modifier =
-                        Modifier.fillMaxSize()
-                                .padding(paddingValues)
-                                .padding(horizontal = 16.dp)
-        ) {
-            TextField(
-                    value = state.searchQuery,
-                    onValueChange = viewModel::onSearchQueryChanged,
-                    modifier = Modifier.fillMaxWidth().padding(vertical = 8.dp),
-                    placeholder = { Text(stringResource(R.string.search_placeholder)) },
-                    leadingIcon = {
-                        Icon(
-                                Icons.Default.Search,
-                                contentDescription = null,
-                                tint = MaterialTheme.colorScheme.onSurfaceVariant
-                        )
-                    },
-                    shape = RoundedCornerShape(12.dp),
-                    colors =
-                            TextFieldDefaults.colors(
-                                    focusedIndicatorColor = Color.Transparent,
-                                    unfocusedIndicatorColor = Color.Transparent,
-                                    disabledIndicatorColor = Color.Transparent,
-                                    focusedContainerColor =
-                                            MaterialTheme.colorScheme.surfaceContainerHigh,
-                                    unfocusedContainerColor =
-                                            MaterialTheme.colorScheme.surfaceContainer
-                            ),
-                    singleLine = true
-            )
+        Column(modifier = Modifier.fillMaxSize().padding(paddingValues).padding(horizontal = 16.dp)) {
+            if (!state.isSelectionMode) {
+                TextField(
+                        value = state.searchQuery,
+                        onValueChange = viewModel::onSearchQueryChanged,
+                        modifier = Modifier.fillMaxWidth().padding(vertical = 8.dp),
+                        placeholder = { Text(stringResource(R.string.search_placeholder)) },
+                        leadingIcon = {
+                            Icon(Icons.Default.Search, contentDescription = null, tint = MaterialTheme.colorScheme.onSurfaceVariant)
+                        },
+                        shape = RoundedCornerShape(12.dp),
+                        colors = TextFieldDefaults.colors(
+                                focusedIndicatorColor = Color.Transparent,
+                                unfocusedIndicatorColor = Color.Transparent,
+                                disabledIndicatorColor = Color.Transparent,
+                                focusedContainerColor = MaterialTheme.colorScheme.surfaceContainerHigh,
+                                unfocusedContainerColor = MaterialTheme.colorScheme.surfaceContainer
+                        ),
+                        singleLine = true
+                )
+            }
+
+            if (state.isMerging) {
+                Box(modifier = Modifier.fillMaxWidth().padding(16.dp), contentAlignment = Alignment.Center) {
+                    Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+                        CircularProgressIndicator(modifier = Modifier.size(20.dp), strokeWidth = 2.dp)
+                        Text(stringResource(R.string.msg_merging_pdfs), style = MaterialTheme.typography.bodyMedium)
+                    }
+                }
+            }
 
             Spacer(modifier = Modifier.height(8.dp))
 
             if (filteredPdfs.isEmpty()) {
-                EmptyState(
-                        searchQuery = state.searchQuery,
-                        onCreatePdfClicked = {
-                            navController.navigate(Screen.ImageImport.route)
-                        }
-                )
+                EmptyState(searchQuery = state.searchQuery, onCreatePdfClicked = { navController.navigate(Screen.ImageImport.route) })
             } else {
-                LazyColumn(
-                        verticalArrangement = Arrangement.spacedBy(16.dp),
-                        contentPadding = PaddingValues(top = 8.dp, bottom = 80.dp)
-                ) {
+                LazyColumn(verticalArrangement = Arrangement.spacedBy(16.dp), contentPadding = PaddingValues(top = 8.dp, bottom = 80.dp)) {
                     items(filteredPdfs, key = { it.id }) { item ->
-                        PdfSwipeItem(
-                                item = item,
-                                onDelete = {
-                                    viewModel.onDelete(item)
-                                    scope.launch {
-                                        val result =
-                                                snackbarHostState.showSnackbar(
-                                                        message = pdfDeletedMessage,
-                                                        actionLabel = undoActionLabel,
-                                                        duration = SnackbarDuration.Short
-                                                )
-                                        if (result == SnackbarResult.ActionPerformed) {
-                                            viewModel.onUndoDelete(item)
-                                        } else if (result == SnackbarResult.Dismissed) {
-                                            viewModel.onDeleteConfirmed(item)
-                                        }
-                                    }
-                                },
-                                onOpen = {
-                                    val openIntent =
-                                            Intent(Intent.ACTION_VIEW).apply {
-                                                setDataAndType(
-                                                        item.uriString.toUri(),
-                                                        "application/pdf"
-                                                )
-                                                addFlags(
-                                                        Intent.FLAG_GRANT_READ_URI_PERMISSION or
-                                                                Intent.FLAG_ACTIVITY_NEW_TASK
-                                                )
-                                            }
-                                    context.startActivity(
-                                            Intent.createChooser(
-                                                    openIntent,
-                                                    context.getString(
-                                                            R.string.action_open_pdf_with
-                                                    )
+                        val isSelected = item.id in state.selectedIds
+                        if (state.isSelectionMode) {
+                            SelectablePdfItem(
+                                    item = item,
+                                    isSelected = isSelected,
+                                    onClick = { viewModel.onToggleSelection(item) }
+                            )
+                        } else {
+                            PdfSwipeItem(
+                                    item = item,
+                                    onDelete = {
+                                        viewModel.onDelete(item)
+                                        scope.launch {
+                                            val result = snackbarHostState.showSnackbar(
+                                                    message = pdfDeletedMessage,
+                                                    actionLabel = undoActionLabel,
+                                                    duration = SnackbarDuration.Short
                                             )
-                                    )
-                                },
-                                onRename = { viewModel.onRenameClicked(item) },
-                                onShare = { PdfActions.sharePdf(context, item.uriString) }
-                        )
+                                            if (result == SnackbarResult.ActionPerformed) viewModel.onUndoDelete(item)
+                                            else if (result == SnackbarResult.Dismissed) viewModel.onDeleteConfirmed(item)
+                                        }
+                                    },
+                                    onOpen = {
+                                        val openIntent = Intent(Intent.ACTION_VIEW).apply {
+                                            setDataAndType(item.uriString.toUri(), "application/pdf")
+                                            addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION or Intent.FLAG_ACTIVITY_NEW_TASK)
+                                        }
+                                        context.startActivity(Intent.createChooser(openIntent, context.getString(R.string.action_open_pdf_with)))
+                                    },
+                                    onRename = { viewModel.onRenameClicked(item) },
+                                    onShare = { PdfActions.sharePdf(context, item.uriString) },
+                                    onLongClick = { viewModel.onEnterSelectionMode(item) }
+                            )
+                        }
                     }
                 }
+            }
+        }
+    }
+}
+
+@OptIn(ExperimentalMaterial3Api::class)
+@Composable
+private fun SelectionTopBar(
+        selectedCount: Int,
+        onExitSelection: () -> Unit,
+        onMerge: () -> Unit,
+        onBatchRename: () -> Unit,
+        canMerge: Boolean
+) {
+    TopAppBar(
+            navigationIcon = {
+                IconButton(onClick = onExitSelection) {
+                    Icon(Icons.Default.Close, contentDescription = stringResource(R.string.action_exit_selection))
+                }
+            },
+            title = {
+                Text(stringResource(R.string.title_n_selected, selectedCount), fontWeight = FontWeight.Bold)
+            },
+            actions = {
+                IconButton(onClick = onBatchRename, enabled = selectedCount > 0) {
+                    Icon(Icons.Default.DriveFileRenameOutline, contentDescription = stringResource(R.string.action_batch_rename))
+                }
+                IconButton(onClick = onMerge, enabled = canMerge) {
+                    Icon(Icons.Default.MergeType, contentDescription = stringResource(R.string.action_merge_pdfs))
+                }
+            }
+    )
+}
+
+@OptIn(ExperimentalFoundationApi::class)
+@Composable
+private fun SelectablePdfItem(item: MyPdfItem, isSelected: Boolean, onClick: () -> Unit) {
+    Surface(
+            modifier = Modifier.fillMaxWidth().clickable(onClick = onClick),
+            shape = RoundedCornerShape(16.dp),
+            color = if (isSelected) MaterialTheme.colorScheme.primaryContainer else MaterialTheme.colorScheme.surfaceContainerLow,
+            tonalElevation = if (isSelected) 4.dp else 2.dp
+    ) {
+        Row(modifier = Modifier.padding(16.dp), verticalAlignment = Alignment.CenterVertically) {
+            Box(
+                    modifier = Modifier.size(40.dp),
+                    contentAlignment = Alignment.Center
+            ) {
+                if (isSelected) {
+                    Icon(Icons.Default.CheckCircle, contentDescription = null, tint = MaterialTheme.colorScheme.primary, modifier = Modifier.size(40.dp))
+                } else {
+                    Box(modifier = Modifier.size(40.dp).clip(RoundedCornerShape(8.dp)).background(AppPrimary.copy(alpha = 0.1f)), contentAlignment = Alignment.Center) {
+                        if (item.thumbnailPath != null) {
+                            AsyncImage(model = item.thumbnailPath, contentDescription = null,
+                                    modifier = Modifier.fillMaxSize().clip(RoundedCornerShape(8.dp)), contentScale = ContentScale.Crop)
+                        } else {
+                            Icon(Icons.Default.PictureAsPdf, contentDescription = null, tint = AppPrimary, modifier = Modifier.size(24.dp))
+                        }
+                    }
+                }
+            }
+            Spacer(modifier = Modifier.width(16.dp))
+            Column(Modifier.weight(1f)) {
+                Text(item.name, style = MaterialTheme.typography.titleSmall, fontWeight = FontWeight.SemiBold, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                Text(item.formattedSize, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
             }
         }
     }
@@ -224,7 +302,8 @@ private fun PdfSwipeItem(
         onDelete: () -> Unit,
         onOpen: () -> Unit,
         onRename: () -> Unit,
-        onShare: () -> Unit
+        onShare: () -> Unit,
+        onLongClick: () -> Unit
 ) {
     val dismissState = rememberSwipeToDismissBoxState()
     var showMenu by remember { mutableStateOf(false) }
@@ -242,18 +321,11 @@ private fun PdfSwipeItem(
                 enableDismissFromStartToEnd = false,
                 backgroundContent = { DismissBackground(dismissState) },
                 content = {
-                    PdfListItem(
-                            item = item,
-                            onClick = onOpen,
-                            onLongClick = { showMenu = true }
-                    )
+                    PdfListItem(item = item, onClick = onOpen, onLongClick = { onLongClick(); showMenu = false })
                 }
         )
 
-        DropdownMenu(
-                expanded = showMenu,
-                onDismissRequest = { showMenu = false }
-        ) {
+        DropdownMenu(expanded = showMenu, onDismissRequest = { showMenu = false }) {
             DropdownMenuItem(
                     text = { Text(stringResource(R.string.action_rename)) },
                     leadingIcon = { Icon(Icons.Default.Edit, contentDescription = null) },
@@ -265,19 +337,8 @@ private fun PdfSwipeItem(
                     onClick = { showMenu = false; onShare() }
             )
             DropdownMenuItem(
-                    text = {
-                        Text(
-                                stringResource(R.string.action_delete),
-                                color = MaterialTheme.colorScheme.error
-                        )
-                    },
-                    leadingIcon = {
-                        Icon(
-                                Icons.Default.Delete,
-                                contentDescription = null,
-                                tint = MaterialTheme.colorScheme.error
-                        )
-                    },
+                    text = { Text(stringResource(R.string.action_delete), color = MaterialTheme.colorScheme.error) },
+                    leadingIcon = { Icon(Icons.Default.Delete, contentDescription = null, tint = MaterialTheme.colorScheme.error) },
                     onClick = { showMenu = false; onDelete() }
             )
         }
@@ -287,31 +348,17 @@ private fun PdfSwipeItem(
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 private fun DismissBackground(dismissState: SwipeToDismissBoxState) {
-    val color by
-            animateColorAsState(
-                    targetValue =
-                            when (dismissState.targetValue) {
-                                SwipeToDismissBoxValue.EndToStart ->
-                                        MaterialTheme.colorScheme.errorContainer
-                                else -> Color.Transparent
-                            },
-                    animationSpec = tween(300),
-                    label = "DismissColor"
-            )
-
-    Box(
-            modifier =
-                    Modifier.fillMaxSize()
-                            .clip(RoundedCornerShape(16.dp))
-                            .background(color)
-                            .padding(horizontal = 24.dp),
-            contentAlignment = Alignment.CenterEnd
-    ) {
-        Icon(
-                Icons.Default.Delete,
-                contentDescription = stringResource(R.string.action_delete),
-                tint = MaterialTheme.colorScheme.onErrorContainer
-        )
+    val color by animateColorAsState(
+            targetValue = when (dismissState.targetValue) {
+                SwipeToDismissBoxValue.EndToStart -> MaterialTheme.colorScheme.errorContainer
+                else -> Color.Transparent
+            },
+            animationSpec = tween(300),
+            label = "DismissColor"
+    )
+    Box(modifier = Modifier.fillMaxSize().clip(RoundedCornerShape(16.dp)).background(color).padding(horizontal = 24.dp),
+            contentAlignment = Alignment.CenterEnd) {
+        Icon(Icons.Default.Delete, contentDescription = stringResource(R.string.action_delete), tint = MaterialTheme.colorScheme.onErrorContainer)
     }
 }
 
@@ -319,96 +366,41 @@ private fun DismissBackground(dismissState: SwipeToDismissBoxState) {
 @Composable
 private fun PdfListItem(item: MyPdfItem, onClick: () -> Unit, onLongClick: () -> Unit) {
     Surface(
-            modifier = Modifier.fillMaxWidth().combinedClickable(
-                    onClick = onClick,
-                    onLongClick = onLongClick
-            ),
+            modifier = Modifier.fillMaxWidth().combinedClickable(onClick = onClick, onLongClick = onLongClick),
             shape = RoundedCornerShape(16.dp),
             color = MaterialTheme.colorScheme.surfaceContainerLow,
             tonalElevation = 2.dp
     ) {
-        Row(
-                modifier = Modifier.padding(16.dp),
-                verticalAlignment = Alignment.CenterVertically
-        ) {
-            Box(
-                    modifier =
-                            Modifier.size(56.dp)
-                                    .clip(RoundedCornerShape(12.dp))
-                                    .background(AppPrimary.copy(alpha = 0.1f)),
-                    contentAlignment = Alignment.Center
-            ) {
+        Row(modifier = Modifier.padding(16.dp), verticalAlignment = Alignment.CenterVertically) {
+            Box(modifier = Modifier.size(56.dp).clip(RoundedCornerShape(12.dp)).background(AppPrimary.copy(alpha = 0.1f)),
+                    contentAlignment = Alignment.Center) {
                 if (item.thumbnailPath != null) {
-                    AsyncImage(
-                            model = item.thumbnailPath,
-                            contentDescription = null,
-                            modifier = Modifier.fillMaxSize().clip(RoundedCornerShape(12.dp)),
-                            contentScale = ContentScale.Crop
-                    )
+                    AsyncImage(model = item.thumbnailPath, contentDescription = null,
+                            modifier = Modifier.fillMaxSize().clip(RoundedCornerShape(12.dp)), contentScale = ContentScale.Crop)
                 } else {
-                    Icon(
-                            imageVector = Icons.Default.PictureAsPdf,
-                            contentDescription = null,
-                            tint = AppPrimary,
-                            modifier = Modifier.size(32.dp)
-                    )
+                    Icon(Icons.Default.PictureAsPdf, contentDescription = null, tint = AppPrimary, modifier = Modifier.size(32.dp))
                 }
             }
-
             Spacer(modifier = Modifier.width(16.dp))
-
             Column(Modifier.weight(1f)) {
-                Text(
-                        text = item.name,
-                        style = MaterialTheme.typography.titleMedium,
-                        fontWeight = FontWeight.SemiBold,
-                        maxLines = 1,
-                        overflow = TextOverflow.Ellipsis
-                )
+                Text(item.name, style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.SemiBold, maxLines = 1, overflow = TextOverflow.Ellipsis)
                 Spacer(modifier = Modifier.height(4.dp))
                 Row(verticalAlignment = Alignment.CenterVertically) {
-                    Icon(
-                            Icons.Default.Schedule,
-                            contentDescription = null,
-                            modifier = Modifier.size(12.dp),
-                            tint = MaterialTheme.colorScheme.onSurfaceVariant
-                    )
+                    Icon(Icons.Default.Schedule, contentDescription = null, modifier = Modifier.size(12.dp), tint = MaterialTheme.colorScheme.onSurfaceVariant)
                     Spacer(modifier = Modifier.width(4.dp))
                     val dateFormat = remember { SimpleDateFormat("MMM dd, yyyy", Locale.getDefault()) }
-                    val dateStr = remember(item.creationTimestamp) {
-                        dateFormat.format(Date(item.creationTimestamp))
-                    }
-                    Text(
-                            text = "${stringResource(R.string.label_created)}$dateStr",
-                            style = MaterialTheme.typography.bodySmall,
-                            color = MaterialTheme.colorScheme.onSurfaceVariant
-                    )
+                    val dateStr = remember(item.creationTimestamp) { dateFormat.format(Date(item.creationTimestamp)) }
+                    Text(text = "${stringResource(R.string.label_created)}$dateStr", style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
                     if (item.pageCount > 0) {
                         Spacer(modifier = Modifier.width(8.dp))
-                        Text(
-                                text = "•",
-                                style = MaterialTheme.typography.bodySmall,
-                                color = MaterialTheme.colorScheme.onSurfaceVariant
-                        )
+                        Text("•", style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
                         Spacer(modifier = Modifier.width(8.dp))
-                        Text(
-                                text = stringResource(R.string.label_pages_count, item.pageCount),
-                                style = MaterialTheme.typography.bodySmall,
-                                color = MaterialTheme.colorScheme.onSurfaceVariant
-                        )
+                        Text(stringResource(R.string.label_pages_count, item.pageCount), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
                     }
                     Spacer(modifier = Modifier.width(8.dp))
-                    Text(
-                            text = "•",
-                            style = MaterialTheme.typography.bodySmall,
-                            color = MaterialTheme.colorScheme.onSurfaceVariant
-                    )
+                    Text("•", style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
                     Spacer(modifier = Modifier.width(8.dp))
-                    Text(
-                            text = item.formattedSize,
-                            style = MaterialTheme.typography.bodySmall,
-                            color = MaterialTheme.colorScheme.onSurfaceVariant
-                    )
+                    Text(item.formattedSize, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
                 }
             }
         }
@@ -416,20 +408,80 @@ private fun PdfListItem(item: MyPdfItem, onClick: () -> Unit, onLongClick: () ->
 }
 
 @Composable
+private fun MergeDialog(onDismiss: () -> Unit, onConfirm: (String) -> Unit) {
+    var name by remember { mutableStateOf("Merged_PDF") }
+    AlertDialog(
+            onDismissRequest = onDismiss,
+            icon = { Icon(Icons.Default.MergeType, contentDescription = null) },
+            title = { Text(stringResource(R.string.dialog_title_merge_pdfs)) },
+            text = {
+                Column {
+                    Text(stringResource(R.string.dialog_msg_merge_pdfs), style = MaterialTheme.typography.bodyMedium)
+                    Spacer(modifier = Modifier.height(12.dp))
+                    OutlinedTextField(
+                            value = name,
+                            onValueChange = { name = it },
+                            label = { Text(stringResource(R.string.hint_merged_filename)) },
+                            singleLine = true,
+                            modifier = Modifier.fillMaxWidth()
+                    )
+                }
+            },
+            confirmButton = {
+                Button(onClick = { if (name.isNotBlank()) onConfirm(name.trim()) }, enabled = name.isNotBlank()) {
+                    Text(stringResource(R.string.btn_merge))
+                }
+            },
+            dismissButton = {
+                TextButton(onClick = onDismiss) { Text(stringResource(R.string.btn_cancel)) }
+            }
+    )
+}
+
+@Composable
+private fun BatchRenameDialog(selectedCount: Int, onDismiss: () -> Unit, onConfirm: (String) -> Unit) {
+    var baseName by remember { mutableStateOf("Scan") }
+    AlertDialog(
+            onDismissRequest = onDismiss,
+            icon = { Icon(Icons.Default.DriveFileRenameOutline, contentDescription = null) },
+            title = { Text(stringResource(R.string.dialog_title_batch_rename)) },
+            text = {
+                Column {
+                    Text(stringResource(R.string.dialog_msg_batch_rename, selectedCount), style = MaterialTheme.typography.bodyMedium)
+                    Spacer(modifier = Modifier.height(12.dp))
+                    OutlinedTextField(
+                            value = baseName,
+                            onValueChange = { baseName = it },
+                            label = { Text(stringResource(R.string.hint_batch_base_name)) },
+                            singleLine = true,
+                            modifier = Modifier.fillMaxWidth()
+                    )
+                    if (baseName.isNotBlank()) {
+                        Spacer(modifier = Modifier.height(8.dp))
+                        Text("${baseName}_1.pdf, ${baseName}_2.pdf...", style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                    }
+                }
+            },
+            confirmButton = {
+                Button(onClick = { if (baseName.isNotBlank()) onConfirm(baseName.trim()) }, enabled = baseName.isNotBlank()) {
+                    Text(stringResource(R.string.action_batch_rename))
+                }
+            },
+            dismissButton = {
+                TextButton(onClick = onDismiss) { Text(stringResource(R.string.btn_cancel)) }
+            }
+    )
+}
+
+@Composable
 private fun RenameDialog(currentName: String, onConfirm: (String) -> Unit, onDismiss: () -> Unit) {
     var text by remember { mutableStateOf(currentName) }
-
     AlertDialog(
             onDismissRequest = onDismiss,
             title = { Text(stringResource(R.string.dialog_title_rename_pdf)) },
             text = {
-                OutlinedTextField(
-                        value = text,
-                        onValueChange = { text = it },
-                        label = { Text(stringResource(R.string.label_file_name)) },
-                        singleLine = true,
-                        modifier = Modifier.fillMaxWidth()
-                )
+                OutlinedTextField(value = text, onValueChange = { text = it },
+                        label = { Text(stringResource(R.string.label_file_name)) }, singleLine = true, modifier = Modifier.fillMaxWidth())
             },
             confirmButton = {
                 TextButton(onClick = { if (text.isNotBlank()) onConfirm(text.trim()) }) {
@@ -446,81 +498,32 @@ private fun RenameDialog(currentName: String, onConfirm: (String) -> Unit, onDis
 private fun EmptyState(searchQuery: String, onCreatePdfClicked: () -> Unit) {
     val isSearching = searchQuery.isNotBlank()
     val haptic = androidx.compose.ui.platform.LocalHapticFeedback.current
-
-    val title =
-            if (isSearching) stringResource(R.string.empty_title_no_results)
-            else stringResource(R.string.empty_title_no_pdfs)
-    val message =
-            if (isSearching) stringResource(R.string.empty_msg_no_results)
-            else stringResource(R.string.empty_msg_no_pdfs)
+    val title = if (isSearching) stringResource(R.string.empty_title_no_results) else stringResource(R.string.empty_title_no_pdfs)
+    val message = if (isSearching) stringResource(R.string.empty_msg_no_results) else stringResource(R.string.empty_msg_no_pdfs)
     val icon = if (isSearching) Icons.Default.SearchOff else Icons.AutoMirrored.Filled.NoteAdd
 
     val gradientBrush = androidx.compose.ui.graphics.Brush.radialGradient(
-            colors = listOf(
-                    MaterialTheme.colorScheme.primary.copy(alpha = 0.15f),
-                    Color.Transparent
-            )
+            colors = listOf(MaterialTheme.colorScheme.primary.copy(alpha = 0.15f), Color.Transparent)
     )
 
-    Box(
-            modifier = Modifier.fillMaxSize().padding(bottom = 80.dp),
-            contentAlignment = Alignment.Center
-    ) {
-        Column(
-                horizontalAlignment = Alignment.CenterHorizontally,
-                verticalArrangement = Arrangement.Center,
-                modifier = Modifier.padding(horizontal = 32.dp)
-        ) {
-            Box(
-                    modifier = Modifier.size(120.dp).background(gradientBrush),
-                    contentAlignment = Alignment.Center
-            ) {
-                Icon(
-                        imageVector = icon,
-                        contentDescription = null,
-                        modifier = Modifier.size(56.dp),
-                        tint = MaterialTheme.colorScheme.primary
-                )
+    Box(modifier = Modifier.fillMaxSize().padding(bottom = 80.dp), contentAlignment = Alignment.Center) {
+        Column(horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.Center, modifier = Modifier.padding(horizontal = 32.dp)) {
+            Box(modifier = Modifier.size(120.dp).background(gradientBrush), contentAlignment = Alignment.Center) {
+                Icon(imageVector = icon, contentDescription = null, modifier = Modifier.size(56.dp), tint = MaterialTheme.colorScheme.primary)
             }
             Spacer(modifier = Modifier.height(24.dp))
-            Text(
-                    text = title,
-                    style = MaterialTheme.typography.titleMedium,
-                    fontWeight = FontWeight.SemiBold,
-                    color = MaterialTheme.colorScheme.onSurface,
-                    textAlign = TextAlign.Center
-            )
+            Text(title, style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.SemiBold, color = MaterialTheme.colorScheme.onSurface, textAlign = TextAlign.Center)
             Spacer(modifier = Modifier.height(8.dp))
-            Text(
-                    text = message,
-                    style = MaterialTheme.typography.bodyMedium,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant,
-                    textAlign = TextAlign.Center
-            )
+            Text(message, style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant, textAlign = TextAlign.Center)
             if (!isSearching) {
                 Spacer(modifier = Modifier.height(24.dp))
                 OutlinedButton(
-                        onClick = {
-                            haptic.performHapticFeedback(
-                                    androidx.compose.ui.hapticfeedback.HapticFeedbackType.LongPress
-                            )
-                            onCreatePdfClicked()
-                        },
+                        onClick = { haptic.performHapticFeedback(androidx.compose.ui.hapticfeedback.HapticFeedbackType.LongPress); onCreatePdfClicked() },
                         shape = RoundedCornerShape(12.dp),
-                        colors =
-                                ButtonDefaults.outlinedButtonColors(
-                                        contentColor = MaterialTheme.colorScheme.primary
-                                ),
-                        border =
-                                androidx.compose.foundation.BorderStroke(
-                                        1.dp,
-                                        MaterialTheme.colorScheme.primary.copy(alpha = 0.5f)
-                                )
+                        colors = ButtonDefaults.outlinedButtonColors(contentColor = MaterialTheme.colorScheme.primary),
+                        border = androidx.compose.foundation.BorderStroke(1.dp, MaterialTheme.colorScheme.primary.copy(alpha = 0.5f))
                 ) {
-                    Text(
-                            text = stringResource(R.string.btn_create_first_pdf),
-                            fontWeight = FontWeight.Bold
-                    )
+                    Text(stringResource(R.string.btn_create_first_pdf), fontWeight = FontWeight.Bold)
                 }
             }
         }
@@ -528,85 +531,27 @@ private fun EmptyState(searchQuery: String, onCreatePdfClicked: () -> Unit) {
 }
 
 @Composable
-private fun SortBottomSheetContent(
-        currentSortOrder: SortOrder,
-        onSortOrderSelected: (SortOrder) -> Unit
-) {
+private fun SortBottomSheetContent(currentSortOrder: SortOrder, onSortOrderSelected: (SortOrder) -> Unit) {
     Column(modifier = Modifier.padding(bottom = 32.dp)) {
-        Box(
-                modifier = Modifier.fillMaxWidth().padding(vertical = 8.dp),
-                contentAlignment = Alignment.Center
-        ) {
-            Box(
-                    modifier =
-                            Modifier.width(40.dp)
-                                    .height(4.dp)
-                                    .clip(CircleShape)
-                                    .background(
-                                            MaterialTheme.colorScheme.onSurface.copy(alpha = 0.4f)
-                                    )
-            )
+        Box(modifier = Modifier.fillMaxWidth().padding(vertical = 8.dp), contentAlignment = Alignment.Center) {
+            Box(modifier = Modifier.width(40.dp).height(4.dp).clip(CircleShape).background(MaterialTheme.colorScheme.onSurface.copy(alpha = 0.4f)))
         }
-        Text(
-                stringResource(R.string.sheet_title_sort_by),
-                style = MaterialTheme.typography.titleLarge,
-                modifier = Modifier.padding(16.dp),
-                fontWeight = FontWeight.Bold
-        )
-
-        SortOptionItem(
-                stringResource(R.string.sort_date),
-                Icons.Default.CalendarToday,
-                selected = currentSortOrder == SortOrder.DATE_DESC
-        ) { onSortOrderSelected(SortOrder.DATE_DESC) }
-
-        SortOptionItem(
-                stringResource(R.string.sort_name),
-                Icons.Default.Title,
-                selected = currentSortOrder == SortOrder.NAME_ASC
-        ) { onSortOrderSelected(SortOrder.NAME_ASC) }
-
-        SortOptionItem(
-                stringResource(R.string.sort_size),
-                Icons.Default.Save,
-                selected = currentSortOrder == SortOrder.SIZE_DESC
-        ) { onSortOrderSelected(SortOrder.SIZE_DESC) }
+        Text(stringResource(R.string.sheet_title_sort_by), style = MaterialTheme.typography.titleLarge, modifier = Modifier.padding(16.dp), fontWeight = FontWeight.Bold)
+        SortOptionItem(stringResource(R.string.sort_date), Icons.Default.CalendarToday, selected = currentSortOrder == SortOrder.DATE_DESC) { onSortOrderSelected(SortOrder.DATE_DESC) }
+        SortOptionItem(stringResource(R.string.sort_name), Icons.Default.Title, selected = currentSortOrder == SortOrder.NAME_ASC) { onSortOrderSelected(SortOrder.NAME_ASC) }
+        SortOptionItem(stringResource(R.string.sort_size), Icons.Default.Save, selected = currentSortOrder == SortOrder.SIZE_DESC) { onSortOrderSelected(SortOrder.SIZE_DESC) }
     }
 }
 
 @Composable
-private fun SortOptionItem(
-        label: String,
-        icon: ImageVector,
-        selected: Boolean,
-        onClick: () -> Unit
-) {
-    Row(
-            modifier =
-                    Modifier.fillMaxWidth()
-                            .clickable(onClick = onClick)
-                            .padding(horizontal = 24.dp, vertical = 16.dp),
-            verticalAlignment = Alignment.CenterVertically
-    ) {
-        Icon(
-                icon,
-                contentDescription = null,
-                tint = if (selected) AppPrimary else MaterialTheme.colorScheme.onSurfaceVariant
-        )
+private fun SortOptionItem(label: String, icon: ImageVector, selected: Boolean, onClick: () -> Unit) {
+    Row(modifier = Modifier.fillMaxWidth().clickable(onClick = onClick).padding(horizontal = 24.dp, vertical = 16.dp), verticalAlignment = Alignment.CenterVertically) {
+        Icon(icon, contentDescription = null, tint = if (selected) AppPrimary else MaterialTheme.colorScheme.onSurfaceVariant)
         Spacer(modifier = Modifier.width(20.dp))
-        Text(
-                label,
-                style = MaterialTheme.typography.bodyLarge,
-                fontWeight = if (selected) FontWeight.Bold else FontWeight.Normal,
-                color = if (selected) AppPrimary else MaterialTheme.colorScheme.onSurface
-        )
+        Text(label, style = MaterialTheme.typography.bodyLarge, fontWeight = if (selected) FontWeight.Bold else FontWeight.Normal, color = if (selected) AppPrimary else MaterialTheme.colorScheme.onSurface)
         if (selected) {
             Spacer(modifier = Modifier.weight(1f))
-            Icon(
-                    Icons.Default.Check,
-                    contentDescription = stringResource(R.string.cd_selected),
-                    tint = AppPrimary
-            )
+            Icon(Icons.Default.Check, contentDescription = stringResource(R.string.cd_selected), tint = AppPrimary)
         }
     }
 }

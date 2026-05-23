@@ -36,6 +36,7 @@ import androidx.compose.material3.TopAppBar
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -366,33 +367,33 @@ fun PdfProgressScreen(
                                                         modifier = Modifier.fillMaxWidth(),
                                                         horizontalAlignment = Alignment.CenterHorizontally
                                                 ) {
-                                                        val composition by com.airbnb.lottie.compose.rememberLottieComposition(
-                                                                com.airbnb.lottie.compose.LottieCompositionSpec.RawRes(R.raw.pdf_loading_anim)
-                                                        )
-                                                        val lottieProgress by com.airbnb.lottie.compose.animateLottieCompositionAsState(
-                                                                composition = composition,
-                                                                iterations = com.airbnb.lottie.compose.LottieConstants.IterateForever,
-                                                                isPlaying = !state.isComplete
-                                                        )
-                                                        
-                                                        com.airbnb.lottie.compose.LottieAnimation(
-                                                                composition = composition,
-                                                                progress = { lottieProgress },
-                                                                modifier = Modifier.size(200.dp)
-                                                        )
+                                                        val percent = (state.progressFraction * 100).roundToInt()
 
-                                                        Spacer(modifier = Modifier.height(16.dp))
-
-                                                        val percent =
-                                                                (state.progressFraction * 100)
-                                                                        .roundToInt()
-                                                        Text(
-                                                                text = "$percent%",
-                                                                style =
-                                                                        MaterialTheme.typography
-                                                                                .displayMedium,
-                                                                fontWeight = FontWeight.Bold
-                                                        )
+                                                        Box(
+                                                                modifier = Modifier.size(180.dp),
+                                                                contentAlignment = Alignment.Center
+                                                        ) {
+                                                                if (state.currentProgress == 0) {
+                                                                        CircularProgressIndicator(
+                                                                                modifier = Modifier.size(180.dp),
+                                                                                strokeWidth = 12.dp,
+                                                                                strokeCap = StrokeCap.Round
+                                                                        )
+                                                                } else {
+                                                                        CircularProgressIndicator(
+                                                                                progress = { animatedProgress },
+                                                                                modifier = Modifier.size(180.dp),
+                                                                                strokeWidth = 12.dp,
+                                                                                strokeCap = StrokeCap.Round,
+                                                                                trackColor = MaterialTheme.colorScheme.surfaceVariant
+                                                                        )
+                                                                }
+                                                                Text(
+                                                                        text = "$percent%",
+                                                                        style = MaterialTheme.typography.headlineMedium,
+                                                                        fontWeight = FontWeight.Bold
+                                                                )
+                                                        }
                                                 }
                                                 Spacer(modifier = Modifier.height(24.dp))
 

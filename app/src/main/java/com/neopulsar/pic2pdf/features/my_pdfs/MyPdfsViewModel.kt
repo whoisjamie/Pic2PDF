@@ -1,10 +1,14 @@
 package com.neopulsar.pic2pdf.features.my_pdfs
 
+import android.app.Application
+import androidx.core.net.toUri
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.neopulsar.pic2pdf.core.data.database.entity.GeneratedPdfEntity
 import com.neopulsar.pic2pdf.core.data.repository.PdfRepository
 import com.neopulsar.pic2pdf.core.data.repository.SortOrderPreferences
+import com.neopulsar.pic2pdf.core.image.ThumbnailGenerator
+import com.neopulsar.pic2pdf.core.pdf.PdfMerger
 import java.text.SimpleDateFormat
 import java.util.*
 import kotlinx.coroutines.flow.*
@@ -44,18 +48,32 @@ data class MyPdfsState(
         val searchQuery: String = "",
         val sortOrder: SortOrder = SortOrder.DATE_DESC,
         val isSortSheetVisible: Boolean = false,
-        val renameTarget: MyPdfItem? = null
-)
+        val renameTarget: MyPdfItem? = null,
+        // Multi-select
+        val selectedIds: Set<Long> = emptySet(),
+        val isSelectionMode: Boolean = false,
+        // Merge state
+        val isMergeDialogVisible: Boolean = false,
+        val isBatchRenameDialogVisible: Boolean = false,
+        val isMerging: Boolean = false,
+        val mergedPdfId: Long? = null,
+        val mergeError: Boolean = false
+) {
+    val selectedCount get() = selectedIds.size
+}
 
 class MyPdfsViewModel(
         private val pdfRepository: PdfRepository,
-        private val sortOrderPreferences: SortOrderPreferences
+        private val sortOrderPreferences: SortOrderPreferences,
+        private val thumbnailGenerator: ThumbnailGenerator,
+        private val application: Application
 ) : ViewModel() {
 
     private val _state = MutableStateFlow(MyPdfsState())
     val state = _state.asStateFlow()
 
     private var recentlyDeletedPdf: MyPdfItem? = null
+    private val pdfMerger = PdfMerger()
 
     init {
         viewModelScope.launch {
@@ -120,6 +138,99 @@ class MyPdfsViewModel(
         val target = _state.value.renameTarget ?: return
         _state.update { it.copy(renameTarget = null) }
         viewModelScope.launch { pdfRepository.renamePdf(target.toEntity(), newName) }
+    }
+
+    // ────────────────── Multi-select ────────────────────────────────────
+
+    fun onEnterSelectionMode(item: MyPdfItem) {
+        _state.update { it.copy(isSelectionMode = true, selectedIds = setOf(item.id)) }
+    }
+
+    fun onToggleSelection(item: MyPdfItem) {
+        _state.update { s ->
+            val newIds = if (item.id in s.selectedIds) s.selectedIds - item.id
+                         else s.selectedIds + item.id
+            val stillInSelection = newIds.isNotEmpty()
+            s.copy(selectedIds = newIds, isSelectionMode = stillInSelection)
+        }
+    }
+
+    fun onExitSelectionMode() {
+        _state.update { it.copy(isSelectionMode = false, selectedIds = emptySet()) }
+    }
+
+    // ────────────────── Batch rename ───────────────────────────────────
+
+    fun onBatchRenameClicked() {
+        _state.update { it.copy(isBatchRenameDialogVisible = true) }
+    }
+
+    fun onBatchRenameDismissed() {
+        _state.update { it.copy(isBatchRenameDialogVisible = false) }
+    }
+
+    fun onBatchRenameConfirmed(baseName: String) {
+        val selected = _state.value.allPdfs.filter { it.id in _state.value.selectedIds }
+        _state.update { it.copy(isBatchRenameDialogVisible = false, isSelectionMode = false, selectedIds = emptySet()) }
+        viewModelScope.launch {
+            selected.forEachIndexed { index, item ->
+                val newName = "${baseName}_${index + 1}"
+                pdfRepository.renamePdf(item.toEntity(), newName)
+            }
+        }
+    }
+
+    // ────────────────── Merge PDFs ──────────────────────────────────────
+
+    fun onMergeClicked() {
+        _state.update { it.copy(isMergeDialogVisible = true) }
+    }
+
+    fun onMergeDismissed() {
+        _state.update { it.copy(isMergeDialogVisible = false) }
+    }
+
+    fun onMergeError() {
+        _state.update { it.copy(mergeError = false) }
+    }
+
+    fun onMergeConfirmed(outputName: String) {
+        val selected = _state.value.allPdfs.filter { it.id in _state.value.selectedIds }
+        if (selected.size < 2) return
+        _state.update { it.copy(isMergeDialogVisible = false, isMerging = true, mergedPdfId = null, mergeError = false) }
+
+        viewModelScope.launch {
+            val sourceUris = selected.map { it.uriString.toUri() }
+            val ctx = application.applicationContext
+
+            pdfMerger.merge(ctx, sourceUris, outputName)
+                    .onSuccess { mergedUri ->
+                        val thumbnailPath = runCatching { thumbnailGenerator.createThumbnail(ctx, mergedUri) }.getOrNull()
+                        val fileSize = runCatching {
+                            ctx.contentResolver.openFileDescriptor(mergedUri, "r")?.use { it.statSize } ?: 0L
+                        }.getOrDefault(0L)
+                        val pageCount = selected.sumOf { it.pageCount }
+
+                        val entity = GeneratedPdfEntity(
+                                fileName = "$outputName.pdf",
+                                fileUri = mergedUri.toString(),
+                                thumbnailPath = thumbnailPath,
+                                creationTimestamp = System.currentTimeMillis(),
+                                fileSizeInBytes = fileSize,
+                                pageCount = pageCount
+                        )
+                        val newId = pdfRepository.insertPdf(entity)
+                        _state.update { it.copy(isMerging = false, mergedPdfId = newId, isSelectionMode = false, selectedIds = emptySet()) }
+                    }
+                    .onFailure { error ->
+                        error.printStackTrace()
+                        _state.update { it.copy(isMerging = false, mergeError = true) }
+                    }
+        }
+    }
+
+    fun onMergedPdfConsumed() {
+        _state.update { it.copy(mergedPdfId = null) }
     }
 }
 

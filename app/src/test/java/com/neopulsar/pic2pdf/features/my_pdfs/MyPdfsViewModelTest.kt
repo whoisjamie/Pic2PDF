@@ -1,8 +1,12 @@
 package com.neopulsar.pic2pdf.features.my_pdfs
 
+import android.app.Application
+import android.content.ContentResolver
+import android.net.Uri
 import com.neopulsar.pic2pdf.core.data.database.entity.GeneratedPdfEntity
 import com.neopulsar.pic2pdf.core.data.repository.PdfRepository
 import com.neopulsar.pic2pdf.core.data.repository.SortOrderPreferences
+import com.neopulsar.pic2pdf.core.image.ThumbnailGenerator
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.flow.Flow
@@ -26,13 +30,15 @@ class MyPdfsViewModelTest {
     private lateinit var viewModel: MyPdfsViewModel
     private lateinit var fakePdfRepository: FakePdfRepository
     private lateinit var fakeSortOrderPreferences: FakeSortOrderPreferences
+    private val fakeThumbnailGenerator = FakeThumbnailGenerator()
+    private val fakeApplication = FakeApplication()
 
     @Before
     fun setUp() {
         Dispatchers.setMain(testDispatcher)
         fakePdfRepository = FakePdfRepository()
         fakeSortOrderPreferences = FakeSortOrderPreferences()
-        viewModel = MyPdfsViewModel(fakePdfRepository, fakeSortOrderPreferences)
+        viewModel = MyPdfsViewModel(fakePdfRepository, fakeSortOrderPreferences, fakeThumbnailGenerator, fakeApplication)
     }
 
     @After
@@ -142,4 +148,13 @@ private class FakeSortOrderPreferences : SortOrderPreferences {
         savedSortOrder = sortOrder
         _sortOrder.value = sortOrder
     }
+}
+
+private class FakeThumbnailGenerator : ThumbnailGenerator {
+    override suspend fun createThumbnail(context: android.content.Context, pdfUri: Uri): String? = null
+}
+
+private class FakeApplication : Application() {
+    override fun getContentResolver(): ContentResolver = throw UnsupportedOperationException("not needed in tests")
+    override fun getApplicationContext(): android.content.Context = this
 }
