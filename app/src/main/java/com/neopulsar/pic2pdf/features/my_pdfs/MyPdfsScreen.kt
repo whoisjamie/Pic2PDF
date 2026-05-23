@@ -410,7 +410,6 @@ private fun PdfSwipeItem(
         onFavorite: () -> Unit
 ) {
     val dismissState = rememberSwipeToDismissBoxState()
-    var showMenu by remember { mutableStateOf(false) }
 
     LaunchedEffect(dismissState.targetValue) {
         if (dismissState.targetValue == SwipeToDismissBoxValue.EndToStart) {
@@ -419,60 +418,24 @@ private fun PdfSwipeItem(
         }
     }
 
-    Box {
-        SwipeToDismissBox(
-                state = dismissState,
-                enableDismissFromStartToEnd = false,
-                backgroundContent = { DismissBackground(dismissState) },
-                content = {
-                    PdfListItem(
-                            item = item,
-                            onClick = onOpen,
-                            onLongClick = { onLongClick(); showMenu = false },
-                            onMoreClicked = { showMenu = true }
-                    )
-                }
-        )
-
-        DropdownMenu(expanded = showMenu, onDismissRequest = { showMenu = false }) {
-            DropdownMenuItem(
-                    text = { Text(if (item.isFavorite) stringResource(R.string.action_unfavorite) else stringResource(R.string.action_favorite)) },
-                    leadingIcon = {
-                        Icon(
-                                if (item.isFavorite) Icons.Default.Star else Icons.Default.StarBorder,
-                                contentDescription = null,
-                                tint = if (item.isFavorite) MaterialTheme.colorScheme.tertiary else MaterialTheme.colorScheme.onSurfaceVariant
-                        )
-                    },
-                    onClick = { showMenu = false; onFavorite() }
-            )
-            DropdownMenuItem(
-                    text = { Text(stringResource(R.string.action_rename)) },
-                    leadingIcon = { Icon(Icons.Default.Edit, contentDescription = null) },
-                    onClick = { showMenu = false; onRename() }
-            )
-            DropdownMenuItem(
-                    text = { Text(stringResource(R.string.action_share)) },
-                    leadingIcon = { Icon(Icons.Default.Share, contentDescription = null) },
-                    onClick = { showMenu = false; onShare() }
-            )
-            DropdownMenuItem(
-                    text = { Text(stringResource(R.string.action_annotate)) },
-                    leadingIcon = { Icon(Icons.Default.Edit, contentDescription = null) },
-                    onClick = { showMenu = false; onAnnotate() }
-            )
-            DropdownMenuItem(
-                    text = { Text(stringResource(R.string.action_compress)) },
-                    leadingIcon = { Icon(Icons.Default.Compress, contentDescription = null) },
-                    onClick = { showMenu = false; onCompress() }
-            )
-            DropdownMenuItem(
-                    text = { Text(stringResource(R.string.action_delete), color = MaterialTheme.colorScheme.error) },
-                    leadingIcon = { Icon(Icons.Default.Delete, contentDescription = null, tint = MaterialTheme.colorScheme.error) },
-                    onClick = { showMenu = false; onDelete() }
-            )
-        }
-    }
+    SwipeToDismissBox(
+            state = dismissState,
+            enableDismissFromStartToEnd = false,
+            backgroundContent = { DismissBackground(dismissState) },
+            content = {
+                PdfListItem(
+                        item = item,
+                        onClick = onOpen,
+                        onLongClick = onLongClick,
+                        onRename = onRename,
+                        onShare = onShare,
+                        onFavorite = onFavorite,
+                        onAnnotate = onAnnotate,
+                        onCompress = onCompress,
+                        onDelete = onDelete
+                )
+            }
+    )
 }
 
 @OptIn(ExperimentalMaterial3Api::class)
@@ -494,61 +457,162 @@ private fun DismissBackground(dismissState: SwipeToDismissBoxState) {
 
 @OptIn(ExperimentalFoundationApi::class)
 @Composable
-private fun PdfListItem(item: MyPdfItem, onClick: () -> Unit, onLongClick: () -> Unit, onMoreClicked: () -> Unit) {
+private fun PdfListItem(
+        item: MyPdfItem,
+        onClick: () -> Unit,
+        onLongClick: () -> Unit,
+        onRename: () -> Unit,
+        onShare: () -> Unit,
+        onFavorite: () -> Unit,
+        onAnnotate: () -> Unit,
+        onCompress: () -> Unit,
+        onDelete: () -> Unit
+) {
+    var showMenu by remember { mutableStateOf(false) }
     val haptic = androidx.compose.ui.platform.LocalHapticFeedback.current
-    Surface(
+    val dateFormat = remember { SimpleDateFormat("MMM dd, yyyy", Locale.getDefault()) }
+    val dateStr = remember(item.creationTimestamp) { dateFormat.format(Date(item.creationTimestamp)) }
+
+    ElevatedCard(
             modifier = Modifier.fillMaxWidth().combinedClickable(
                     onClick = onClick,
                     onLongClick = {
                         haptic.performHapticFeedback(androidx.compose.ui.hapticfeedback.HapticFeedbackType.LongPress)
+                        showMenu = false
                         onLongClick()
                     }
             ),
             shape = RoundedCornerShape(16.dp),
-            color = MaterialTheme.colorScheme.surfaceContainerLow,
-            tonalElevation = 2.dp
+            elevation = CardDefaults.elevatedCardElevation(defaultElevation = 2.dp),
+            colors = CardDefaults.elevatedCardColors(containerColor = MaterialTheme.colorScheme.surface)
     ) {
-        Row(modifier = Modifier.padding(16.dp), verticalAlignment = Alignment.CenterVertically) {
-            Box(modifier = Modifier.size(56.dp).clip(RoundedCornerShape(12.dp)).background(AppPrimary.copy(alpha = 0.1f)),
-                    contentAlignment = Alignment.Center) {
+        Row(modifier = Modifier.padding(12.dp), verticalAlignment = Alignment.CenterVertically) {
+
+            // Document-proportioned thumbnail
+            Box(
+                    modifier = Modifier
+                            .size(width = 54.dp, height = 68.dp)
+                            .clip(RoundedCornerShape(10.dp))
+                            .background(AppPrimary.copy(alpha = 0.08f)),
+                    contentAlignment = Alignment.Center
+            ) {
                 if (item.thumbnailPath != null) {
-                    AsyncImage(model = item.thumbnailPath, contentDescription = null,
-                            modifier = Modifier.fillMaxSize().clip(RoundedCornerShape(12.dp)), contentScale = ContentScale.Crop)
+                    AsyncImage(
+                            model = item.thumbnailPath,
+                            contentDescription = null,
+                            modifier = Modifier.fillMaxSize().clip(RoundedCornerShape(10.dp)),
+                            contentScale = ContentScale.Crop
+                    )
                 } else {
-                    Icon(Icons.Default.PictureAsPdf, contentDescription = null, tint = AppPrimary, modifier = Modifier.size(32.dp))
+                    Column(
+                            horizontalAlignment = Alignment.CenterHorizontally,
+                            verticalArrangement = Arrangement.Center
+                    ) {
+                        Icon(Icons.Default.PictureAsPdf, contentDescription = null, tint = AppPrimary, modifier = Modifier.size(26.dp))
+                        Spacer(Modifier.height(2.dp))
+                        Text("PDF", style = MaterialTheme.typography.labelSmall, color = AppPrimary, fontWeight = FontWeight.Bold)
+                    }
                 }
             }
-            Spacer(modifier = Modifier.width(16.dp))
-            Column(Modifier.weight(1f)) {
+
+            Spacer(modifier = Modifier.width(14.dp))
+
+            Column(modifier = Modifier.weight(1f)) {
+                // Name + star
                 Row(verticalAlignment = Alignment.CenterVertically) {
-                    Text(item.name, style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.SemiBold, maxLines = 1, overflow = TextOverflow.Ellipsis, modifier = Modifier.weight(1f, fill = false))
+                    Text(
+                            text = item.name.removeSuffix(".pdf"),
+                            style = MaterialTheme.typography.bodyLarge,
+                            fontWeight = FontWeight.SemiBold,
+                            maxLines = 1,
+                            overflow = TextOverflow.Ellipsis,
+                            modifier = Modifier.weight(1f, fill = false)
+                    )
                     if (item.isFavorite) {
-                        Spacer(modifier = Modifier.width(4.dp))
-                        Icon(Icons.Default.Star, contentDescription = null, modifier = Modifier.size(14.dp), tint = MaterialTheme.colorScheme.tertiary)
+                        Spacer(Modifier.width(4.dp))
+                        Icon(Icons.Default.Star, contentDescription = null, modifier = Modifier.size(13.dp), tint = MaterialTheme.colorScheme.tertiary)
                     }
                 }
-                Spacer(modifier = Modifier.height(4.dp))
-                Row(verticalAlignment = Alignment.CenterVertically) {
-                    Icon(Icons.Default.Schedule, contentDescription = null, modifier = Modifier.size(12.dp), tint = MaterialTheme.colorScheme.onSurfaceVariant)
-                    Spacer(modifier = Modifier.width(4.dp))
-                    val dateFormat = remember { SimpleDateFormat("MMM dd, yyyy", Locale.getDefault()) }
-                    val dateStr = remember(item.creationTimestamp) { dateFormat.format(Date(item.creationTimestamp)) }
-                    Text(text = "${stringResource(R.string.label_created)}$dateStr", style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+
+                Spacer(Modifier.height(3.dp))
+
+                // Date
+                Text(text = dateStr, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+
+                Spacer(Modifier.height(7.dp))
+
+                // Metadata chips
+                Row(horizontalArrangement = Arrangement.spacedBy(6.dp), verticalAlignment = Alignment.CenterVertically) {
                     if (item.pageCount > 0) {
-                        Spacer(modifier = Modifier.width(8.dp))
-                        Text("•", style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
-                        Spacer(modifier = Modifier.width(8.dp))
-                        Text(stringResource(R.string.label_pages_count, item.pageCount), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                        MetaChip(icon = Icons.Default.Description, label = stringResource(R.string.label_pages_count, item.pageCount))
                     }
-                    Spacer(modifier = Modifier.width(8.dp))
-                    Text("•", style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
-                    Spacer(modifier = Modifier.width(8.dp))
-                    Text(item.formattedSize, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                    MetaChip(label = item.formattedSize)
                 }
             }
-            IconButton(onClick = onMoreClicked) {
-                Icon(Icons.Default.MoreVert, contentDescription = null, tint = MaterialTheme.colorScheme.onSurfaceVariant)
+
+            // Menu anchored to the button
+            Box {
+                IconButton(onClick = { showMenu = true }) {
+                    Icon(Icons.Default.MoreVert, contentDescription = null, tint = MaterialTheme.colorScheme.onSurfaceVariant)
+                }
+                DropdownMenu(expanded = showMenu, onDismissRequest = { showMenu = false }) {
+                    DropdownMenuItem(
+                            text = { Text(if (item.isFavorite) stringResource(R.string.action_unfavorite) else stringResource(R.string.action_favorite)) },
+                            leadingIcon = {
+                                Icon(
+                                        if (item.isFavorite) Icons.Default.Star else Icons.Default.StarBorder,
+                                        contentDescription = null,
+                                        tint = if (item.isFavorite) MaterialTheme.colorScheme.tertiary else MaterialTheme.colorScheme.onSurfaceVariant
+                                )
+                            },
+                            onClick = { showMenu = false; onFavorite() }
+                    )
+                    DropdownMenuItem(
+                            text = { Text(stringResource(R.string.action_rename)) },
+                            leadingIcon = { Icon(Icons.Default.Edit, contentDescription = null) },
+                            onClick = { showMenu = false; onRename() }
+                    )
+                    DropdownMenuItem(
+                            text = { Text(stringResource(R.string.action_share)) },
+                            leadingIcon = { Icon(Icons.Default.Share, contentDescription = null) },
+                            onClick = { showMenu = false; onShare() }
+                    )
+                    DropdownMenuItem(
+                            text = { Text(stringResource(R.string.action_annotate)) },
+                            leadingIcon = { Icon(Icons.AutoMirrored.Filled.NoteAdd, contentDescription = null) },
+                            onClick = { showMenu = false; onAnnotate() }
+                    )
+                    DropdownMenuItem(
+                            text = { Text(stringResource(R.string.action_compress)) },
+                            leadingIcon = { Icon(Icons.Default.Compress, contentDescription = null) },
+                            onClick = { showMenu = false; onCompress() }
+                    )
+                    DropdownMenuItem(
+                            text = { Text(stringResource(R.string.action_delete), color = MaterialTheme.colorScheme.error) },
+                            leadingIcon = { Icon(Icons.Default.Delete, contentDescription = null, tint = MaterialTheme.colorScheme.error) },
+                            onClick = { showMenu = false; onDelete() }
+                    )
+                }
             }
+        }
+    }
+}
+
+@Composable
+private fun MetaChip(icon: ImageVector? = null, label: String) {
+    Surface(
+            shape = RoundedCornerShape(6.dp),
+            color = MaterialTheme.colorScheme.surfaceContainerHigh
+    ) {
+        Row(
+                modifier = Modifier.padding(horizontal = 7.dp, vertical = 3.dp),
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.spacedBy(3.dp)
+        ) {
+            if (icon != null) {
+                Icon(icon, contentDescription = null, modifier = Modifier.size(10.dp), tint = MaterialTheme.colorScheme.onSurfaceVariant)
+            }
+            Text(label, style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
         }
     }
 }
