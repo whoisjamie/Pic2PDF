@@ -14,9 +14,13 @@ import androidx.compose.material.icons.filled.FileCopy
 import androidx.compose.material.icons.filled.PictureAsPdf
 import androidx.compose.material3.*
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
+import kotlinx.coroutines.delay
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
@@ -50,6 +54,12 @@ fun HomeScreen(navController: NavController, viewModel: HomeViewModel = koinView
         val isPro by viewModel.isProUser.collectAsState()
         val credits by viewModel.creditBalance.collectAsState()
         val context = LocalContext.current
+
+        var adReady by remember { mutableStateOf(false) }
+        LaunchedEffect(Unit) {
+            delay(350)
+            adReady = true
+        }
 
         Scaffold(
                 topBar = {
@@ -99,7 +109,7 @@ fun HomeScreen(navController: NavController, viewModel: HomeViewModel = koinView
                                         }
                                 )
                         }
-                        BannerAd(showAd = !isPro)
+                        BannerAd(showAd = !isPro && adReady)
                 }
         }
 }

@@ -109,6 +109,14 @@ fun MyPdfsScreen(navController: NavController, viewModel: MyPdfsViewModel = koin
         )
     }
 
+    if (state.isBatchDeleteDialogVisible) {
+        BatchDeleteDialog(
+                selectedCount = state.selectedCount,
+                onDismiss = viewModel::onBatchDeleteDismissed,
+                onConfirm = viewModel::onBatchDeleteConfirmed
+        )
+    }
+
     val filteredPdfs = state.allPdfs.filter { it.name.contains(state.searchQuery, ignoreCase = true) }
 
     Scaffold(
@@ -119,6 +127,7 @@ fun MyPdfsScreen(navController: NavController, viewModel: MyPdfsViewModel = koin
                             onExitSelection = viewModel::onExitSelectionMode,
                             onMerge = viewModel::onMergeClicked,
                             onBatchRename = viewModel::onBatchRenameClicked,
+                            onBatchDelete = viewModel::onBatchDeleteClicked,
                             canMerge = state.selectedCount >= 2
                     )
                 } else {
@@ -237,6 +246,7 @@ private fun SelectionTopBar(
         onExitSelection: () -> Unit,
         onMerge: () -> Unit,
         onBatchRename: () -> Unit,
+        onBatchDelete: () -> Unit,
         canMerge: Boolean
 ) {
     TopAppBar(
@@ -254,6 +264,10 @@ private fun SelectionTopBar(
                 }
                 IconButton(onClick = onMerge, enabled = canMerge) {
                     Icon(Icons.Default.MergeType, contentDescription = stringResource(R.string.action_merge_pdfs))
+                }
+                IconButton(onClick = onBatchDelete, enabled = selectedCount > 0) {
+                    Icon(Icons.Default.Delete, contentDescription = stringResource(R.string.action_batch_delete),
+                            tint = if (selectedCount > 0) MaterialTheme.colorScheme.error else MaterialTheme.colorScheme.onSurfaceVariant)
                 }
             }
     )
@@ -365,8 +379,15 @@ private fun DismissBackground(dismissState: SwipeToDismissBoxState) {
 @OptIn(ExperimentalFoundationApi::class)
 @Composable
 private fun PdfListItem(item: MyPdfItem, onClick: () -> Unit, onLongClick: () -> Unit) {
+    val haptic = androidx.compose.ui.platform.LocalHapticFeedback.current
     Surface(
-            modifier = Modifier.fillMaxWidth().combinedClickable(onClick = onClick, onLongClick = onLongClick),
+            modifier = Modifier.fillMaxWidth().combinedClickable(
+                    onClick = onClick,
+                    onLongClick = {
+                        haptic.performHapticFeedback(androidx.compose.ui.hapticfeedback.HapticFeedbackType.LongPress)
+                        onLongClick()
+                    }
+            ),
             shape = RoundedCornerShape(16.dp),
             color = MaterialTheme.colorScheme.surfaceContainerLow,
             tonalElevation = 2.dp
@@ -465,6 +486,27 @@ private fun BatchRenameDialog(selectedCount: Int, onDismiss: () -> Unit, onConfi
             confirmButton = {
                 Button(onClick = { if (baseName.isNotBlank()) onConfirm(baseName.trim()) }, enabled = baseName.isNotBlank()) {
                     Text(stringResource(R.string.action_batch_rename))
+                }
+            },
+            dismissButton = {
+                TextButton(onClick = onDismiss) { Text(stringResource(R.string.btn_cancel)) }
+            }
+    )
+}
+
+@Composable
+private fun BatchDeleteDialog(selectedCount: Int, onDismiss: () -> Unit, onConfirm: () -> Unit) {
+    AlertDialog(
+            onDismissRequest = onDismiss,
+            icon = { Icon(Icons.Default.Delete, contentDescription = null, tint = MaterialTheme.colorScheme.error) },
+            title = { Text(stringResource(R.string.dialog_title_batch_delete)) },
+            text = { Text(stringResource(R.string.dialog_msg_batch_delete, selectedCount)) },
+            confirmButton = {
+                Button(
+                        onClick = onConfirm,
+                        colors = ButtonDefaults.buttonColors(containerColor = MaterialTheme.colorScheme.error)
+                ) {
+                    Text(stringResource(R.string.action_delete))
                 }
             },
             dismissButton = {

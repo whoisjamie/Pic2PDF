@@ -6,6 +6,8 @@ import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.*
+import androidx.compose.ui.layout.ContentScale
+import coil.compose.AsyncImage
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.KeyboardOptions
@@ -48,6 +50,7 @@ fun PdfConfigurationScreen(
 ) {
         val state by viewModel.state.collectAsState()
         val isPro by viewModel.isProUser.collectAsState()
+        val firstImageUri by viewModel.firstImageUri.collectAsState()
 
         var showOutOfCreditsDialog by remember { mutableStateOf(false) }
         val context = LocalContext.current
@@ -120,6 +123,26 @@ fun PdfConfigurationScreen(
                                         .padding(horizontal = 20.dp, vertical = 8.dp),
                         verticalArrangement = Arrangement.spacedBy(24.dp)
                 ) {
+                        // First image preview
+                        firstImageUri?.let { uri ->
+                                Box(modifier = Modifier.fillMaxWidth(), contentAlignment = Alignment.Center) {
+                                        Box(
+                                                modifier = Modifier
+                                                        .fillMaxWidth(0.42f)
+                                                        .aspectRatio(1f / 1.414f)
+                                                        .clip(RoundedCornerShape(12.dp))
+                                                        .background(MaterialTheme.colorScheme.surfaceVariant)
+                                        ) {
+                                                AsyncImage(
+                                                        model = uri,
+                                                        contentDescription = null,
+                                                        contentScale = ContentScale.Crop,
+                                                        modifier = Modifier.fillMaxSize()
+                                                )
+                                        }
+                                }
+                        }
+
                         // Filename field
                         OutlinedTextField(
                                 value = state.outputFilename,

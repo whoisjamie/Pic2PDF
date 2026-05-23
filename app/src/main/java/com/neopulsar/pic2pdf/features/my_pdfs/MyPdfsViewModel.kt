@@ -55,6 +55,7 @@ data class MyPdfsState(
         // Merge state
         val isMergeDialogVisible: Boolean = false,
         val isBatchRenameDialogVisible: Boolean = false,
+        val isBatchDeleteDialogVisible: Boolean = false,
         val isMerging: Boolean = false,
         val mergedPdfId: Long? = null,
         val mergeError: Boolean = false
@@ -157,6 +158,27 @@ class MyPdfsViewModel(
 
     fun onExitSelectionMode() {
         _state.update { it.copy(isSelectionMode = false, selectedIds = emptySet()) }
+    }
+
+    // ────────────────── Batch delete ───────────────────────────────────
+
+    fun onBatchDeleteClicked() {
+        _state.update { it.copy(isBatchDeleteDialogVisible = true) }
+    }
+
+    fun onBatchDeleteDismissed() {
+        _state.update { it.copy(isBatchDeleteDialogVisible = false) }
+    }
+
+    fun onBatchDeleteConfirmed() {
+        val selected = _state.value.allPdfs.filter { it.id in _state.value.selectedIds }
+        _state.update { it.copy(isBatchDeleteDialogVisible = false, isSelectionMode = false, selectedIds = emptySet()) }
+        viewModelScope.launch {
+            selected.forEach { item ->
+                pdfRepository.deletePdf(item.toEntity())
+                pdfRepository.deletePdfFiles(item.toEntity())
+            }
+        }
     }
 
     // ────────────────── Batch rename ───────────────────────────────────

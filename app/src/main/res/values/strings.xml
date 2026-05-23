@@ -278,4 +278,7 @@
     <string name="dialog_msg_batch_rename">Rename %1$d PDFs. Enter a base name — files will be numbered automatically.</string>
     <string name="hint_batch_base_name">Base name (e.g. Scan)</string>
     <string name="action_view">View</string>
+    <string name="action_batch_delete">Delete Selected</string>
+    <string name="dialog_title_batch_delete">Delete PDFs</string>
+    <string name="dialog_msg_batch_delete">%1$d PDFs will be permanently deleted. This cannot be undone.</string>
 </resources>

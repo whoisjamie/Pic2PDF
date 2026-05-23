@@ -18,9 +18,12 @@ import java.util.Locale
 import kotlin.math.roundToInt
 import kotlinx.coroutines.flow.MutableSharedFlow
 import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.asSharedFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.flow.map
+import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 
@@ -34,6 +37,10 @@ class PdfConfigViewModel(
         private val _state = MutableStateFlow(PdfConfigState())
         val state = _state.asStateFlow()
         val isProUser = billingClientWrapper.isProUser
+
+        val firstImageUri = creationRepository.selectedImageUris
+                .map { it.firstOrNull() }
+                .stateIn(viewModelScope, SharingStarted.Eagerly, null)
 
         private val _events = MutableSharedFlow<PdfConfigEvent>()
         val events = _events.asSharedFlow()

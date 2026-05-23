@@ -271,4 +271,7 @@
     <string name="dialog_msg_batch_rename">%1$d ta PDF qayta nomlanadi. Asosiy nom kiriting — fayllar avtomatik raqamlanadi.</string>
     <string name="hint_batch_base_name">Asosiy nom (masalan: Skan)</string>
     <string name="action_view">Ko\'rish</string>
+    <string name="action_batch_delete">Tanlanganlarni o\'chirish</string>
+    <string name="dialog_title_batch_delete">PDF larni o\'chirish</string>
+    <string name="dialog_msg_batch_delete">%1$d ta PDF butunlay o\'chiriladi. Bu amalni qaytarib bo\'lmaydi.</string>
 </resources>
