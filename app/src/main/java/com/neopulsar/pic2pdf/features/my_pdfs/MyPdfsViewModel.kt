@@ -95,9 +95,9 @@ class MyPdfsViewModel(
 
         pdfRepository
                 .getRecentPdfsStream()
-                .combine(_state) { pdfs, currentState ->
+                .combine(_state.map { it.sortOrder }.distinctUntilChanged()) { pdfs, sortOrder ->
                     val mappedPdfs = pdfs.map { it.toMyPdfItem() }
-                    val sorted = when (currentState.sortOrder) {
+                    val sorted = when (sortOrder) {
                         SortOrder.DATE_DESC -> mappedPdfs.sortedByDescending { it.creationTimestamp }
                         SortOrder.NAME_ASC -> mappedPdfs.sortedBy { it.name }
                         SortOrder.SIZE_DESC -> mappedPdfs.sortedByDescending { it.fileSizeInBytes }

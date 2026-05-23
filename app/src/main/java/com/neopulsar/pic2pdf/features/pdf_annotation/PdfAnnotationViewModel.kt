@@ -64,6 +64,9 @@ class PdfAnnotationViewModel(
             renderer.close()
             fd.close()
             _state.update { it.copy(renderedPage = bmp) }
+        }.onFailure {
+            it.printStackTrace()
+            _state.update { s -> s.copy(isRenderError = true) }
         }
     }
 
@@ -99,6 +102,7 @@ class PdfAnnotationViewModel(
     }
 
     fun saveAnnotations(canvasWidth: Float, canvasHeight: Float) {
+        if (canvasWidth <= 0f || canvasHeight <= 0f) return
         val pdfItem = _state.value.annotationPdf ?: return
         val strokes = _state.value.strokes
         if (strokes.isEmpty()) {
@@ -113,6 +117,7 @@ class PdfAnnotationViewModel(
                         ?.use { it.readBytes() } ?: error("Cannot read source PDF")
 
                 val pdDoc = PDDocument.load(ByteArrayInputStream(inputBytes))
+                val totalPageCount = pdDoc.numberOfPages
                 val page = pdDoc.getPage(0)
                 val pdfW = page.mediaBox.width
                 val pdfH = page.mediaBox.height
@@ -165,7 +170,7 @@ class PdfAnnotationViewModel(
                         thumbnailPath = thumbnailPath,
                         creationTimestamp = System.currentTimeMillis(),
                         fileSizeInBytes = fileSize,
-                        pageCount = 1
+                        pageCount = totalPageCount
                 )
                 pdfRepository.insertPdf(entity)
             }

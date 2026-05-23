@@ -81,8 +81,6 @@ class PdfGenerationWorker(
                                 val imageUris = inputData.getStringArray(KEY_IMAGE_URIS)
                                         ?.map { it.toUri() } ?: error("Missing image URIs")
 
-                                pageCount = imageUris.size
-
                                 val pageSize = inputData.getString(KEY_PAGE_SIZE)
                                         ?.let(PageSize::valueOf) ?: error("Missing page size")
                                 val scaleMode = inputData.getString(KEY_SCALE_MODE)
@@ -107,6 +105,9 @@ class PdfGenerationWorker(
                                         ?.let { runCatching { com.neopulsar.pic2pdf.core.model.ImagesPerPage.valueOf(it) }.getOrNull() }
                                         ?: com.neopulsar.pic2pdf.core.model.ImagesPerPage.ONE
                                 val ocrEnabled = inputData.getBoolean(KEY_OCR_ENABLED, false)
+
+                                // Actual PDF page count depends on how many images fit per page
+                                pageCount = kotlin.math.ceil(imageUris.size.toDouble() / imagesPerPage.count).toInt()
 
                                 pdfCreator.createPdf(
                                         context = applicationContext,

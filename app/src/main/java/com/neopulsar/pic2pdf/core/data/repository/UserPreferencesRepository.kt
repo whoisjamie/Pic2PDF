@@ -58,7 +58,9 @@ class UserPreferencesRepository(private val context: Context) : SortOrderPrefere
      */
     val userTheme: Flow<Theme> =
             context.dataStore.data.map { preferences ->
-                Theme.valueOf(preferences[PreferencesKeys.THEME] ?: Theme.SYSTEM.name)
+                runCatching {
+                    Theme.valueOf(preferences[PreferencesKeys.THEME] ?: Theme.SYSTEM.name)
+                }.getOrDefault(Theme.SYSTEM)
             }
 
     /** Saves the user's selected theme preference to DataStore. */

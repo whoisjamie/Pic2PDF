@@ -78,7 +78,7 @@ class ImagePreviewViewModel(
                 }
             }
             is ImagePreviewEvent.OnCropResult -> {
-                val selectedId = _state.value.selectedImageForEdit?.id
+                val selectedId = _state.value.selectedImageForEdit?.id ?: return
                 _state.update { currentState ->
                     val updatedImages = currentState.images.map {
                         if (it.id == selectedId) it.copy(uri = event.croppedUri) else it
@@ -99,39 +99,33 @@ class ImagePreviewViewModel(
                 val inputStream = application.contentResolver.openInputStream(item.uri)
                 val originalBitmap = BitmapFactory.decodeStream(inputStream)
                 inputStream?.close()
-                if (originalBitmap != null) {
-                    val modifiedBitmap = transform(originalBitmap)
-
-                    // Save to cache directory to abstract temporary physical blob
-                    val tempFile =
-                            java.io.File(
-                                    application.cacheDir,
-                                    "edited_${System.currentTimeMillis()}.jpg"
-                            )
-                    val outStream = java.io.FileOutputStream(tempFile)
-                    modifiedBitmap.compress(Bitmap.CompressFormat.JPEG, 95, outStream)
-                    outStream.close()
-
-                    val newUri = tempFile.toUri()
-
-                    _state.update { currentState ->
-                        val updatedImages =
-                                currentState.images.map {
-                                    if (it.id == item.id) it.copy(uri = newUri) else it
-                                }
-                        currentState.copy(
-                                images = updatedImages,
-                                selectedImageForEdit = null,
-                                isBottomSheetVisible = false
-                        )
-                    }
-                    originalBitmap.recycle()
-                    modifiedBitmap.recycle()
+                if (originalBitmap == null) {
+                    _state.update { it.copy(isEditError = true, isBottomSheetVisible = false) }
+                    return@launch
                 }
+                val modifiedBitmap = transform(originalBitmap)
+
+                val tempFile = java.io.File(application.cacheDir, "edited_${System.currentTimeMillis()}.jpg")
+                java.io.FileOutputStream(tempFile).use { modifiedBitmap.compress(Bitmap.CompressFormat.JPEG, 95, it) }
+
+                val newUri = tempFile.toUri()
+                _state.update { currentState ->
+                    val updatedImages = currentState.images.map {
+                        if (it.id == item.id) it.copy(uri = newUri) else it
+                    }
+                    currentState.copy(images = updatedImages, selectedImageForEdit = null, isBottomSheetVisible = false)
+                }
+                originalBitmap.recycle()
+                if (modifiedBitmap != originalBitmap) modifiedBitmap.recycle()
             } catch (e: Exception) {
                 e.printStackTrace()
+                _state.update { it.copy(isEditError = true, isBottomSheetVisible = false) }
             }
         }
+    }
+
+    fun onEditErrorDismissed() {
+        _state.update { it.copy(isEditError = false) }
     }
 
     fun onNextClicked() {

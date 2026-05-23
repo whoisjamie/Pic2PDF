@@ -32,42 +32,50 @@ class PdfCompressor {
                     ?: error("Cannot open PDF for compression")
             val renderer = PdfRenderer(fd)
             val pageCount = renderer.pageCount
-            val pdfDoc = PdfDocument()
 
-            try {
-                for (i in 0 until pageCount) {
-                    val page = renderer.openPage(i)
-                    val pageW = page.width
-                    val pageH = page.height
-
-                    val bmp = Bitmap.createBitmap(pageW, pageH, Bitmap.Config.ARGB_8888)
-                    page.render(bmp, null, null, PdfRenderer.Page.RENDER_MODE_FOR_PRINT)
-                    page.close()
-
-                    val compressed = ByteArrayOutputStream()
-                    bmp.compress(Bitmap.CompressFormat.JPEG, quality, compressed)
-                    bmp.recycle()
-
-                    val reloaded = BitmapFactory.decodeByteArray(compressed.toByteArray(), 0, compressed.size())
-
-                    val pageInfo = PdfDocument.PageInfo.Builder(pageW, pageH, i + 1).create()
-                    val pdfPage = pdfDoc.startPage(pageInfo)
-                    if (reloaded != null) {
-                        pdfPage.canvas.drawBitmap(reloaded, null, Rect(0, 0, pageW, pageH), Paint(Paint.FILTER_BITMAP_FLAG))
-                        reloaded.recycle()
-                    }
-                    pdfDoc.finishPage(pdfPage)
-                }
-            } finally {
+            if (pageCount == 0) {
                 renderer.close()
                 fd.close()
+                error("PDF has no pages")
             }
 
-            val bytes = ByteArrayOutputStream().also { pdfDoc.writeTo(it) }.toByteArray()
-            pdfDoc.close()
+            val pdfDoc = PdfDocument()
+            try {
+                try {
+                    for (i in 0 until pageCount) {
+                        val page = renderer.openPage(i)
+                        val pageW = page.width
+                        val pageH = page.height
 
-            val savedUri = saveBytes(context, bytes, baseName)
-            savedUri to pageCount
+                        val bmp = Bitmap.createBitmap(pageW, pageH, Bitmap.Config.ARGB_8888)
+                        page.render(bmp, null, null, PdfRenderer.Page.RENDER_MODE_FOR_PRINT)
+                        page.close()
+
+                        val compressed = ByteArrayOutputStream()
+                        bmp.compress(Bitmap.CompressFormat.JPEG, quality, compressed)
+                        bmp.recycle()
+
+                        val reloaded = BitmapFactory.decodeByteArray(compressed.toByteArray(), 0, compressed.size())
+
+                        val pageInfo = PdfDocument.PageInfo.Builder(pageW, pageH, i + 1).create()
+                        val pdfPage = pdfDoc.startPage(pageInfo)
+                        if (reloaded != null) {
+                            pdfPage.canvas.drawBitmap(reloaded, null, Rect(0, 0, pageW, pageH), Paint(Paint.FILTER_BITMAP_FLAG))
+                            reloaded.recycle()
+                        }
+                        pdfDoc.finishPage(pdfPage)
+                    }
+                } finally {
+                    renderer.close()
+                    fd.close()
+                }
+
+                val bytes = ByteArrayOutputStream().also { pdfDoc.writeTo(it) }.toByteArray()
+                val savedUri = saveBytes(context, bytes, baseName)
+                savedUri to pageCount
+            } finally {
+                pdfDoc.close()
+            }
         }
     }
 

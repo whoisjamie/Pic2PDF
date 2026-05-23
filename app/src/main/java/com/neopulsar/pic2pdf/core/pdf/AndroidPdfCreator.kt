@@ -213,7 +213,11 @@ class AndroidPdfCreator : PdfCreator {
                     contentStream.setRenderingMode(RenderingMode.NEITHER)
                     contentStream.setFont(PDType1Font.HELVETICA, 6f)
                     contentStream.newLineAtOffset(0f, page.mediaBox.height / 2f)
-                    contentStream.showText(safeText)
+                    // Emit text in ≤100-char chunks to avoid PDFBox token-length issues
+                    safeText.chunked(100).forEachIndexed { i, chunk ->
+                        if (i > 0) contentStream.newLineAtOffset(0f, -8f)
+                        contentStream.showText(chunk)
+                    }
                     contentStream.endText()
                 } catch (e: Exception) {
                     Log.w("AndroidPdfCreator", "OCR text layer failed for page $pageIdx: ${e.message}")
@@ -277,14 +281,17 @@ class AndroidPdfCreator : PdfCreator {
 
     private fun addPasswordProtection(pdfBytes: ByteArray, password: String): ByteArray {
         val pdDoc = PDDocument.load(ByteArrayInputStream(pdfBytes))
-        val ap = AccessPermission()
-        val policy = StandardProtectionPolicy(password, password, ap)
-        policy.encryptionKeyLength = 128
-        pdDoc.protect(policy)
-        val output = ByteArrayOutputStream()
-        pdDoc.save(output)
-        pdDoc.close()
-        return output.toByteArray()
+        try {
+            val ap = AccessPermission()
+            val policy = StandardProtectionPolicy(password, password, ap)
+            policy.encryptionKeyLength = 128
+            pdDoc.protect(policy)
+            val output = ByteArrayOutputStream()
+            pdDoc.save(output)
+            return output.toByteArray()
+        } finally {
+            pdDoc.close()
+        }
     }
 
     // ───────────────────── Page size / margin resolution ───────────────

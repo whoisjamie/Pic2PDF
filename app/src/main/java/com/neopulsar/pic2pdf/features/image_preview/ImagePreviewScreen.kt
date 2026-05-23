@@ -17,8 +17,10 @@ import androidx.compose.material.icons.filled.DragHandle
 import androidx.compose.material.icons.filled.FilterBAndW
 import androidx.compose.material3.*
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -51,6 +53,14 @@ fun ImagePreviewScreen(
         val state by viewModel.state.collectAsState()
         val haptic = LocalHapticFeedback.current
         val lazyListState = rememberLazyListState()
+        val snackbarHostState = remember { SnackbarHostState() }
+
+        LaunchedEffect(state.isEditError) {
+            if (state.isEditError) {
+                snackbarHostState.showSnackbar("Could not process image. Please try again.")
+                viewModel.onEditErrorDismissed()
+            }
+        }
 
         val cropLauncher = rememberLauncherForActivityResult(CropImageContract()) { result ->
             if (result.isSuccessful) {
@@ -160,6 +170,7 @@ fun ImagePreviewScreen(
         }
 
         Scaffold(
+                snackbarHost = { SnackbarHost(hostState = snackbarHostState) },
                 topBar = {
                         TopAppBar(
                                 title = {

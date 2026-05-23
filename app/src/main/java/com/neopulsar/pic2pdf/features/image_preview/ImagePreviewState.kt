@@ -7,5 +7,6 @@ data class ImageItem(val uri: Uri, val id: String = java.util.UUID.randomUUID().
 data class ImagePreviewState(
         val images: List<ImageItem> = emptyList(),
         val selectedImageForEdit: ImageItem? = null,
-        val isBottomSheetVisible: Boolean = false
+        val isBottomSheetVisible: Boolean = false,
+        val isEditError: Boolean = false
 )

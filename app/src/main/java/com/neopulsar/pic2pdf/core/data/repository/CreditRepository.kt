@@ -10,17 +10,12 @@ import kotlinx.coroutines.flow.first
 import androidx.datastore.preferences.preferencesDataStore
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.map
-import javax.inject.Inject
-import javax.inject.Singleton
 
 private val Context.creditDataStore: DataStore<Preferences> by preferencesDataStore(name = "user_credits")
 
 const val DEFAULT_DAILY_CREDITS = 10
 
-@Singleton
-class CreditRepository @Inject constructor(
-    context: Context
-) {
+class CreditRepository(context: Context) {
     private val dataStore = context.creditDataStore
 
     private object PreferencesKeys {

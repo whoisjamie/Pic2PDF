@@ -19,6 +19,7 @@ data class AnnotationPdf(
 data class PdfAnnotationState(
     val annotationPdf: AnnotationPdf? = null,
     val renderedPage: Bitmap? = null,
+    val isRenderError: Boolean = false,
     val strokes: List<DrawStroke> = emptyList(),
     val currentStroke: DrawStroke? = null,
     val selectedColor: Color = Color.Red,
