@@ -1,3 +1,5 @@
+@file:Suppress("DEPRECATION")
+
 package com.neopulsar.pic2pdf.features.image_preview
 
 import androidx.activity.compose.rememberLauncherForActivityResult
@@ -33,7 +35,6 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.navigation.NavController
 import coil.compose.rememberAsyncImagePainter
-import com.canhub.cropper.CropImageContract
 import com.canhub.cropper.CropImageContractOptions
 import com.canhub.cropper.CropImageOptions
 import com.canhub.cropper.CropImageView

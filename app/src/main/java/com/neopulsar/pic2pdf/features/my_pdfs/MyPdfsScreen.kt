@@ -13,6 +13,7 @@ import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.automirrored.filled.MergeType
 import androidx.compose.material.icons.automirrored.filled.NoteAdd
 import androidx.compose.material.icons.automirrored.filled.Sort
 import androidx.compose.material.icons.filled.*
@@ -350,7 +351,7 @@ private fun SelectionTopBar(
                     Icon(Icons.Default.DriveFileRenameOutline, contentDescription = stringResource(R.string.action_batch_rename))
                 }
                 IconButton(onClick = onMerge, enabled = canMerge) {
-                    Icon(Icons.Default.MergeType, contentDescription = stringResource(R.string.action_merge_pdfs))
+                    Icon(Icons.AutoMirrored.Filled.MergeType, contentDescription = stringResource(R.string.action_merge_pdfs))
                 }
                 IconButton(onClick = onBatchDelete, enabled = selectedCount > 0) {
                     Icon(Icons.Default.Delete, contentDescription = stringResource(R.string.action_batch_delete),
@@ -622,7 +623,7 @@ private fun MergeDialog(onDismiss: () -> Unit, onConfirm: (String) -> Unit) {
     var name by remember { mutableStateOf("Merged_PDF") }
     AlertDialog(
             onDismissRequest = onDismiss,
-            icon = { Icon(Icons.Default.MergeType, contentDescription = null) },
+            icon = { Icon(Icons.AutoMirrored.Filled.MergeType, contentDescription = null) },
             title = { Text(stringResource(R.string.dialog_title_merge_pdfs)) },
             text = {
                 Column {
