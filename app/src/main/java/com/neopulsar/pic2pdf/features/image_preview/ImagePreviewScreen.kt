@@ -2,7 +2,7 @@
 
 package com.neopulsar.pic2pdf.features.image_preview
 
-import androidx.activity.compose.rememberLauncherForActivityResult
+import android.net.Uri
 import androidx.compose.animation.animateColorAsState
 import androidx.compose.animation.core.animateDpAsState
 import androidx.compose.foundation.Image
@@ -22,6 +22,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
@@ -35,10 +36,8 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.navigation.NavController
 import coil.compose.rememberAsyncImagePainter
-import com.canhub.cropper.CropImageContractOptions
-import com.canhub.cropper.CropImageOptions
-import com.canhub.cropper.CropImageView
 import com.neopulsar.pic2pdf.R
+import com.neopulsar.pic2pdf.features.image_crop.CropScreen
 import com.neopulsar.pic2pdf.ui.navigation.Screen
 import org.koin.androidx.compose.koinViewModel
 import sh.calvin.reorderable.ReorderableCollectionItemScope
@@ -63,12 +62,17 @@ fun ImagePreviewScreen(
             }
         }
 
-        val cropLauncher = rememberLauncherForActivityResult(CropImageContract()) { result ->
-            if (result.isSuccessful) {
-                result.uriContent?.let { croppedUri ->
-                    viewModel.onEvent(ImagePreviewEvent.OnCropResult(croppedUri))
-                }
-            }
+        var cropTarget by remember { mutableStateOf<Uri?>(null) }
+
+        if (cropTarget != null) {
+                CropScreen(
+                        uri = cropTarget!!,
+                        onCropped = {
+                                viewModel.onEvent(ImagePreviewEvent.OnCropResult(it))
+                                cropTarget = null
+                        },
+                        onCancel = { cropTarget = null }
+                )
         }
 
         val reorderableState =
@@ -147,14 +151,7 @@ fun ImagePreviewScreen(
 
                                         Button(
                                                 onClick = {
-                                                        cropLauncher.launch(
-                                                                CropImageContractOptions(
-                                                                        uri = state.selectedImageForEdit!!.uri,
-                                                                        cropImageOptions = CropImageOptions(
-                                                                                guidelines = CropImageView.Guidelines.ON
-                                                                        )
-                                                                )
-                                                        )
+                                                        cropTarget = state.selectedImageForEdit!!.uri
                                                 }
                                         ) {
                                                 Icon(

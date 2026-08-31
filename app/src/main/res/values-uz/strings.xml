@@ -11,6 +11,7 @@
     <string name="screen_title_edit_image">Rasmni tahrirlash</string>
     <string name="cd_save_changes">O\'zgarishlarni saqlash</string>
     <string name="cd_crop_image">Rasmni qirqish</string>
+    <string name="label_apply">Qo\'llash</string>
     <string name="cd_perspective_crop">Perspektiv qirqish</string>
     <string name="cd_image_preview">Rasmni ko\'rish</string>
     <string name="screen_title_reorder_edit">Tartiblash va tahrirlash</string>

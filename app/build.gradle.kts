@@ -20,7 +20,7 @@ extensions.configure<com.android.build.api.dsl.ApplicationExtension> {
         applicationId = "com.neopulsar.pic2pdf"
         minSdk = 24
         targetSdk = 36
-        versionCode = 5
+        versionCode = 6
         versionName = "1.1.2"
 
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
@@ -126,7 +126,6 @@ dependencies {
     ksp(libs.androidx.room.compiler)
 
     implementation(libs.coil.compose)
-    implementation("com.vanniktech:android-image-cropper:4.7.0")
     implementation(libs.androidx.compose.material.icons.extended)
 
     testImplementation(libs.junit)

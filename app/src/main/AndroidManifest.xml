@@ -76,6 +76,16 @@
                 android:foregroundServiceType="dataSync"
                 tools:node="merge" />
 
+        <!--
+            ML Kit document scanner declares android:screenOrientation="portrait" internally.
+            Android 15+ recommends removing resizability/orientation restrictions; re-declare
+            and strip the orientation so the scanner works on large screens / landscape.
+        -->
+        <activity
+                android:name="com.google.mlkit.vision.documentscanner.internal.GmsDocumentScanningDelegateActivity"
+                tools:node="merge"
+                tools:remove="android:screenOrientation" />
+
         <!-- Single FileProvider used for PDF/file sharing -->
         <provider
                 android:name="androidx.core.content.FileProvider"

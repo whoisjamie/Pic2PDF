@@ -10,6 +10,7 @@
     <string name="screen_title_edit_image">Edit Image</string>
     <string name="cd_save_changes">Save changes</string>
     <string name="cd_crop_image">Crop image</string>
+    <string name="label_apply">Apply</string>
     <string name="cd_perspective_crop">Perspective crop</string>
     <string name="cd_image_preview">Image preview</string>
     <string name="screen_title_reorder_edit">Reorder &amp; Edit</string>
